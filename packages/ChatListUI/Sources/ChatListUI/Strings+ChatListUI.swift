@@ -450,6 +450,12 @@ enum L {
         static func tooltipUnarchive(_ p1: String) -> String { Localization.translate(key: "StoryList.TooltipUnarchive", hash: 0xba19cac8caf30a80, [p1]) }
     }
 
+    enum support {
+        static var chatLoadingFolderLimit: String { Localization.translate(key: "Support.ChatLoading.FolderLimit", hash: 0x10551ffb6ca11a49) }
+        static var chatLoadingLoadMore: String { Localization.translate(key: "Support.ChatLoading.LoadMore", hash: 0xd5ae918828026de8) }
+        static var chatLoadingLoadingMore: String { Localization.translate(key: "Support.ChatLoading.LoadingMore", hash: 0xc82dd57b6ec82bf4) }
+    }
+
     enum unscoped {
         static var unknownError: String { Localization.translate(key: "UnknownError", hash: 0xd3270e8817544a96) }
         static var you: String { Localization.translate(key: "You", hash: 0x108b5930b6deaf12) }

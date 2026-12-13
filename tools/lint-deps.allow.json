@@ -173,6 +173,7 @@
   "StoriesUI -> VideoTrimming": "Story creation uses the shared video trimming model, timeline and Loom binding.",
   "SupportUI -> BasicAlerts": "Shows the lost support mode restart confirmation.",
   "SupportUI -> SupportMode": "Support screens read and write support settings and watch for lost support mode through the shared support logic.",
+  "ChatListUI -> SupportMode": "Support accounts add the Load more row and hide outgoing-only chats in the chat list through the shared support rules.",
   "InlineStickerLayer -> LoomNativeShimmer": "Draws the layer placeholders for custom emoji and inline stickers.",
   "TextRecognizing -> LoomNativeShimmer": "Draws placeholders over recognized image text.",
   "CallsUI -> NoticeModals": "Presents call status text notices without rebuilding unrelated AlertsUI callers.",

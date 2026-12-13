@@ -43,6 +43,7 @@ enum ChatListLoomRows {
         case let .forum(peerId): return "f\(peerId.toInt64())"
         case .empty: return "empty"
         case .loading: return "loading"
+        case .supportLoadMore: return "supportLoadMore"
         case .systemDeprecated: return "deprecated"
         case .sharedFolderUpdated: return "folderUpdated"
         case .space: return "space"
@@ -95,7 +96,7 @@ enum ChatListLoomRows {
             return .space
         case .aiAssistant, .aiChat, .htmlDemo:
             return .synthetic
-        case .empty, .loading, .grace, .custom, .birthdays, .suspicious, .systemDeprecated, .sharedFolderUpdated, .auction:
+        case .empty, .loading, .supportLoadMore, .grace, .custom, .birthdays, .suspicious, .systemDeprecated, .sharedFolderUpdated, .auction:
             return .state
         }
     }

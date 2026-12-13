@@ -3,11 +3,17 @@ import TelegramCore
 
 public enum SupportSettingsSwitch: String, CaseIterable {
     case sendAllSilently
+    case fixChatsOrder
+    case hideChatsWithoutIncomingMessages
 
     public var keyPath: WritableKeyPath<SupportSettings, Bool> {
         switch self {
         case .sendAllSilently:
             return \.sendAllSilently
+        case .fixChatsOrder:
+            return \.fixChatsOrder
+        case .hideChatsWithoutIncomingMessages:
+            return \.hideChatsWithoutIncomingMessages
         }
     }
 }

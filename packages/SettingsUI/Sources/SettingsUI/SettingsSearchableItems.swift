@@ -465,6 +465,18 @@ private func supportSettingsSearchableItems<Context: AccountContextProtocol>(con
         SettingsSearchableItem(id: .support(2), title: L.support.settingsSendSilently, alternate: synonyms(L.support.settingsSendSilentlySynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
             presentSupportSettings(context, present, "sendAllSilently")
         }),
+        SettingsSearchableItem(id: .support(3), title: L.support.fixOrderTitle, alternate: synonyms(L.support.fixOrderSearchSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "fixChatsOrder")
+        }),
+        SettingsSearchableItem(id: .support(4), title: L.support.hideOutgoingOnlyTitle, alternate: synonyms(L.support.hideOutgoingOnlySearchSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "hideChatsWithoutIncomingMessages")
+        }),
+        SettingsSearchableItem(id: .support(5), title: L.support.chatLoadingSearchPeriod, alternate: synonyms(L.support.chatLoadingSearchPeriodSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "chatLoadPeriod")
+        }),
+        SettingsSearchableItem(id: .support(6), title: L.support.chatLoadingSearchLoadMore, alternate: synonyms(L.support.chatLoadingSearchLoadMoreSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "loadMore")
+        }),
     ]
 }
 

@@ -1929,6 +1929,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         }))
 
         let previousMaxIncomingMessageIdByNamespace = Atomic<[MessageId.Namespace: MessageIndex]>(value: [:])
+        let canReadOnView = self.canReadOnView
 
         let readHistory = combineLatest(self.maxVisibleIncomingMessageIndex.get(), canRead, self.chatLocationValue |> distinctUntilChanged, self.peerView.get())
             |> deliverOnMainQueue
@@ -1955,7 +1956,9 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                     }
                     if apply {
                         ChatUIHooks.shared.clearNotifies(chatLocation.peerId, messageIndex.id)
-                        context.applyMaxReadIndex(for: chatLocation, contextHolder: chatLocationContextHolder, messageIndex: messageIndex)
+                        if canReadOnView {
+                            context.applyMaxReadIndex(for: chatLocation, contextHolder: chatLocationContextHolder, messageIndex: messageIndex)
+                        }
                     }
                 }
         }

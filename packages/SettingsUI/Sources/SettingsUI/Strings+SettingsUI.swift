@@ -1163,6 +1163,14 @@ enum L {
     }
 
     enum support {
+        static var chatLoadingSearchLoadMore: String { Localization.translate(key: "Support.ChatLoading.SearchLoadMore", hash: 0x66c9e0c16a3a6acd) }
+        static var chatLoadingSearchLoadMoreSynonyms: String { Localization.translate(key: "Support.ChatLoading.SearchLoadMoreSynonyms", hash: 0x4e1b785ce64315cd) }
+        static var chatLoadingSearchPeriod: String { Localization.translate(key: "Support.ChatLoading.SearchPeriod", hash: 0x9a42970b39318c4e) }
+        static var chatLoadingSearchPeriodSynonyms: String { Localization.translate(key: "Support.ChatLoading.SearchPeriodSynonyms", hash: 0x5f3c46908bb8c4a6) }
+        static var fixOrderSearchSynonyms: String { Localization.translate(key: "Support.FixOrder.SearchSynonyms", hash: 0x07b31db87e192970) }
+        static var fixOrderTitle: String { Localization.translate(key: "Support.FixOrder.Title", hash: 0x7c117ebcb39b5719) }
+        static var hideOutgoingOnlySearchSynonyms: String { Localization.translate(key: "Support.HideOutgoingOnly.SearchSynonyms", hash: 0xf1f4546e33462eff) }
+        static var hideOutgoingOnlyTitle: String { Localization.translate(key: "Support.HideOutgoingOnly.Title", hash: 0xdff2a7e4a18dcaef) }
         static var settingsSendSilently: String { Localization.translate(key: "Support.Settings.SendSilently", hash: 0x9a21cc02048f9e30) }
         static var settingsSendSilentlySynonyms: String { Localization.translate(key: "Support.Settings.SendSilentlySynonyms", hash: 0x6f9eb095f223c3ef) }
         static var settingsTitle: String { Localization.translate(key: "Support.Settings.Title", hash: 0xf399cc36318cebab) }

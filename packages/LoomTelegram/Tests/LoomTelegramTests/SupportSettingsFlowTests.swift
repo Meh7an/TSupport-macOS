@@ -3,6 +3,10 @@
 // 2. One switch, Send all messages without sound, shows the stored sendAllSilently value (switch follows settings).
 // 3. Tapping the switch stores the opposite value through supportSettings.set; later taps follow the updated settings (switch follows settings).
 // 4. Opened from settings search with a focus, the screen reveals that row; without a focus it reveals nothing (focus).
+// 5. Fix chats order and Hide outgoing-only chats switches store fixChatsOrder and hideChatsWithoutIncomingMessages (chat list switches).
+// 6. The period list checks the stored chatLoadPeriod; 1 day and 1 week apply at once, 1 month, 1 year and All ask first and apply only when confirmed; the checked period does nothing (periods).
+// 7. Held chats show Load more, which loads from the held time; while loading the row is disabled; with everything loaded there is no row (load more).
+// 8. The chatLoadPeriod focus reveals the checked period once the settings arrive (period focus).
 import XCTest
 @testable import LoomCore
 import LoomCompiler
@@ -11,8 +15,18 @@ import LoomTelegram
 final class SupportSettingsFlowTests: XCTestCase {
     private var calls: [String] = []
     private var update: ((Value) -> Void)?
+    private var loadUpdate: ((Value) -> Void)?
 
-    private func makeRuntime(settings: Value?, focus: String = "") throws -> LoomRuntime {
+    private static func settings(sendAllSilently: Bool = false, fixChatsOrder: Bool = true, hideChatsWithoutIncomingMessages: Bool = false, chatLoadPeriod: Int = 604800) -> Value {
+        return .record([
+            "sendAllSilently": .bool(sendAllSilently),
+            "fixChatsOrder": .bool(fixChatsOrder),
+            "hideChatsWithoutIncomingMessages": .bool(hideChatsWithoutIncomingMessages),
+            "chatLoadPeriod": .int(chatLoadPeriod),
+        ])
+    }
+
+    private func makeRuntime(settings: Value?, loadState: Value? = nil, focus: String = "") throws -> LoomRuntime {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }
         let source = try String(contentsOf: root.appendingPathComponent("SupportUI/Sources/SupportUI/Loom/support.settings.loom"), encoding: .utf8)
@@ -24,8 +38,24 @@ final class SupportSettingsFlowTests: XCTestCase {
             }
             return {}
         }
+        libraries.implementSource("supportSettings.loadState") { [unowned self] _, _, update in
+            self.loadUpdate = update
+            if let loadState {
+                update(loadState)
+            }
+            return {}
+        }
         libraries.implementAction("supportSettings.set") { [unowned self] args, _ in
             self.calls.append("set:" + args[0].text + ":" + (args[1].isTruthy ? "on" : "off"))
+        }
+        libraries.implementAction("supportSettings.setPeriod") { [unowned self] args, _ in
+            self.calls.append("period:" + args[0].text)
+        }
+        libraries.implementAction("supportSettings.loadMore") { [unowned self] args, _ in
+            self.calls.append("loadMore:" + args[0].text)
+        }
+        libraries.implementAction("ui.confirm") { [unowned self] args, _ in
+            self.calls.append("confirm:" + args[0].text + ":" + args[1].text)
         }
         libraries.implementAction("ui.reveal") { [unowned self] args, _ in
             self.calls.append("reveal:" + args[0].text)
@@ -64,30 +94,101 @@ final class SupportSettingsFlowTests: XCTestCase {
     func testNoRowsUntilTheSettingsArrive() throws {
         let runtime = try makeRuntime(settings: nil)
         XCTAssertNil(find(runtime, "sendAllSilently"))
+        XCTAssertNil(find(runtime, "period.604800"))
         XCTAssertTrue(runtime.handle("toggle", [.string("sendAllSilently")]))
+        XCTAssertTrue(runtime.handle("open", [.string("period.86400")]))
         XCTAssertEqual(calls, [])
-        update?(.record(["sendAllSilently": .bool(false)]))
+        update?(Self.settings())
         _ = runtime.flush()
         XCTAssertNotNil(find(runtime, "sendAllSilently"))
+        XCTAssertNotNil(find(runtime, "period.604800"))
     }
 
     func testSwitchFollowsTheStoredSettings() throws {
-        let runtime = try makeRuntime(settings: .record(["sendAllSilently": .bool(false)]))
+        let runtime = try makeRuntime(settings: Self.settings())
         try tap(runtime, "sendAllSilently")
         XCTAssertEqual(calls, ["set:sendAllSilently:on"])
-        update?(.record(["sendAllSilently": .bool(true)]))
+        update?(Self.settings(sendAllSilently: true))
         _ = runtime.flush()
         try tap(runtime, "sendAllSilently")
         XCTAssertEqual(calls, ["set:sendAllSilently:on", "set:sendAllSilently:off"])
     }
 
+    func testChatListSwitchesStoreTheirKeys() throws {
+        let runtime = try makeRuntime(settings: Self.settings())
+        try tap(runtime, "fixChatsOrder")
+        try tap(runtime, "hideChatsWithoutIncomingMessages")
+        XCTAssertEqual(calls, ["set:fixChatsOrder:off", "set:hideChatsWithoutIncomingMessages:on"])
+        update?(Self.settings(fixChatsOrder: false, hideChatsWithoutIncomingMessages: true))
+        _ = runtime.flush()
+        try tap(runtime, "fixChatsOrder")
+        try tap(runtime, "hideChatsWithoutIncomingMessages")
+        XCTAssertEqual(calls, ["set:fixChatsOrder:off", "set:hideChatsWithoutIncomingMessages:on", "set:fixChatsOrder:on", "set:hideChatsWithoutIncomingMessages:off"])
+    }
+
+    func testShortPeriodsApplyAtOnceAndTheCheckedOneDoesNothing() throws {
+        let runtime = try makeRuntime(settings: Self.settings(chatLoadPeriod: 604800))
+        try tap(runtime, "period.604800")
+        XCTAssertEqual(calls, [])
+        try tap(runtime, "period.86400")
+        XCTAssertEqual(calls, ["period:86400"])
+        update?(Self.settings(chatLoadPeriod: 0))
+        _ = runtime.flush()
+        try tap(runtime, "period.604800")
+        XCTAssertEqual(calls, ["period:86400", "period:604800"])
+    }
+
+    func testLongPeriodsAskFirstAndApplyOnlyWhenConfirmed() throws {
+        let runtime = try makeRuntime(settings: Self.settings(chatLoadPeriod: 604800))
+        try tap(runtime, "period.2592000")
+        XCTAssertEqual(calls, ["confirm:periodConfirmed:Support.ChatLoading.MonthTitle"])
+        calls = []
+        try tap(runtime, "period.31536000")
+        XCTAssertEqual(calls, ["confirm:periodConfirmed:Support.ChatLoading.YearTitle"])
+        calls = []
+        try tap(runtime, "period.0")
+        XCTAssertEqual(calls, ["confirm:periodConfirmed:Support.ChatLoading.AllTitle"])
+        XCTAssertTrue(runtime.handle("periodConfirmed"))
+        _ = runtime.flush()
+        XCTAssertEqual(calls, ["confirm:periodConfirmed:Support.ChatLoading.AllTitle", "period:0"])
+        XCTAssertTrue(runtime.handle("periodConfirmed"))
+        _ = runtime.flush()
+        XCTAssertEqual(calls, ["confirm:periodConfirmed:Support.ChatLoading.AllTitle", "period:0"])
+    }
+
+    func testLoadMoreFollowsTheLoadState() throws {
+        let runtime = try makeRuntime(settings: Self.settings(), loadState: .record(["state": .string("allLoaded"), "holeTimestamp": .null]))
+        XCTAssertNil(find(runtime, "loadMore"))
+        loadUpdate?(.record(["state": .string("loading"), "holeTimestamp": .null]))
+        _ = runtime.flush()
+        XCTAssertNotNil(find(runtime, "loadMore"))
+        XCTAssertTrue(runtime.handle("open", [.string("loadMore")]))
+        XCTAssertEqual(calls, [])
+        loadUpdate?(.record(["state": .string("held"), "holeTimestamp": .int(1700000000)]))
+        _ = runtime.flush()
+        try tap(runtime, "loadMore")
+        XCTAssertEqual(calls, ["loadMore:1700000000"])
+    }
+
     func testFocusRevealsTheRowOnAppear() throws {
-        let focused = try makeRuntime(settings: .record(["sendAllSilently": .bool(false)]), focus: "sendAllSilently")
+        let focused = try makeRuntime(settings: Self.settings(), focus: "sendAllSilently")
         XCTAssertTrue(focused.handle("appear"))
         XCTAssertEqual(calls, ["reveal:sendAllSilently"])
         calls = []
-        let plain = try makeRuntime(settings: .record(["sendAllSilently": .bool(false)]))
+        let plain = try makeRuntime(settings: Self.settings())
         XCTAssertTrue(plain.handle("appear"))
         XCTAssertEqual(calls, [])
+    }
+
+    func testPeriodFocusRevealsTheCheckedPeriodOnceTheSettingsArrive() throws {
+        let runtime = try makeRuntime(settings: nil, focus: "chatLoadPeriod")
+        XCTAssertTrue(runtime.handle("appear"))
+        XCTAssertEqual(calls, [])
+        update?(Self.settings(chatLoadPeriod: 2592000))
+        _ = runtime.flush()
+        XCTAssertEqual(calls, ["reveal:period.2592000"])
+        update?(Self.settings(chatLoadPeriod: 86400))
+        _ = runtime.flush()
+        XCTAssertEqual(calls, ["reveal:period.2592000"])
     }
 }

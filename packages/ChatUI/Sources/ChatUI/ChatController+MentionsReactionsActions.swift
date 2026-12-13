@@ -24,6 +24,9 @@ extension ChatController {
                 case .result(let messageId):
                     if let messageId {
                         self.chatInteraction.focusMessageId(nil, .init(messageId: messageId, string: nil), .CenterEmpty)
+                        if !self.canReadOnView {
+                            self.markJumpedMentionSeen(messageId)
+                        }
                     }
                 }
             }))
@@ -56,7 +59,13 @@ extension ChatController {
                     break
                 case .result(let messageId):
                     if let messageId {
-                        self.chatInteraction.focusMessageId(nil, .init(messageId: messageId, string: nil), .CenterEmpty)
+                        if self.canReadOnView {
+                            self.chatInteraction.focusMessageId(nil, .init(messageId: messageId, string: nil), .CenterEmpty)
+                        } else {
+                            self.chatInteraction.focusMessageId(nil, .init(messageId: messageId, string: nil), .CenterActionEmpty({ [weak self] _ in
+                                self?.markJumpedReactionsSeen(messageId)
+                            }))
+                        }
                     }
                 }
             }))

@@ -321,6 +321,18 @@ enum ChatListChromeLoomLibrary {
                 "kind": .string("loading"),
                 "isFolder": .bool(filter != .allChats),
             ]
+        case let .supportLoadMore(row, _, isFolder):
+            let holeTimestamp: Value
+            if case let .loadMore(timestamp) = row {
+                holeTimestamp = .int(Int(timestamp))
+            } else {
+                holeTimestamp = .null
+            }
+            return [
+                "kind": .string("supportLoadMore"),
+                "holeTimestamp": holeTimestamp,
+                "isFolder": .bool(isFolder),
+            ]
         default:
             return nil
         }
@@ -353,6 +365,7 @@ enum ChatListChromeLoomLibrary {
             case let row as ChatListAddBirthdayItem: row.pickDate(morphSource: birthdaySource)
             case let row as ChatListAuctionInfoItem: row.invoke()
             case let row as ChatListFolderUpdatedRowItem: row.action()
+            case let row as ChatListSupportLoadMoreRow: row.invoke()
             case let row as ChatListSystemDeprecatedItem:
                 if let window = window() { row.confirm(window: window) }
             default: break

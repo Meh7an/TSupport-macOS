@@ -31,6 +31,27 @@ enum SupportSettingsLoomLibrary {
                 return supportSettingsSetting(item, to: on, in: settings)
             }).start()
         }
+        libraries.implementAction("supportSettings.setPeriod") { [weak context] args, _ in
+            guard let context, args.count == 1, let seconds = args[0].asInt, seconds >= 0, seconds <= Int(Int32.max) else { return }
+            _ = updateSupportSettingsInteractively(engine: context.engine, { settings in
+                var settings = settings
+                settings.chatLoadPeriod = Int32(seconds)
+                return settings
+            }).start()
+        }
+        libraries.implementSource("supportSettings.loadState") { [weak context] _, _, update in
+            guard let context else { return {} }
+            let disposable = (context.engine.messages.supportChatListLoadState() |> deliverOnMainQueue).start(next: { state in
+                update(loadStateRecord(state))
+            })
+            return {
+                disposable.dispose()
+            }
+        }
+        libraries.implementAction("supportSettings.loadMore") { [weak context] args, _ in
+            guard let context, args.count == 1, let holeTimestamp = args[0].asInt, holeTimestamp > 0, holeTimestamp <= Int(Int32.max) else { return }
+            context.account.supportContext?.loadMoreChats(holeTimestamp: Int32(holeTimestamp))
+        }
         return libraries
     }
 
@@ -39,6 +60,18 @@ enum SupportSettingsLoomLibrary {
         for (item, on) in supportSettingsSwitchValues(settings) {
             fields[item.rawValue] = .bool(on)
         }
+        fields["chatLoadPeriod"] = .int(Int(settings.chatLoadPeriod))
         return .record(fields)
+    }
+
+    private static func loadStateRecord(_ state: SupportChatListLoadState) -> Value {
+        switch state {
+        case .allLoaded:
+            return .record(["state": .string("allLoaded"), "holeTimestamp": .null])
+        case .loading:
+            return .record(["state": .string("loading"), "holeTimestamp": .null])
+        case let .held(holeTimestamp):
+            return .record(["state": .string("held"), "holeTimestamp": .int(Int(holeTimestamp))])
+        }
     }
 }
