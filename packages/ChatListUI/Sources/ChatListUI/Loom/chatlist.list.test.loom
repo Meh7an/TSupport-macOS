@@ -130,3 +130,15 @@ test "birthday menus still require an avatar and keep the birthday row argument"
     tap("birthday-open")
     expectCall("chatListChrome.bannerOpen", args: ["birthday"])
 }
+
+test "support load more opens only when chats are held and folders say they may be incomplete" {
+    set(rows: ["head": [], "pinned": [], "rest": [["id": "supportLoadMore", "kind": "supportLoadMore", "height": 44, "holeTimestamp": 1700000000, "isFolder": false]]])
+    expect(element("supportLoadMore").text == "Load more")
+    tap("supportLoadMore")
+    expectCall("chatListChrome.bannerOpen", args: ["supportLoadMore"])
+    set(rows: ["head": [], "pinned": [], "rest": [["id": "supportLoadMore", "kind": "supportLoadMore", "height": 64, "holeTimestamp": nil, "isFolder": true]]])
+    expect(contains(element("supportLoadMore").text, "Loading..."))
+    expect(contains(element("supportLoadMore").text, "Older chats are not loaded, so this folder may be missing some."))
+    tap("supportLoadMore")
+    expectCall("chatListChrome.bannerOpen", args: ["supportLoadMore"], count: 1)
+}

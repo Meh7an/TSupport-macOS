@@ -134,7 +134,7 @@ public struct HiddenChatsVisibility: Equatable {
             if list.groupItems.isEmpty && list.additionalItems.isEmpty && list.items.allSatisfy({ self.isVisible($0.renderedPeer.peerId) }) {
                 return list
             }
-            return EngineChatList(items: list.items.filter { self.isVisible($0.renderedPeer.peerId) }, groupItems: [], additionalItems: [], hasEarlier: list.hasEarlier, hasLater: list.hasLater, isLoading: list.isLoading)
+            return EngineChatList(items: list.items.filter { self.isVisible($0.renderedPeer.peerId) }, groupItems: [], additionalItems: [], hasEarlier: list.hasEarlier, hasLater: list.hasLater, isLoading: list.isLoading, holeIndex: list.holeIndex)
         }
         guard !self.hiddenPeerIds.isEmpty else {
             return list
@@ -166,6 +166,6 @@ public struct HiddenChatsVisibility: Equatable {
         if items.count == list.items.count && additionalItems.count == list.additionalItems.count && !groupsChanged && !communityChanged {
             return list
         }
-        return EngineChatList(items: items, groupItems: groupItems, additionalItems: additionalItems, hasEarlier: list.hasEarlier, hasLater: list.hasLater, isLoading: list.isLoading)
+        return EngineChatList(items: items, groupItems: groupItems, additionalItems: additionalItems, hasEarlier: list.hasEarlier, hasLater: list.hasLater, isLoading: list.isLoading, holeIndex: list.holeIndex)
     }
 }

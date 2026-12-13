@@ -3212,7 +3212,7 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
                     navigation.push(controller, !instantSelection, clearStack: true)
                 }
             }
-        case .systemDeprecated, .sharedFolderUpdated, .empty, .loading, .space, .suspicious, .custom, .auction, .birthdays, .grace:
+        case .systemDeprecated, .sharedFolderUpdated, .empty, .loading, .supportLoadMore, .space, .suspicious, .custom, .auction, .birthdays, .grace:
             break
         }
         if close {

@@ -26,6 +26,7 @@ import TelegramMediaImages
 import MediaFetchPolicy
 import MediaFileSaving
 import LockdownDialogs
+import SupportMode
 
 private final class Arguments {
     let context: any AccountContextProtocol
@@ -60,6 +61,7 @@ public enum UIChatListEntryId : Hashable {
     case forum(PeerId)
     case empty
     case loading
+    case supportLoadMore
     case systemDeprecated
     case sharedFolderUpdated
     case space
@@ -366,6 +368,7 @@ public enum UIChatListEntry : Identifiable, Comparable {
     case grace(Bool)
     case space
     case loading(ChatListFilter)
+    case supportLoadMore(SupportChatListLoadMoreRow, EngineMessage.Index, isFolder: Bool)
     case htmlDemo(Int, String)
     case aiAssistant(ChatListAIAssistantItem)
     case aiChat(ChatListAIChatItem, appearMode: PeerListState.AppearMode, hideContent: Bool)
@@ -433,6 +436,12 @@ public enum UIChatListEntry : Identifiable, Comparable {
             }
         case let .loading(filter):
             if case .loading(filter) = rhs {
+                return true
+            } else {
+                return false
+            }
+        case let .supportLoadMore(row, holeIndex, isFolder):
+            if case .supportLoadMore(row, holeIndex, isFolder) = rhs {
                 return true
             } else {
                 return false
@@ -517,6 +526,8 @@ public enum UIChatListEntry : Identifiable, Comparable {
             return ChatListIndex(pinningIndex: 0, messageIndex: MessageIndex.absoluteUpperBound().globalSuccessor())
         case .loading:
             return ChatListIndex(pinningIndex: 0, messageIndex: MessageIndex.absoluteUpperBound().globalPredecessor())
+        case let .supportLoadMore(_, holeIndex, _):
+            return ChatListIndex(pinningIndex: nil, messageIndex: holeIndex)
         case .auction:
             return ChatListIndex(pinningIndex: 0, messageIndex: MessageIndex.absoluteUpperBound().globalPredecessor())
         case .aiAssistant:
@@ -554,6 +565,8 @@ public enum UIChatListEntry : Identifiable, Comparable {
             return .sharedFolderUpdated
         case .loading:
             return .loading
+        case .supportLoadMore:
+            return .supportLoadMore
         case .suspicious:
             return .suspicious
         case .birthdays:
@@ -634,6 +647,11 @@ fileprivate func makeChatListEntryItem(_ entry: AppearanceWrapperEntry<UIChatLis
         return ChatListGraceRowItem(initialSize, stableId: entry.stableId, context: arguments.context, canClose: canClose)
     case let .loading(filter):
         return ChatListLoadingRowItem(initialSize, stableId: entry.stableId, filter: filter, context: arguments.context)
+    case let .supportLoadMore(row, _, isFolder):
+        let context = arguments.context
+        return ChatListSupportLoadMoreRow(initialSize, stableId: entry.stableId, row: row, isFolder: isFolder, loadMore: { holeTimestamp in
+            context.account.supportContext?.loadMoreChats(holeTimestamp: holeTimestamp)
+        })
     case .space:
         return ChatListRow(initialSize, stableId: entry.stableId)
     case let .custom(action):
@@ -1055,7 +1073,14 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
 
         
         let hiddenChats = HiddenChatsContext.context(for: context.account)
-        let chatHistoryView: Signal<(ChatListViewUpdate, FilterData, Bool, ChatFolderUpdates?), NoError> = combineLatest(filterSignal |> distinctUntilChanged(isEqual: { lhs, rhs in
+        let supportLoadTill: Signal<Int32?, NoError>
+        if let supportContext = context.account.supportContext {
+            supportLoadTill = .single(nil) |> then(supportContext.chatListLoadTill |> map(Optional.init))
+        } else {
+            supportLoadTill = .single(nil)
+        }
+        let supportHidesOutgoingOnly = supportChatListHidesOutgoingOnly(supportContext: context.account.supportContext, place: supportChatListPlace(mode))
+        let chatHistoryView: Signal<(ChatListViewUpdate, FilterData, Bool, ChatFolderUpdates?, Int32?), NoError> = combineLatest(filterSignal |> distinctUntilChanged(isEqual: { lhs, rhs in
             return lhs.filter == rhs.filter && lhs.request == rhs.request
         }), hiddenChats.visibility) |> mapToSignal { data, visibility in
             
@@ -1074,13 +1099,16 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
             } else {
                 updates = .single(nil)
             }
-            let signal = combineLatest(archiveState, updates, chatListViewForLocation(chatListLocation: mode.location, location: data.request, filter: filtersHiddenChats ? visibility.apply(to: baseFilter) : baseFilter, account: context.account))
-            return  signal |> map { archiveState, updates, view in
+            let listView = supportHidesOutgoingOnly |> mapToSignal { hidesChatsWithoutIncomingMessages in
+                return chatListViewForLocation(chatListLocation: mode.location, location: data.request, filter: filtersHiddenChats ? visibility.apply(to: baseFilter) : baseFilter, account: context.account, hidesChatsWithoutIncomingMessages: hidesChatsWithoutIncomingMessages)
+            }
+            let signal = combineLatest(archiveState, updates, listView, supportLoadTill)
+            return  signal |> map { archiveState, updates, view, loadTill in
                 var view = view
                 if filtersHiddenChats {
                     view.list = visibility.apply(to: view.list, archive: archiveState)
                 }
-                return (view, data, false, updates)
+                return (view, data, false, updates, loadTill)
             }
         }
         
@@ -1257,16 +1285,26 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
             
            
             
+            let supportLoadMoreRow = showsOnlyAgents ? nil : supportChatListLoadMoreRow(holeTimestamp: update.list.holeIndex?.timestamp, listIsLoading: update.list.isLoading, loadTill: value.4)
+            let showsSpinner = supportChatListShowsSpinner(listIsLoading: update.list.isLoading, row: supportLoadMoreRow)
+
             if mapped.isEmpty {
-                if !update.list.isLoading {
+                if !showsSpinner {
                     mapped.append(.empty(filterData.filter, mode, state.splitState, .init(state.forumPeer?.peer), hideContent: state.appear == .short))
                 } else {
                     mapped.append(.loading(filterData.filter))
                 }
             } else {
-                if update.list.isLoading, !showsOnlyAgents {
+                if showsSpinner, !showsOnlyAgents {
                     mapped.append(.loading(filterData.filter))
                 }
+            }
+            if let supportLoadMoreRow, let holeIndex = update.list.holeIndex {
+                var isFolder = false
+                if case .filter = filterData.filter {
+                    isFolder = true
+                }
+                mapped.append(.supportLoadMore(supportLoadMoreRow, holeIndex, isFolder: isFolder))
             }
             
             

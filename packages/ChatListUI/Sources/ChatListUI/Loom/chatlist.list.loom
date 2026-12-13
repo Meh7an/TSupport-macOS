@@ -518,6 +518,7 @@ component AnyRow(row, selected, highlighted, next = "") {
     if row.kind == "chat" { ChatRow(chat: openedRow(row, selected), selectedRow: row.id == selected, highlighted: row.id == highlighted, edge: lit(next, selected, highlighted)) }
     else if row.kind == "empty" { ChatListEmpty(row: row, height: stateRowHeight(row)) }
     else if row.kind == "loading" { ChatListLoading(row: row, height: stateRowHeight(row)) }
+    else if row.kind == "supportLoadMore" { ChatListSupportLoadMore(row: row) }
     else if row.kind == "birthday" { ChatListBirthdayBanner(row: row, layout: birthdayBanner) }
     else if row.kind == "graceBanner" { ChatListGraceBanner(row: row) }
     else if row.kind == "banner" && textAction != nil { ChatListTextActionCard(row: row, layout: textAction) }
@@ -886,6 +887,28 @@ component ChatListLoading(row, height) {
         }
         ChatListStateBorder()
     }.pixelCenter("round").frame(height: height).fillWidth().id(row.id).accessibility(label, role: "group")
+}
+
+component ChatListSupportLoadMore(row) {
+    let compact = viewportWidth > 0 ? viewportWidth <= 70 : row.compact
+    let canLoad = row.holeTimestamp != nil
+    let title = canLoad ? l10n("Support.ChatLoading.LoadMore") : l10n("Support.ChatLoading.LoadingMore")
+    let caption = row.isFolder ? l10n("Support.ChatLoading.FolderLimit") : ""
+    ZStack {
+        if compact {
+            if !canLoad { Spinner().frame(width: 20, height: 20).accessibility(role: "none") }
+        } else {
+            VStack(spacing: 4, alignment: .center) {
+                Text(title).font(size: 13).color(canLoad ? "accent" : "secondary").textAlign(.center).lineLimit(1).fillWidth().accessibility(role: "none")
+                if caption != "" {
+                    Text(caption).font(size: 12).color("secondary").textAlign(.center).lineLimit(2).fillWidth().accessibility(role: "none")
+                }
+            }.padding(h: 16).fillWidth()
+        }
+    }.pixelCenter("round").frame(height: row.height).fillWidth().pressOpacity(canLoad ? 0.6 : 1)
+        .onTap { if canLoad { emit("bannerOpen", row.id) } }.id(row.id)
+        .accessibility(title, role: canLoad ? "button" : "staticText", value: caption)
+        .onAccessibilityPress { if canLoad { emit("bannerOpen", row.id) } }
 }
 
 func archiveRing(stories) {

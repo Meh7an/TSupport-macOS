@@ -166,7 +166,8 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
         var preloaded = false
         var fadeIn = false
         let signal: Signal<(MessageHistoryView, ViewUpdateType, InitialMessageHistoryData?), NoError>
-        
+        let opensAtEnd = supportOpensChatAtEnd(isSupportUser: account.supportContext != nil, hasTag: tag != nil, peerId: _chatLocation.peerId, accountPeerId: account.peerId)
+
         switch mode {
         case .history, .thread, .pinned, .customChatContents, .preview:
             if let tag = tag {
@@ -174,7 +175,7 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
             } else if let initialThreadView, case .thread = _chatLocation {
                 signal = initialThreadView
             } else {
-                signal = account.viewTracker.aroundMessageOfInterestHistoryViewForLocation(chatLocationInput, count: count, tag: tag, orderStatistics: orderStatistics, additionalData: additionalData)
+                signal = account.viewTracker.aroundMessageOfInterestHistoryViewForLocation(chatLocationInput, count: count, tag: tag, orderStatistics: orderStatistics, additionalData: additionalData, anchoredAtUpperBound: opensAtEnd)
             }
         case .scheduled:
             signal = account.viewTracker.scheduledMessagesViewForLocation(chatLocationInput)
@@ -208,7 +209,9 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
                 
                 
                 let canScrollToRead: Bool
-                if case let .thread(message) = _chatLocation, !message.isForumPost {
+                if opensAtEnd {
+                    canScrollToRead = false
+                } else if case let .thread(message) = _chatLocation, !message.isForumPost {
                     canScrollToRead = true
                 } else if effectiveIsAddedToChatList {
                     canScrollToRead = true
@@ -216,7 +219,7 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
                     canScrollToRead = false
                 }
 
-                if tag == nil, case let .thread(message) = _chatLocation, message.isForumPost, view.maxReadIndex == nil {
+                if !opensAtEnd, tag == nil, case let .thread(message) = _chatLocation, message.isForumPost, view.maxReadIndex == nil {
                     if case let .message(index) = view.anchorIndex {
                         //index(index: .message(index), position: .bottom(0.0), directionHint: .Up)
                         scrollPosition = .index(index: .message(index), position: .top(id: AnyHashable(0), innerId: nil, animated: false, focus: .init(focus: false), inset: 0), directionHint: .Up, animated: false)
@@ -261,7 +264,7 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
                             }
                         }
                     }
-                } else if effectiveIsAddedToChatList, tag == nil, let opaqueState = (initialData?.storedInterfaceState).flatMap(_internal_decodeStoredChatInterfaceState) {
+                } else if !opensAtEnd, effectiveIsAddedToChatList, tag == nil, let opaqueState = (initialData?.storedInterfaceState).flatMap(_internal_decodeStoredChatInterfaceState) {
                     
                     let interfaceState = ChatInterfaceState.parse(opaqueState, peerId: _chatLocation.peerId, threadId: _chatLocation.threadId, context: context)
                     

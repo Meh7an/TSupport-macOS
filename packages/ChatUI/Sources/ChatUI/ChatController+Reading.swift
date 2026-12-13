@@ -38,7 +38,7 @@ extension ChatController {
     func updateInteractiveReading() {
         switch mode {
         case .history:
-            if self.canInteractiveRead() {
+            if self.canReadOnView, self.canInteractiveRead() {
                 let key = InteractiveReadingKey(peerId: chatInteraction.peerId, threadId: self.chatLocation.threadId)
                 if self.installedInteractiveReadingKey == key {
                     return
@@ -248,8 +248,27 @@ extension ChatController {
         }
     }
 
+    var canReadOnView: Bool {
+        return self.context.account.supportContext == nil
+    }
+
+    func markJumpedMentionSeen(_ messageId: MessageId) {
+        let context = self.context
+        _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: messageId)) |> deliverOnMainQueue).start(next: { message in
+            guard let message, !message.attributes.contains(where: { ($0 as? ConsumableContentMessageAttribute)?.consumed == false }) else {
+                return
+            }
+            context.account.viewTracker.updateMarkMentionsSeenForMessageIds(messageIds: Set([messageId]))
+        })
+    }
+
+    func markJumpedReactionsSeen(_ messageId: MessageId) {
+        self.playUnseenReactions(Set([messageId]), checkUnseen: true)
+        self.context.account.viewTracker.updateMarkReactionsAndVotesSeenForMessageIds(messageIds: Set([messageId]))
+    }
+
     func visibleMessageIdsForReading(_ messageIds: Set<MessageId>) -> Set<MessageId> {
-        guard self.interactiveReadEnabled, self.context.window.isKeyWindow,
+        guard self.canReadOnView, self.interactiveReadEnabled, self.context.window.isKeyWindow,
               ChatUIHooks.shared.appIsLockedValue() != true,
               !self.genericView.history.isAnimateScrolling else {
             return []

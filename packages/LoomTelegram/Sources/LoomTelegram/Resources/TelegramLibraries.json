@@ -1258,10 +1258,13 @@
   },
   {
     "name": "supportSettings",
-    "summary": "Support Settings of a support account: the switches stored in the account's support preferences.",
+    "summary": "Support Settings of a support account: the switches and chat loading period stored in the account's support preferences, and the chat list's loading state.",
     "functions": [
-      {"name": "settings","kind": "source","access": "app","summary": "Source: a record with one boolean per support switch, keyed by its stored field name (sendAllSilently). Updates whenever the stored settings change."},
-      {"name": "set","parameters": ["key","on"],"kind": "action","access": "app","summary": "Turns one support switch on or off: key is a field name from the settings record. Unknown keys do nothing. The settings source updates once the change is stored."}
+      {"name": "settings","kind": "source","access": "app","summary": "Source: a record with one boolean per support switch, keyed by its stored field name (sendAllSilently, fixChatsOrder, hideChatsWithoutIncomingMessages), and chatLoadPeriod, the chat loading period in seconds (0 means all chats). Updates whenever the stored settings change."},
+      {"name": "set","parameters": ["key","on"],"kind": "action","access": "app","summary": "Turns one support switch on or off: key is a field name from the settings record. Unknown keys do nothing. The settings source updates once the change is stored."},
+      {"name": "setPeriod","parameters": ["seconds"],"kind": "action","access": "app","summary": "Stores the chat loading period in seconds (0 means all chats). Negative or non-integer values do nothing. The settings source updates once the change is stored."},
+      {"name": "loadState","kind": "source","access": "app","summary": "Source: a record with state (\"allLoaded\", \"loading\" or \"held\") and holeTimestamp, the Unix time older chats are held back from when state is held and nil otherwise. Updates as the chat list loads."},
+      {"name": "loadMore","parameters": ["holeTimestamp"],"kind": "action","access": "app","summary": "Loads chats one more period older than holeTimestamp, the value from loadState. Values that are not positive integers do nothing."}
     ]
   },
   {

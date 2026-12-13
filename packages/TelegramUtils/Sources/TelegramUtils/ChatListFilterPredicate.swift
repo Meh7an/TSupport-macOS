@@ -275,22 +275,24 @@ private func applyCommunityChatListSummaries(_ list: EngineChatList, account: Ac
             }
             return item
         }
-        return EngineChatList(items: newItems, groupItems: list.groupItems, additionalItems: list.additionalItems, hasEarlier: list.hasEarlier, hasLater: list.hasLater, isLoading: list.isLoading)
+        return EngineChatList(items: newItems, groupItems: list.groupItems, additionalItems: list.additionalItems, hasEarlier: list.hasEarlier, hasLater: list.hasLater, isLoading: list.isLoading, holeIndex: list.holeIndex)
     }
 }
 
-public func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListIndexRequest, filter: ChatListFilter?, account: Account) -> Signal<ChatListViewUpdate, NoError> {
+public func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListIndexRequest, filter: ChatListFilter?, account: Account, hidesChatsWithoutIncomingMessages: Bool = false) -> Signal<ChatListViewUpdate, NoError> {
     switch chatListLocation {
     case let .chatList(groupId):
         return communityFilterCategories(account: account)
         |> mapToSignal { communityCategories -> Signal<ChatListViewUpdate, NoError> in
-            let filterPredicate = chatListFilterPredicate(for: filter, communityCategories: communityCategories)
+            let keepsChatsAtHoles = account.supportContext != nil
+            var filterPredicate = chatListFilterPredicate(for: filter, communityCategories: communityCategories)
+            filterPredicate?.keepsIncludedPeersBelowHoles = keepsChatsAtHoles
             switch location {
             case let .Initial(count, st):
-                let signal = account.viewTracker.tailChatListView(groupId: groupId, filterPredicate: filterPredicate, count: count)
+                let signal = account.viewTracker.tailChatListView(groupId: groupId, filterPredicate: filterPredicate, hidesChatsWithoutIncomingMessages: hidesChatsWithoutIncomingMessages, count: count)
                 return signal
                 |> mapToSignal { view, updateType -> Signal<ChatListViewUpdate, NoError> in
-                    return applyCommunityChatListSummaries(EngineChatList(view, accountPeerId: account.peerId), account: account)
+                    return applyCommunityChatListSummaries(EngineChatList(view, accountPeerId: account.peerId, keepsChatsAtHoles: keepsChatsAtHoles), account: account)
                     |> map { list -> ChatListViewUpdate in
                         return ChatListViewUpdate(list: list, type: updateType, scroll: st, removeNextAnimation: false, communityCategories: communityCategories)
                     }
@@ -300,7 +302,7 @@ public func chatListViewForLocation(chatListLocation: ChatListControllerLocation
                     return .never()
                 }
                 var first = true
-                return account.viewTracker.aroundChatListView(groupId: groupId, filterPredicate: filterPredicate, index: index, count: 100)
+                return account.viewTracker.aroundChatListView(groupId: groupId, filterPredicate: filterPredicate, hidesChatsWithoutIncomingMessages: hidesChatsWithoutIncomingMessages, index: index, count: 100)
                 |> mapToSignal { view, updateType -> Signal<ChatListViewUpdate, NoError> in
                     let genericType: ViewUpdateType
                     if first {
@@ -309,7 +311,7 @@ public func chatListViewForLocation(chatListLocation: ChatListControllerLocation
                     } else {
                         genericType = updateType
                     }
-                    return applyCommunityChatListSummaries(EngineChatList(view, accountPeerId: account.peerId), account: account)
+                    return applyCommunityChatListSummaries(EngineChatList(view, accountPeerId: account.peerId, keepsChatsAtHoles: keepsChatsAtHoles), account: account)
                     |> map { list -> ChatListViewUpdate in
                         return ChatListViewUpdate(list: list, type: genericType, scroll: st, removeNextAnimation: st != nil, communityCategories: communityCategories)
                     }
