@@ -246,7 +246,7 @@ private final class UpdateFeedDownload: NSObject, URLSessionDataDelegate {
 
 enum SignedUpdateFeed {
     private static let prefix = Data("<!-- sparkle-signatures:\n".utf8)
-    static let productionPublicKey = "1kFPVqhl5OcffO9FgaRP375S+5Lqr6T0mIcXla57QGA="
+    static let productionPublicKey = "FsKIPR3Cr9RxakgF0Fr5MKd0gPn9AwK8KZxdD2lHqsY="
     #if DEBUG
     static var labPublicKey: String?
     #endif

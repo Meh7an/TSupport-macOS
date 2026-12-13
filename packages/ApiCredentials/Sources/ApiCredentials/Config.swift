@@ -2,17 +2,32 @@ import Cocoa
 
 public final class ApiEnvironment {
     public static var apiId:Int32 {
-        return 9
+        guard let value = Int32(infoValue("TSupportApiId")), value > 0 else {
+            fatalError("TSUPPORT_API_ID is not set for this build")
+        }
+        return value
     }
     public static var apiHash:String {
-        return "3975f648bb682ee889f35483bc618d1c"
+        let value = infoValue("TSupportApiHash")
+        guard value.count == 32 else {
+            fatalError("TSUPPORT_API_HASH is not set for this build")
+        }
+        return value
     }
-    
+
     public static var bundleId: String {
-        return "ru.keepcoder.Telegram"
+        return "tech.mehran.tsupport"
     }
     public static var teamId: String {
-        return "6N38VWS5BX"
+        let value = infoValue("TSupportTeamId")
+        guard !value.isEmpty else {
+            fatalError("DEVELOPMENT_TEAM is not set for this build")
+        }
+        return value
+    }
+
+    private static func infoValue(_ key: String) -> String {
+        return (Bundle.main.object(forInfoDictionaryKey: key) as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
     
     

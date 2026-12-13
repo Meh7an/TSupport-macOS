@@ -106,6 +106,7 @@ private func loomUpdatesVerify(_ content: Data, _ signature: Data, _ key: Data) 
 
 private func loomUpdatesConfiguration() -> (configuration: LoomUpdateStore.Configuration, channel: String, sources: URL)? {
     let info = Bundle.main.infoDictionary ?? [:]
+    guard info["TelegramDisableLoomUpdates"] as? Bool != true else { return nil }
     var flavour = info["TGLoomFlavour"] as? String
     var abi = info["TGLoomABI"] as? String
     var build = info["CFBundleVersion"] as? String

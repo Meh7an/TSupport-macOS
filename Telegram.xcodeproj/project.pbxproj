@@ -1751,7 +1751,7 @@
 		D0830FC324127468006198E7 /* new_folder.tgs */ = {isa = PBXFileReference; lastKnownFileType = file; path = new_folder.tgs; sourceTree = "<group>"; };
 		D0983E162568373E00467703 /* AppCenterAnalytics.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = AppCenterAnalytics.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0983E182568373E00467703 /* AppCenterCrashes.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = AppCenterCrashes.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		D098C7151D7E175A007784E4 /* Telegram.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Telegram.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D098C7151D7E175A007784E4 /* TSupport.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TSupport.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D098C7181D7E175A007784E4 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		E5A1B2C3D4E5F60718293A04 /* OfflineAccountSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineAccountSeed.swift; sourceTree = "<group>"; };
 		E5A1B2C3D4E5F60718293A06 /* LaunchTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchTimeline.swift; sourceTree = "<group>"; };
@@ -3424,7 +3424,7 @@
 				3E3989AE3DCE22D1C275F9E4 /* MediaDecodeService.xpc */,
 				5BAAFB8B44A82F45E1E0B905 /* MediaDecodeStandbyService.xpc */,
 				29073723FC54A8553D47BE5E /* WidgetService.xpc */,
-				D098C7151D7E175A007784E4 /* Telegram.app */,
+				D098C7151D7E175A007784E4 /* TSupport.app */,
 				C232EA911E1D07E700C4D38C /* TelegramShare.appex */,
 				BA0F7C5D0E2393517FE68382 /* ModelPreviewService.xpc */,
 				EE33B7C73BDB4C46953F275B /* LoomAssetService.xpc */,
@@ -4080,7 +4080,7 @@
 				DECA1B6EC0DE000000000003 /* ApiCredentials */,
 			);
 			productName = "Telegram-Mac";
-			productReference = D098C7151D7E175A007784E4 /* Telegram.app */;
+			productReference = D098C7151D7E175A007784E4 /* TSupport.app */;
 			productType = "com.apple.product-type.application";
 		};
 		3B2B5C8B376E125714DBD804 /* ModelPreviewService */ = {
@@ -5550,8 +5550,9 @@
 					"-no_exported_symbols",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited)";
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport;
+				PRODUCT_MODULE_NAME = Telegram;
+				PRODUCT_NAME = TSupport;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				STRINGS_FILE_OUTPUT_ENCODING = binary;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = PRODUCTION;
@@ -5604,7 +5605,7 @@
 				OTHER_CODE_SIGN_FLAGS = "";
 				OTHER_LDFLAGS = "";
 				OTHER_SWIFT_FLAGS = "$(inherited)";
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.TelegramShare;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.TelegramShare;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = NO;
@@ -5661,7 +5662,7 @@
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited)";
 				"OTHER_SWIFT_FLAGS[arch=*]" = "";
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.TelegramShare;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.TelegramShare;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = NO;
@@ -5791,8 +5792,9 @@
 					"-ObjC",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited)";
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport;
+				PRODUCT_MODULE_NAME = Telegram;
+				PRODUCT_NAME = TSupport;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_COMPILATION_MODE = singlefile;
@@ -5825,7 +5827,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.ModelPreviewService;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.ModelPreviewService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -5856,7 +5858,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomAssetService;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.LoomAssetService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -5887,7 +5889,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomCMSVerifier;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.LoomCMSVerifier;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -5918,7 +5920,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.AudioDecodeService;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.AudioDecodeService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -5954,7 +5956,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.ModelPreviewService;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.ModelPreviewService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -5991,7 +5993,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomAssetService;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.LoomAssetService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6028,7 +6030,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomCMSVerifier;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.LoomCMSVerifier;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6065,7 +6067,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.AudioDecodeService;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.AudioDecodeService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6098,7 +6100,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LottieRender;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.LottieRender;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6130,7 +6132,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LiveCaptions;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.LiveCaptions;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6162,7 +6164,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomCompile;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.LoomCompile;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6194,7 +6196,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.ImageDecode;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.ImageDecode;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6225,7 +6227,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.CodeHighlight;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.CodeHighlight;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6256,7 +6258,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.MediaDecode;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.MediaDecode;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6288,7 +6290,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.MediaDecodeStandby;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.MediaDecodeStandby;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6320,7 +6322,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.WidgetService;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.WidgetService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6357,7 +6359,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LottieRender;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.LottieRender;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6395,7 +6397,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LiveCaptions;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.LiveCaptions;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6433,7 +6435,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.LoomCompile;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.LoomCompile;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6471,7 +6473,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.ImageDecode;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.ImageDecode;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6508,7 +6510,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.CodeHighlight;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.CodeHighlight;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6545,7 +6547,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.MediaDecode;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.MediaDecode;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6583,7 +6585,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.MediaDecodeStandby;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.MediaDecodeStandby;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6621,7 +6623,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.WidgetService;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.WidgetService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6643,7 +6645,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				HEADER_SEARCH_PATHS = "$(SDKROOT)/usr/include/libxml2";
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.UpdateDelta;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.UpdateDelta;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				VALID_ARCHS = "arm64 x86_64";
@@ -6663,7 +6665,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				HEADER_SEARCH_PATHS = "$(SDKROOT)/usr/include/libxml2";
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.UpdateDelta;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.UpdateDelta;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				VALID_ARCHS = "arm64 x86_64";
@@ -6696,7 +6698,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.Document;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.Document;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6733,7 +6735,7 @@
 					"-Xlinker",
 					"-no_exported_symbols",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.Document;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.Document;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -6753,7 +6755,7 @@
 				VALID_ARCHS = "arm64 x86_64";
 				DEVELOPMENT_TEAM = 6N38VWS5BX;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.DocumentFast;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.DocumentFast;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_REFLECTION_METADATA_LEVEL = none;
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
@@ -6785,7 +6787,7 @@
 				VALID_ARCHS = "arm64 x86_64";
 				DEVELOPMENT_TEAM = 6N38VWS5BX;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.DocumentRecognition;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.DocumentRecognition;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_REFLECTION_METADATA_LEVEL = none;
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
@@ -6817,7 +6819,7 @@
 				VALID_ARCHS = "arm64 x86_64";
 				DEVELOPMENT_TEAM = 6N38VWS5BX;
 				ONLY_ACTIVE_ARCH = NO;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.DocumentFast;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.DocumentFast;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_REFLECTION_METADATA_LEVEL = none;
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
@@ -6855,7 +6857,7 @@
 				VALID_ARCHS = "arm64 x86_64";
 				DEVELOPMENT_TEAM = 6N38VWS5BX;
 				ONLY_ACTIVE_ARCH = NO;
-				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.DocumentRecognition;
+				PRODUCT_BUNDLE_IDENTIFIER = tech.mehran.tsupport.DocumentRecognition;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_REFLECTION_METADATA_LEVEL = none;
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
@@ -6899,7 +6901,7 @@
 			"CLANG_CXX_LANGUAGE_STANDARD" = "c++20";
 			"GCC_OPTIMIZATION_LEVEL" = "2";
 			"MACOSX_DEPLOYMENT_TARGET" = "10.13";
-			"PRODUCT_BUNDLE_IDENTIFIER" = "org.telegram.calls.RemoteVideo";
+			"PRODUCT_BUNDLE_IDENTIFIER" = "tech.mehran.tsupport.RemoteVideo";
 			"PRODUCT_NAME" = "$(TARGET_NAME)";
 			"SKIP_INSTALL" = "YES";
 			"INFOPLIST_FILE" = "packages/CallsMediaIsolation/service/RemoteVideo-Info.plist";
@@ -6927,7 +6929,7 @@
 			"CLANG_CXX_LANGUAGE_STANDARD" = "c++20";
 			"GCC_OPTIMIZATION_LEVEL" = "2";
 			"MACOSX_DEPLOYMENT_TARGET" = "10.13";
-			"PRODUCT_BUNDLE_IDENTIFIER" = "org.telegram.calls.RemoteVideo";
+			"PRODUCT_BUNDLE_IDENTIFIER" = "tech.mehran.tsupport.RemoteVideo";
 			"PRODUCT_NAME" = "$(TARGET_NAME)";
 			"SKIP_INSTALL" = "YES";
 			"INFOPLIST_FILE" = "packages/CallsMediaIsolation/service/RemoteVideo-Info.plist";

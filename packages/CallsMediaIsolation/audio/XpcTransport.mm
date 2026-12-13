@@ -67,7 +67,7 @@ struct Connection {
             return;
         }
 #endif
-        value = xpc_connection_create("org.telegram.calls.RemoteVideo", queue);
+        value = xpc_connection_create("tech.mehran.tsupport.RemoteVideo", queue);
     }
     ~Connection() { xpc_connection_cancel(value); }
 };

@@ -105,6 +105,16 @@
 	<key>SUPublicDSAKeyFile</key>
 	<string>${DSA_PEM_FILE}</string>
 	<key>SUPublicEDKey</key>
-	<string>1kFPVqhl5OcffO9FgaRP375S+5Lqr6T0mIcXla57QGA=</string>
+	<string>FsKIPR3Cr9RxakgF0Fr5MKd0gPn9AwK8KZxdD2lHqsY=</string>
+	<key>TSupportApiHash</key>
+	<string>$(TSUPPORT_API_HASH)</string>
+	<key>TSupportApiId</key>
+	<string>$(TSUPPORT_API_ID)</string>
+	<key>TSupportTeamId</key>
+	<string>$(DEVELOPMENT_TEAM)</string>
+	<key>TelegramDisableLoomUpdates</key>
+	<true/>
+	<key>TelegramDisableUpdateChannel</key>
+	<true/>
 </dict>
 </plist>

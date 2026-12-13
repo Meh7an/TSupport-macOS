@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Telegram</string>
+	<string>TSupport</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -57,5 +57,11 @@
 	<string>Copyright © 2024 Telegram. All rights reserved.</string>
 	<key>SOURCE</key>
 	<string>${SOURCE}</string>
+	<key>TSupportApiHash</key>
+	<string>$(TSUPPORT_API_HASH)</string>
+	<key>TSupportApiId</key>
+	<string>$(TSUPPORT_API_ID)</string>
+	<key>TSupportTeamId</key>
+	<string>$(DEVELOPMENT_TEAM)</string>
 </dict>
 </plist>

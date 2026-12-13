@@ -148,7 +148,7 @@ int main(int argc, const char *argv[]) {
 class SigningPreflightTests(SigningFixture):
     def test_app_plist_contains_the_production_public_key(self):
         info = plistlib.loads((ROOT / "Telegram-Mac/Info.plist").read_bytes())
-        self.assertEqual(info.get("SUPublicEDKey"), "1kFPVqhl5OcffO9FgaRP375S+5Lqr6T0mIcXla57QGA=")
+        self.assertEqual(info.get("SUPublicEDKey"), "FsKIPR3Cr9RxakgF0Fr5MKd0gPn9AwK8KZxdD2lHqsY=")
 
     def test_app_plist_preflight_with_test_key(self):
         info = plistlib.loads((ROOT / "Telegram-Mac/Info.plist").read_bytes())
