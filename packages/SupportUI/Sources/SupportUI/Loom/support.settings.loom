@@ -1,0 +1,23 @@
+title "Support.Settings.Title"
+meta analytics = "settings.support"
+
+import supportSettings
+import ui
+
+state settings = nil from supportSettings.settings()
+state focus = ""
+
+func isOn(key) = settings[key] ?? false
+
+on appear() { if focus != "" { ui.reveal(focus) } }
+on toggle(id) { if settings != nil { supportSettings.set(id, !isOn(id)) } }
+
+Screen {
+    SectionGap()
+    if settings != nil {
+        Card {
+            SwitchRow(title: l10n("Support.Settings.SendSilently"), on: isOn("sendAllSilently"), id: "sendAllSilently")
+        }
+    }
+    SectionGap()
+}

@@ -1476,6 +1476,14 @@
     "settings.storage_usage.exceptions": {
       "description": "Per-chat exceptions to how long media is kept."
     },
+    "settings.support": {
+      "description": "Support account settings: sending, chat loading, chat order and the templates folder.",
+      "since": 1,
+      "platforms": [
+        "macos",
+        "ios"
+      ]
+    },
     "share.extension": {
       "description": "Share from another app: pick chats and add a comment."
     },

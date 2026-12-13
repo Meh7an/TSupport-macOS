@@ -26,6 +26,7 @@ import CurrencyFormat
 import WalletContext
 import HTMLBubbles
 import LoomStore
+import SupportUI
 #endif
 import ApiCredentials
 #if !SHARE
@@ -957,6 +958,12 @@ final class AccountContext {
         DispatchQueue.global(qos: .userInitiated).async {
             let bundled = CountriesConfiguration(countries: loadCountryCodes())
             _ = countries.modify { $0.countries.isEmpty ? bundled : $0 }
+        }
+
+        let isSupportMode = account.supportContext != nil
+        Logger.shared.log("Support", "isSupportMode: \(isSupportMode), isSupport: \(isSupport), isExternal: \(isExternal)")
+        if !isSupport && !isExternal && !isSupportMode {
+            actionsDisposable.add(watchForLostSupportMode(context: self))
         }
 
         delay(2.0, closure: { [weak self] in

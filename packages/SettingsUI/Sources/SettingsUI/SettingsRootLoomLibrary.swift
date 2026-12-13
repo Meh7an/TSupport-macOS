@@ -295,6 +295,7 @@ final class SettingsRootLoom<Context: AccountContextProtocol>: InteractionConten
             "isPremium": .bool(source.isPremium),
             "show2Fa": .bool(source.protectsAccount),
             "support": .bool(context.isSupport),
+            "supportMode": .bool(source.supportMode),
             "wallet": .bool(source.showsWallet),
             "decimalSeparator": .string(walletDecimalSeparator),
             "notificationsDenied": .bool(source.notificationsDenied),

@@ -78,6 +78,7 @@ import TranslateUI
 import PhoneNumberUtils
 import QrStudioUI
 import ChatModeTypes
+import SupportUI
 import AvatarEditorUI
 import BoostUI
 import SelectPeersUI
@@ -228,6 +229,7 @@ func installLoomScreens() {
     ModelPreviewLoomScreens.register()
     WalletLoomScreens.register()
     SelectColorLoomScreens.register()
+    SupportLoomScreens.register()
 }
 
 func installAppActions() {

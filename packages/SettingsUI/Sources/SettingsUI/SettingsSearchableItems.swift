@@ -450,6 +450,24 @@ private func dataSearchableItems<Context: AccountContextProtocol>(context: Conte
     ]
 }
 
+private func supportSettingsSearchableItems<Context: AccountContextProtocol>(context: Context) -> [SettingsSearchableItem<Context>] {
+    guard context.account.supportContext != nil else {
+        return []
+    }
+    let title = L.support.settingsTitle
+    let presentSupportSettings: (Context, (SettingsSearchableItemPresentation, ViewController?) -> Void, String) -> Void = { context, present, focus in
+        present(.push, LoomScreens.controller("support.settings", context: context, state: ["focus": .string(focus)]))
+    }
+    return [
+        SettingsSearchableItem(id: .support(1), title: title, alternate: synonyms(L.settingsSearch.synonymsSupport), icon: .support, breadcrumbs: [], present: { context, _, present in
+            presentSupportSettings(context, present, "")
+        }),
+        SettingsSearchableItem(id: .support(2), title: L.support.settingsSendSilently, alternate: synonyms(L.support.settingsSendSilentlySynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "sendAllSilently")
+        }),
+    ]
+}
+
 private func proxySearchableItems<Context: AccountContextProtocol>(context: Context, servers: [ProxyServerSettings]) -> [SettingsSearchableItem<Context>] {
     let icon: SettingsSearchableItemIcon = .proxy
     
@@ -634,7 +652,9 @@ func settingsSearchableItems<Context: AccountContextProtocol>(context: Context, 
             
             let dataItems = dataSearchableItems(context: context)
             allItems.append(contentsOf: dataItems)
-            
+
+            allItems.append(contentsOf: supportSettingsSearchableItems(context: context))
+
             let proxyItems = proxySearchableItems(context: context, servers: proxyServers)
             allItems.append(contentsOf: proxyItems)
             

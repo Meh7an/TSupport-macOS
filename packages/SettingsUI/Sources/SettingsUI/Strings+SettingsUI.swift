@@ -1162,6 +1162,12 @@ enum L {
         static var frequentContactsDesc: String { Localization.translate(key: "Suggest.Frequent.Contacts.Desc", hash: 0x6768532d2024af1e) }
     }
 
+    enum support {
+        static var settingsSendSilently: String { Localization.translate(key: "Support.Settings.SendSilently", hash: 0x9a21cc02048f9e30) }
+        static var settingsSendSilentlySynonyms: String { Localization.translate(key: "Support.Settings.SendSilentlySynonyms", hash: 0x6f9eb095f223c3ef) }
+        static var settingsTitle: String { Localization.translate(key: "Support.Settings.Title", hash: 0xf399cc36318cebab) }
+    }
+
     enum telegram {
         static var appearanceViewController: String { Localization.translate(key: "Telegram.AppearanceViewController", hash: 0x573c298b4a22d36d) }
         static var generalSettingsViewController: String { Localization.translate(key: "Telegram.GeneralSettingsViewController", hash: 0x5b3e1c6e8b5090e7) }

@@ -31,7 +31,7 @@ let sections = [
     "passport.main": "passport", "premium.boarding": "business", "settings.language": "language",
     "settings.appearance": "appearance", "settings.notifications": "notifications", "settings.privacy": "privacy",
     "settings.sessions": "sessions", "proxy.list": "proxy", "settings.editAccountInfo": "info",
-    "settings.folders": "filters", "settings.appupdate": "update"
+    "settings.folders": "filters", "settings.appupdate": "update", "support.settings": "supportSettings"
 ]
 
 func selectedSection() = destination.ownProfile ? "stories" : destination.businessChat ? "business"
@@ -436,6 +436,9 @@ ScrollView {
         let lockdownText = data.lockdown && !data.shieldAvailable ? l10n("Account.ViewController.On") : ""
         SectionRow(id: "privacy", title: l10n("AccountSettings.PrivacyAndSecurity"), image: "settingsSecurity", active: "settingsSecurityActive", value: lockdownText, trailing: data.lockdown && lockdownText == "" ? "lockdown" : "")
         SectionRow(id: "data", title: l10n("AccountSettings.DataAndStorage"), image: "settingsStorage", active: "settingsStorageActive")
+        if data.supportMode {
+            SectionRow(id: "supportSettings", title: l10n("Support.Settings.Title"), image: "settingsAskQuestion", active: "settingsAskQuestionActive")
+        }
         SectionRow(id: "sessions", title: l10n("PrivacySettings.ActiveSessions"), image: "settingsSessions", active: "settingsSessionsActive", value: data.sessions > 0 ? "\(data.sessions)" : "", next: data.sessions > 0)
         SectionRow(id: "appearance", title: l10n("AccountSettings.Theme"), image: "settingsAppearance", active: "settingsAppearanceActive")
         SectionRow(id: "language", title: l10n("AccountSettings.Language"), image: "settingsLanguage", active: "settingsLanguageActive", value: data.language)
