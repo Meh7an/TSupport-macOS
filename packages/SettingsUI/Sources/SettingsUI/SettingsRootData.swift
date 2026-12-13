@@ -92,6 +92,7 @@ struct SettingsRootSource {
     var ton: StarsAmount?
     var dictator: Value?
     var currentAccount: AccountWithInfo? = nil
+    var supportMode: Bool = false
 
     var showsStatus: Bool {
         isPremium && peer != nil
@@ -191,7 +192,8 @@ private func settingsRootSource<Context: AccountContextProtocol>(peerView:PeerVi
         stars: starsBalance,
         ton: tonBalance,
         dictator: dictator,
-        currentAccount: currentAccount
+        currentAccount: currentAccount,
+        supportMode: context.account.supportContext != nil
     )
 }
 

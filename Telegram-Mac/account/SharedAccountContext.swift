@@ -29,6 +29,7 @@ import WebAppUI
 private struct AccountAttributes: Equatable {
     let sortIndex: Int32
     let isTestingEnvironment: Bool
+    let isSupportUser: Bool
 }
 
 
@@ -352,13 +353,16 @@ class SharedAccountContext {
                 })
 
                 var sortIndex: Int32 = 0
+                var isSupportUser = false
                 for attribute in record.attributes {
                     if case let .sortOrder(sortOrder) = attribute {
                         sortIndex = sortOrder.order
+                    } else if case let .supportUserInfo(info) = attribute {
+                        isSupportUser = info.matchesSupportPhone
                     }
                 }
 
-                result[record.id] = AccountAttributes(sortIndex: sortIndex, isTestingEnvironment: isTestingEnvironment)
+                result[record.id] = AccountAttributes(sortIndex: sortIndex, isTestingEnvironment: isTestingEnvironment, isSupportUser: isSupportUser)
             }
             let authRecord: (AccountRecordId, Bool)? = view.currentAuthAccount.flatMap({ authAccount in
                 let isTestingEnvironment = authAccount.attributes.contains(where: { attribute in
@@ -397,7 +401,7 @@ class SharedAccountContext {
                         let resetBackup = DeveloperAppResetBackupStore(accountBasePath: rootPath + "/" + accountRecordIdPathName(id), accountId: id, encryptionParameters: encryptionParameters)
                         let backupOnMain: Signal<DeveloperAppResetBackup?, DeveloperAppResetBackupError> = loadDeveloperAppResetBackup(store: resetBackup) |> deliverOnMainQueue
                         let openedAccount: Signal<AccountResult, DeveloperAppResetBackupError> = backupOnMain |> mapToSignal { backupData -> Signal<AccountResult, DeveloperAppResetBackupError> in
-                            let rawAccount: Signal<AccountResult, NoError> = accountWithId(accountManager: accountManager, networkArguments: networkArguments, id: id, encryptionParameters: encryptionParameters, supplementary: supplementary, isSupportUser: false, rootPath: rootPath, beginWithTestingEnvironment: attributes.isTestingEnvironment, backupData: backupData?.data, auxiliaryMethods: telegramAccountAuxiliaryMethods)
+                            let rawAccount: Signal<AccountResult, NoError> = accountWithId(accountManager: accountManager, networkArguments: networkArguments, id: id, encryptionParameters: encryptionParameters, supplementary: supplementary, isSupportUser: attributes.isSupportUser, rootPath: rootPath, beginWithTestingEnvironment: attributes.isTestingEnvironment, backupData: backupData?.data, auxiliaryMethods: telegramAccountAuxiliaryMethods)
                             let restoredAccount: Signal<AccountResult, NoError> = rawAccount |> map { result in
                                 if case .authorized = result {
                                     try? resetBackup.completeRestoration(backupData)

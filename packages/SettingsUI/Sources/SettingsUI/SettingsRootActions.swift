@@ -34,6 +34,7 @@ enum SettingsRootAction {
     case notifications
     case privacy(AccountPrivacySettings?, TwoStepVeriticationAccessConfiguration?)
     case data
+    case supportSettings
     case sessions
     case appearance
     case language
@@ -68,6 +69,7 @@ enum SettingsRootAction {
         case .notifications: return "notifications"
         case .privacy: return "privacy"
         case .data: return "data"
+        case .supportSettings: return "supportSettings"
         case .sessions: return "sessions"
         case .appearance: return "appearance"
         case .language: return "language"
@@ -102,6 +104,7 @@ enum SettingsRootAction {
         case "notifications": return .notifications
         case "privacy": return .privacy(source.privacy, source.twoStep)
         case "data": return .data
+        case "supportSettings": return source.supportMode ? .supportSettings : nil
         case "sessions": return .sessions
         case "appearance": return .appearance
         case "language": return .language
@@ -296,6 +299,10 @@ extension SettingsRootLoom {
             }
         case .data:
             if let controller = LoomScreens.controller("settings.data_storage", context: context) {
+                presentController(controller, main: true)
+            }
+        case .supportSettings:
+            if let controller = LoomScreens.controller("support.settings", context: context) {
                 presentController(controller, main: true)
             }
         case .sessions:

@@ -512,6 +512,7 @@
 		AD9D0CFE05492E86569792B3 /* HiddenChatsHooksInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 041F49DC8FD1E55CAC0565BB /* HiddenChatsHooksInstall.swift */; };
 		D48F2B4F431948C6A001328C /* InactiveChannelsUI in Frameworks */ = {isa = PBXBuildFile; productRef = 3DB8EBB382994860A7329BE8 /* InactiveChannelsUI */; };
 		53C2655B791449A18A453BBD /* GroupsInCommonUI in Frameworks */ = {isa = PBXBuildFile; productRef = 8C849FFE3CF443CEAAFD9A65 /* GroupsInCommonUI */; };
+		5E7A0C21D4B94F3A8C6E1B01 /* SupportUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5E7A0C21D4B94F3A8C6E1B02 /* SupportUI */; };
 		1A5020AA2A29D601CE328725 /* HostedRows in Frameworks */ = {isa = PBXBuildFile; productRef = 203CEE96C94DA8D9DB43739E /* HostedRows */; };
 		07E195F08B8C18D68CE5D54E /* LoomUI in Frameworks */ = {isa = PBXBuildFile; productRef = 7584E442167FCA79F55010D1 /* LoomUI */; };
 		583578FCA4500010F3DEB861 /* LoomTools in Frameworks */ = {isa = PBXBuildFile; productRef = 1FB4E13E96BD2C3AA9296C1E /* LoomTools */; };
@@ -1807,6 +1808,8 @@
 		221CC5542F0073E13A235199 /* StickerSettingsUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = StickerSettingsUI; path = packages/StickerSettingsUI; sourceTree = "<group>"; };
 		0F608853A24F468E98DBF2D8 /* InactiveChannelsUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = InactiveChannelsUI; path = packages/InactiveChannelsUI; sourceTree = "<group>"; };
 		2382F66FCB03472CB031B1D7 /* GroupsInCommonUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = GroupsInCommonUI; path = packages/GroupsInCommonUI; sourceTree = "<group>"; };
+		5E7A0C21D4B94F3A8C6E1B03 /* SupportUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SupportUI; path = packages/SupportUI; sourceTree = "<group>"; };
+		5E7A0C21D4B94F3A8C6E1B04 /* SupportMode */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SupportMode; path = packages/SupportMode; sourceTree = "<group>"; };
 		3E68F7E747CA2DE3EB258E2D /* HostedRows */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HostedRows; path = packages/HostedRows; sourceTree = "<group>"; };
 		A462C7AA534090FE1208632D /* Loom */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Loom; path = packages/Loom; sourceTree = "<group>"; };
 		C6576CD8D5216E08CA60DFCC /* HiddenSpace */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HiddenSpace; path = packages/HiddenSpace; sourceTree = "<group>"; };
@@ -2035,6 +2038,7 @@
 				07EDD2B662264351B2D102DE /* EditTagLabelUI in Frameworks */,
 				7BE4259A2C3D4D73BBBC2302 /* SelectCountryUI in Frameworks */,
 				53C2655B791449A18A453BBD /* GroupsInCommonUI in Frameworks */,
+				5E7A0C21D4B94F3A8C6E1B01 /* SupportUI in Frameworks */,
 				1A5020AA2A29D601CE328725 /* HostedRows in Frameworks */,
 				07E195F08B8C18D68CE5D54E /* LoomUI in Frameworks */,
 				583578FCA4500010F3DEB861 /* LoomTools in Frameworks */,
@@ -2775,6 +2779,8 @@
 				F70986F290D0462F9CEF770F /* EditTagLabelUI */,
 				447E693028674930A9722A3F /* SelectCountryUI */,
 				2382F66FCB03472CB031B1D7 /* GroupsInCommonUI */,
+				5E7A0C21D4B94F3A8C6E1B03 /* SupportUI */,
+				5E7A0C21D4B94F3A8C6E1B04 /* SupportMode */,
 				3E68F7E747CA2DE3EB258E2D /* HostedRows */,
 				A462C7AA534090FE1208632D /* Loom */,
 				C6576CD8D5216E08CA60DFCC /* HiddenSpace */,
@@ -3918,6 +3924,7 @@
 				7C9B791DE6E3430FADA989DF /* EditTagLabelUI */,
 				857E4375FE0F41E9A737B925 /* SelectCountryUI */,
 				8C849FFE3CF443CEAAFD9A65 /* GroupsInCommonUI */,
+				5E7A0C21D4B94F3A8C6E1B02 /* SupportUI */,
 				203CEE96C94DA8D9DB43739E /* HostedRows */,
 				7584E442167FCA79F55010D1 /* LoomUI */,
 				1FB4E13E96BD2C3AA9296C1E /* LoomTools */,
@@ -7678,6 +7685,10 @@
 		8C849FFE3CF443CEAAFD9A65 /* GroupsInCommonUI */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = GroupsInCommonUI;
+		};
+		5E7A0C21D4B94F3A8C6E1B02 /* SupportUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SupportUI;
 		};
 		203CEE96C94DA8D9DB43739E /* HostedRows */ = {
 			isa = XCSwiftPackageProductDependency;

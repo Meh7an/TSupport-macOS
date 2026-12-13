@@ -1257,6 +1257,14 @@
     ]
   },
   {
+    "name": "supportSettings",
+    "summary": "Support Settings of a support account: the switches stored in the account's support preferences.",
+    "functions": [
+      {"name": "settings","kind": "source","access": "app","summary": "Source: a record with one boolean per support switch, keyed by its stored field name (sendAllSilently). Updates whenever the stored settings change."},
+      {"name": "set","parameters": ["key","on"],"kind": "action","access": "app","summary": "Turns one support switch on or off: key is a field name from the settings record. Unknown keys do nothing. The settings source updates once the change is stored."}
+    ]
+  },
+  {
     "name": "appupdate",
     "summary": "The app updater behind Settings > Updates and the Check for Updates menu item.",
     "functions": [
