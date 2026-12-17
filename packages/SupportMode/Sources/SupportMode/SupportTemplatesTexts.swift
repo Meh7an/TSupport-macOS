@@ -24,6 +24,17 @@ public enum SupportTemplatesTextKey: CaseIterable {
     case noticeKeys
     case noticeAnswer
     case noticeOldFile
+    case fileErrorWrongName
+    case fileErrorNameTaken
+    case fileErrorMissing
+    case fileErrorInvalidUrl
+    case fileErrorNetwork
+    case fileErrorNoData
+    case fileErrorHttp
+    case fileErrorTooLarge
+    case fileErrorNotText
+    case fileErrorNoTemplates
+    case fileErrorSave
     case reloaded
     case updated
 }
@@ -87,6 +98,33 @@ public struct SupportTemplatesTexts {
             }
         case let .saveFailed(name):
             return self.format(.errorSave, ["name": name])
+        }
+    }
+
+    public func fileChangeError(_ error: SupportTemplatesFileChangeError) -> String {
+        switch error {
+        case .wrongName:
+            return self.text(.fileErrorWrongName)
+        case .nameTaken:
+            return self.text(.fileErrorNameTaken)
+        case .fileMissing:
+            return self.text(.fileErrorMissing)
+        case .invalidUrl:
+            return self.text(.fileErrorInvalidUrl)
+        case let .fetch(.network(reason)):
+            return self.format(.fileErrorNetwork, ["reason": reason])
+        case .fetch(.noData):
+            return self.text(.fileErrorNoData)
+        case let .fetch(.http(status)):
+            return self.format(.fileErrorHttp, ["status": "\(status)"])
+        case .fetch(.tooLarge):
+            return self.format(.fileErrorTooLarge, ["size": self.sizeText])
+        case .notText:
+            return self.text(.fileErrorNotText)
+        case .noTemplates:
+            return self.text(.fileErrorNoTemplates)
+        case .saveFailed:
+            return self.text(.fileErrorSave)
         }
     }
 

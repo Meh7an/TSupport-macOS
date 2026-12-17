@@ -8,6 +8,38 @@ public struct SupportTemplatesErrorRecord: Equatable {
     public let detail: String
 }
 
+public struct SupportTemplatesFileChangeErrorRecord: Equatable {
+    public let kind: String
+    public let detail: String
+}
+
+public func supportTemplatesFileChangeErrorRecord(_ error: SupportTemplatesFileChangeError) -> SupportTemplatesFileChangeErrorRecord {
+    switch error {
+    case .wrongName:
+        return SupportTemplatesFileChangeErrorRecord(kind: "wrongName", detail: "")
+    case .nameTaken:
+        return SupportTemplatesFileChangeErrorRecord(kind: "nameTaken", detail: "")
+    case .fileMissing:
+        return SupportTemplatesFileChangeErrorRecord(kind: "missing", detail: "")
+    case .invalidUrl:
+        return SupportTemplatesFileChangeErrorRecord(kind: "invalidUrl", detail: "")
+    case let .fetch(.network(reason)):
+        return SupportTemplatesFileChangeErrorRecord(kind: "network", detail: reason)
+    case .fetch(.noData):
+        return SupportTemplatesFileChangeErrorRecord(kind: "noData", detail: "")
+    case let .fetch(.http(status)):
+        return SupportTemplatesFileChangeErrorRecord(kind: "http", detail: "\(status)")
+    case .fetch(.tooLarge):
+        return SupportTemplatesFileChangeErrorRecord(kind: "tooLarge", detail: "")
+    case .notText:
+        return SupportTemplatesFileChangeErrorRecord(kind: "notText", detail: "")
+    case .noTemplates:
+        return SupportTemplatesFileChangeErrorRecord(kind: "noTemplates", detail: "")
+    case .saveFailed:
+        return SupportTemplatesFileChangeErrorRecord(kind: "save", detail: "")
+    }
+}
+
 public func supportTemplatesErrorRecord(_ error: SupportTemplatesError) -> SupportTemplatesErrorRecord {
     switch error {
     case let .file(name, problem):

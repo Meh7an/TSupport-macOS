@@ -12,6 +12,8 @@
 // 11. TEMPLATES shows only once templates are started: the autocomplete switch stores templatesAutocomplete, the folder row asks for a folder, Reload shows with a folder and does nothing while reloading, and each file gets a row (templates).
 // 12. The templates footer shows the folder info, the last reload's errors instead, and the unavailable-folder text first (templates footer).
 // 13. The templatesFolder focus reveals the folder row once the templates arrive (templates focus).
+// 14. With a folder, My Templates shows the number of the agent's own templates and opens them; each file row opens that file's templates (template lists).
+// 15. A file row's description adds the number of templates edited on this device (edited files).
 import XCTest
 @testable import LoomCore
 import LoomCompiler
@@ -23,14 +25,15 @@ final class SupportSettingsFlowTests: XCTestCase {
     private var loadUpdate: ((Value) -> Void)?
     private var templatesUpdate: ((Value) -> Void)?
 
-    private static func templates(folder: Bool = true, unavailable: Bool = false, reloading: Bool = false, files: [(String, Int, Bool)] = [], errors: [(String, String, String, String)] = []) -> Value {
+    private static func templates(folder: Bool = true, unavailable: Bool = false, reloading: Bool = false, files: [(String, Int, Bool)] = [], edits: [String: Int] = [:], ownCount: Int = 0, errors: [(String, String, String, String)] = []) -> Value {
         return .record([
             "folderPath": folder ? .string("/Users/agent/TEMPLATES") : .null,
             "folderName": .string(folder ? "TEMPLATES" : ""),
             "folderDisplayPath": .string(folder ? "~/TEMPLATES" : ""),
             "folderUnavailable": .bool(unavailable),
             "isReloading": .bool(reloading),
-            "files": .list(files.map { .record(["name": .string($0.0), "templateCount": .int($0.1), "hasUrl": .bool($0.2)]) }),
+            "files": .list(files.map { .record(["name": .string($0.0), "templateCount": .int($0.1), "hasUrl": .bool($0.2), "editCount": .int(edits[$0.0] ?? 0)]) }),
+            "ownTemplateCount": .int(ownCount),
             "errors": .list(errors.map { .record(["kind": .string($0.0), "name": .string($0.1), "url": .string($0.2), "detail": .string($0.3)]) }),
             "sizeText": .string("16 MB"),
         ])
@@ -105,6 +108,10 @@ final class SupportSettingsFlowTests: XCTestCase {
         }
         libraries.implementAction("ui.reveal") { [unowned self] args, _ in
             self.calls.append("reveal:" + args[0].text)
+        }
+        libraries.implementAction("ui.push") { [unowned self] args, _ in
+            guard case let .record(state) = args[1] else { return }
+            self.calls.append("push:" + args[0].text + ":" + (state["kind"]?.text ?? "") + ":" + (state["file"]?.text ?? ""))
         }
         let document = try Document(data: LoomCompiler.compile(source, prelude: LoomPrelude.telegram, libraries: libraries, trust: .app).encoded())
         XCTAssertEqual(document.title, "Support.Settings.Title")
@@ -322,6 +329,34 @@ final class SupportSettingsFlowTests: XCTestCase {
         templatesUpdate?(Self.templates(folder: false, unavailable: true))
         _ = runtime.flush()
         XCTAssertTrue(texts(runtime).contains("Support.Templates.ErrorFolder\n\nSupport.Templates.FolderInfo"))
+    }
+
+    func testMyTemplatesAndFileRowsOpenTheirLists() throws {
+        let runtime = try makeRuntime(settings: Self.settings(), templates: Self.templates(folder: false))
+        XCTAssertNil(find(runtime, "templatesOwn"))
+        XCTAssertTrue(runtime.handle("open", [.string("templatesOwn")]))
+        _ = runtime.flush()
+        XCTAssertEqual(calls, [])
+        templatesUpdate?(Self.templates(files: [("tl_a.txt", 3, true)]))
+        _ = runtime.flush()
+        XCTAssertNotNil(find(runtime, "templatesOwn"))
+        XCTAssertTrue(texts(runtime).contains("Support.Templates.MyTemplates"))
+        XCTAssertFalse(texts(runtime).contains("2"))
+        templatesUpdate?(Self.templates(files: [("tl_a.txt", 3, true)], ownCount: 2))
+        _ = runtime.flush()
+        XCTAssertTrue(texts(runtime).contains("2"))
+        try tap(runtime, "templatesOwn")
+        try tap(runtime, "templatesFile.tl_a.txt")
+        XCTAssertEqual(calls, ["push:support.templates:own:", "push:support.templates:file:tl_a.txt"])
+    }
+
+    func testFileRowsCountTheirEdits() throws {
+        let runtime = try makeRuntime(settings: Self.settings(), templates: Self.templates(files: [("tl_a.txt", 3, false), ("tl_b.txt", 2, true)]))
+        XCTAssertFalse(texts(runtime).contains(where: { $0.contains("Support.Templates.FileInfoEdited") }))
+        templatesUpdate?(Self.templates(files: [("tl_a.txt", 3, false), ("tl_b.txt", 2, true)], edits: ["tl_a.txt": 1, "tl_b.txt": 2]))
+        _ = runtime.flush()
+        XCTAssertTrue(texts(runtime).contains("Support.Templates.FileInfoEdited"))
+        XCTAssertTrue(texts(runtime).contains("Support.Templates.FileInfoEditedUrl"))
     }
 
     func testTemplatesFolderFocusRevealsTheRowOnceTheTemplatesArrive() throws {

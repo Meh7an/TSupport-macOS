@@ -1834,6 +1834,8 @@ enum L {
     enum support {
         static var claimsHere: String { Localization.translate(key: "Support.Claims.Here", hash: 0xc25593b8b278d5ad) }
         static var claimsTaken: String { Localization.translate(key: "Support.Claims.Taken", hash: 0x3fd262ee326dd84e) }
+        static var contactTemplatesFinishEditing: String { Localization.translate(key: "Support.ContactTemplates.FinishEditing", hash: 0x32ec2fd9ae8cb5b7) }
+        static var contactTemplatesMalformed: String { Localization.translate(key: "Support.ContactTemplates.Malformed", hash: 0x1a767a4084680dc8) }
         static var moderationAlsoBanHeader: String { Localization.translate(key: "Support.Moderation.AlsoBanHeader", hash: 0xfdb03347605d9b99) }
         static func moderationAlsoBannedFrom(_ p1: Int) -> String { Localization.translate(key: "Support.Moderation.AlsoBannedFrom_other", pluralHashes: .init(zeroHolder: 0xeb8101f6341a237e, zero: 0xebb59594767bab5f, one: 0x68c0bef751b26753, two: 0x57fb5f5d4df5f96f, few: 0x45fc9f933b7aafc3, many: 0x34714ce87c70b734, other: 0x2b9c5549cd65f9bc), [p1]) }
         static var switchingNoUnreadChats: String { Localization.translate(key: "Support.Switching.NoUnreadChats", hash: 0x16d0708fc61e36c3) }

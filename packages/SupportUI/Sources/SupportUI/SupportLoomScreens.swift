@@ -7,5 +7,6 @@ public enum SupportLoomScreens {
         LoomScreenRegistry.register("support.settings", bundle: .module) { context, _ in
             SupportSettingsLoomLibrary.make(context: context)
         }
+        LoomScreenRegistry.register("support.contact_template", bundle: .module)
     }
 }

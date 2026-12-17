@@ -26,6 +26,17 @@ private let englishTexts: [SupportTemplatesTextKey: String] = [
     .noticeKeys: "K: {keys}",
     .noticeAnswer: "A: {answer}",
     .noticeOldFile: "(old file saved at '{name}.old')",
+    .fileErrorWrongName: "The name must start with tl_, end with .txt and contain no slashes.",
+    .fileErrorNameTaken: "A template file with this name already exists.",
+    .fileErrorMissing: "This template file is no longer on this device.",
+    .fileErrorInvalidUrl: "Could not download the file: it is not an http or https URL.",
+    .fileErrorNetwork: "Could not download the file: {reason}",
+    .fileErrorNoData: "Could not download the file: no data",
+    .fileErrorHttp: "Could not download the file: HTTP {status}.",
+    .fileErrorTooLarge: "Could not download the file: the file is larger than {size}.",
+    .fileErrorNotText: "The file at this URL is not UTF-8 text.",
+    .fileErrorNoTemplates: "The file at this URL has no templates.",
+    .fileErrorSave: "Could not save the template file.",
     .reloaded: "Templates reloaded!",
     .updated: "Updated: {files}. The changes are in the Telegram chat.",
 ]
@@ -63,6 +74,16 @@ final class SupportTemplatesTextsTests: XCTestCase {
         XCTAssertEqual(texts.reloadSummary(SupportTemplatesReloadResult(errors: [], updatedFiles: ["tl_a.txt", "tl_b.txt"])), .toast("Templates reloaded! Updated: tl_a.txt, tl_b.txt. The changes are in the Telegram chat."))
         XCTAssertEqual(texts.reloadSummary(SupportTemplatesReloadResult(errors: [.unreadable(name: "tl_a.txt")], updatedFiles: ["tl_b.txt"])), .alert("Couldn't open 'tl_a.txt' for reading!\n\nUpdated: tl_b.txt. The changes are in the Telegram chat."))
     }
+
+    func testFileChangeErrors() {
+        XCTAssertEqual(texts.fileChangeError(.wrongName), "The name must start with tl_, end with .txt and contain no slashes.")
+        XCTAssertEqual(texts.fileChangeError(.nameTaken), "A template file with this name already exists.")
+        XCTAssertEqual(texts.fileChangeError(.fetch(.http(404))), "Could not download the file: HTTP 404.")
+        XCTAssertEqual(texts.fileChangeError(.fetch(.network("offline"))), "Could not download the file: offline")
+        XCTAssertEqual(texts.fileChangeError(.fetch(.tooLarge)), "Could not download the file: the file is larger than 16 MB.")
+        XCTAssertEqual(texts.fileChangeError(.notText), "The file at this URL is not UTF-8 text.")
+        XCTAssertEqual(texts.fileChangeError(.saveFailed), "Could not save the template file.")
+    }
 }
 
 final class SupportTemplatesRecordsTests: XCTestCase {
@@ -74,6 +95,16 @@ final class SupportTemplatesRecordsTests: XCTestCase {
         XCTAssertEqual(supportTemplatesErrorRecord(.updateFailed(name: "tl_a.txt", url: "https://x", problem: .fetch(.network("offline")))), SupportTemplatesErrorRecord(kind: "updateNetwork", name: "tl_a.txt", url: "https://x", detail: "offline"))
         XCTAssertEqual(supportTemplatesErrorRecord(.updateFailed(name: "tl_a.txt", url: "https://x", problem: .notText)), SupportTemplatesErrorRecord(kind: "updateNotText", name: "tl_a.txt", url: "https://x", detail: ""))
         XCTAssertEqual(supportTemplatesErrorRecord(.saveFailed(name: "tl_a.txt")), SupportTemplatesErrorRecord(kind: "save", name: "tl_a.txt", url: "", detail: ""))
+    }
+
+    func testFileChangeErrorRecordsCarryTheRawFields() {
+        XCTAssertEqual(supportTemplatesFileChangeErrorRecord(.wrongName), SupportTemplatesFileChangeErrorRecord(kind: "wrongName", detail: ""))
+        XCTAssertEqual(supportTemplatesFileChangeErrorRecord(.fileMissing), SupportTemplatesFileChangeErrorRecord(kind: "missing", detail: ""))
+        XCTAssertEqual(supportTemplatesFileChangeErrorRecord(.fetch(.http(404))), SupportTemplatesFileChangeErrorRecord(kind: "http", detail: "404"))
+        XCTAssertEqual(supportTemplatesFileChangeErrorRecord(.fetch(.network("offline"))), SupportTemplatesFileChangeErrorRecord(kind: "network", detail: "offline"))
+        XCTAssertEqual(supportTemplatesFileChangeErrorRecord(.fetch(.tooLarge)), SupportTemplatesFileChangeErrorRecord(kind: "tooLarge", detail: ""))
+        XCTAssertEqual(supportTemplatesFileChangeErrorRecord(.noTemplates), SupportTemplatesFileChangeErrorRecord(kind: "noTemplates", detail: ""))
+        XCTAssertEqual(supportTemplatesFileChangeErrorRecord(.saveFailed), SupportTemplatesFileChangeErrorRecord(kind: "save", detail: ""))
     }
 }
 
@@ -296,6 +327,22 @@ final class SupportTemplatesLibraryTests: XCTestCase {
         self.waitForState(library, { $0.templates?.files.first?.editCount == 1 })
         XCTAssertTrue(FileManager.default.fileExists(atPath: self.paths.dataPath + "/edits.json"))
         XCTAssertFalse(FileManager.default.fileExists(atPath: self.folder.appendingPathComponent("edits.json").path))
+    }
+
+    func testEditsAndOwnTemplatesSurviveAFileChange() {
+        self.place("tl_one.txt", "{QUESTION}\nA\n{KEYS}\nka\n{VALUE}\nB")
+        let library = self.makeLibrary(watchesFolder: true)
+        library.chooseFolder(self.folder)
+        self.waitForState(library, { $0.templates?.files.count == 1 && $0.templates?.isReloading == false })
+        library.manager?.setEdit(file: "tl_one.txt", id: "a", edit: SupportTemplateEdit(value: "Mine"))
+        library.manager?.saveOwnTemplate(SupportOwnTemplate(question: "Own", keys: ["own"], value: "Own answer"))
+        self.waitForState(library, { $0.templates?.files.first?.editCount == 1 && $0.templates?.ownTemplateCount == 1 })
+
+        self.place("tl_one.txt", "{QUESTION}\nA\n{KEYS}\nka\n{VALUE}\nB2\n{QUESTION}\nC\n{KEYS}\nkc\n{VALUE}\nD")
+        self.waitForState(library, { $0.templates?.files.first?.templateCount == 2 })
+        XCTAssertEqual(library.templates?.matchExact("ka")?.question.value, "Mine")
+        XCTAssertEqual(library.templates?.matchExact("own")?.question.value, "Own answer")
+        XCTAssertEqual(library.manager?.listEntries(.file("tl_one.txt")).first?.original?.value, "B2")
     }
 
     func testLibrariesAreSharedPerAccountUntilTheLastRelease() {

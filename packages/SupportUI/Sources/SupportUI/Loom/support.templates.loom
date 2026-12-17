@@ -1,0 +1,127 @@
+title "Support.Templates.MyTemplates"
+meta analytics = "settings.support.templates"
+
+import supportTemplates
+import ui
+
+state kind = "own"
+state file = ""
+state list = nil from supportTemplates.list(kind, file)
+state query = ""
+
+func isFile() = kind == "file"
+func entries() = list == nil ? [] : list.entries
+func editCount() = list == nil ? 0 : list.editCount
+func searchWords() = filter(split(supportTemplates.fold(trim(query)), " "), word => word != "")
+func searchText(entry) = supportTemplates.fold(entry.question + "\n" + join(entry.keys, "\n") + "\n" + entry.value)
+func matchesWords(entry, words) = count(filter(words, word => !contains(searchText(entry), word))) == 0
+func matches() = count(searchWords()) == 0 ? entries() : filter(entries(), entry => matchesWords(entry, searchWords()))
+func canExport() = isFile() ? editCount() > 0 : count(entries()) > 0
+func entryTitle(entry) = entry.question == "" ? join(entry.keys, ", ") : entry.question
+func entryValue(entry) = replace(substring(entry.value, 0, 200), "\n", " ")
+func entryDetail(entry) = count(entry.keys) == 0 ? entryValue(entry) : join(entry.keys, ", ") + " · " + entryValue(entry)
+func entryStatus(entry) = entry.status == "edited" ? l10n("Support.Templates.Edited") : entry.status == "removed" ? l10n("Support.Templates.Deleted") : ""
+func listInfo() = replace(replace(editCount() > 0 ? l10n("Support.Templates.ListInfoEdited") : l10n("Support.Templates.ListInfo"), "{templates}", l10nPlural("Support.Templates.FileTemplates", count(entries()))), "{edited}", l10nPlural("Support.Templates.FileEdited", editCount()))
+func screenTitle() = isFile() ? file : l10n("Support.Templates.MyTemplates")
+
+on appear() { supportTemplates.setTitle(screenTitle()) }
+on search(id, text) { query = text }
+on open(id) {
+    if id == "fileName" || id == "fileUrl" {
+        if list != nil && list.found {
+            ui.push("support.template.file", ["file": file, "name": file, "url": list.url, "sizeText": list.sizeText], "fileRenamed")
+        }
+    } else if id == "showInFinder" {
+        supportTemplates.showInFinder(file)
+    } else if id == "openInEditor" {
+        supportTemplates.openInEditor(file)
+    } else if id == "export" {
+        supportTemplates.export(kind, file)
+    } else if id == "restoreDefaults" && editCount() > 0 {
+        ui.confirm("restoreConfirmed", l10n("Support.Templates.RestoreTitle"), replace(l10n("Support.Templates.RestoreText"), "{name}", file), l10n("Support.Templates.RestoreAction"), true)
+    } else if id == "newTemplate" {
+        ui.push("support.template.edit", ["kind": "own", "file": "", "templateId": ""])
+    } else if startsWith(id, "template.") {
+        ui.push("support.template.edit", ["kind": kind, "file": file, "templateId": substring(id, 9)])
+    }
+}
+on restoreConfirmed() { supportTemplates.restoreDefaults(file) }
+on fileRenamed(name) {
+    if name != file {
+        file = name
+        supportTemplates.setTitle(screenTitle())
+    }
+}
+
+SettingsScreen {
+    SectionGap()
+    Card {
+        SearchRow(text: $query, id: "templatesSearch")
+    }
+    if list != nil && count(searchWords()) == 0 {
+        if isFile() {
+            SectionGap()
+            Card {
+                Row(id: "fileName") { RowTitle(text: l10n("Support.Templates.FileName")); Spacer(); RowValue(text: file).lineLimit(1).padding(leading: 16); RowNext() }
+                RowSeparator()
+                Row(id: "fileUrl") { RowTitle(text: l10n("Support.Templates.FileUrl")); Spacer(); RowValue(text: list.url == "" ? l10n("Support.Templates.FileUrlNone") : list.url).lineLimit(1).padding(leading: 16); RowNext() }
+            }
+            SectionGap()
+            Card {
+                LinkRow(title: l10n("Support.Templates.ShowInFinder"), id: "showInFinder")
+                RowSeparator()
+                LinkRow(title: l10n("Support.Templates.OpenInEditor"), id: "openInEditor")
+                if canExport() {
+                    RowSeparator()
+                    LinkRow(title: l10n("Support.Templates.Export"), id: "export")
+                }
+            }
+            SectionGap()
+            Card {
+                Row(id: "restoreDefaults", enabled: editCount() > 0) { RowTitle(text: l10n("Support.Templates.RestoreDefaults"), color: "red", enabled: editCount() > 0) }
+            }
+            Footer(text: listInfo())
+        } else {
+            SectionGap()
+            Card {
+                Row(id: "newTemplate") { RowTitle(text: l10n("Support.Templates.NewTemplate"), color: "accent") }
+                if canExport() {
+                    RowSeparator()
+                    LinkRow(title: l10n("Support.Templates.Export"), id: "export")
+                }
+            }
+            Footer(text: l10n("Support.Templates.OwnInfo"))
+        }
+    }
+    if list != nil {
+        SectionGap()
+        if count(searchWords()) > 0 {
+            Header(text: l10nPlural("Support.Templates.SearchResults", count(matches())))
+            if count(matches()) == 0 {
+                Card {
+                    Row(id: "searchEmpty", enabled: false) { RowTitle(text: l10n("Support.Templates.SearchEmpty"), enabled: false) }
+                }
+            }
+        } else if count(entries()) > 0 {
+            Header(text: l10n("Support.Templates.Header"))
+        }
+        if count(matches()) > 0 {
+            Card {
+                List(spacing: 0) {
+                    for entry, i in matches() key entry.id {
+                        if i > 0 { RowSeparator() }
+                        Row(id: "template." + entry.id, height: 48) {
+                            RowTitleDesc(title: entryTitle(entry), desc: entryDetail(entry), descColor: "secondary")
+                            Spacer()
+                            if entryStatus(entry) != "" {
+                                RowValue(text: entryStatus(entry)).lineLimit(1).padding(leading: 16)
+                            }
+                            RowNext()
+                        }
+                    }
+                }
+            }
+        }
+    }
+    SectionGap()
+}

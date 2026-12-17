@@ -1,9 +1,67 @@
 import Cocoa
 import TGUIKit
 import KeyboardKey
+import Postbox
+import TelegramCore
+import TelegramContext
+import ChatPermissions
+import ChatHistoryModel
+import InputView
+import InputDataUI
+import LoomCore
 import SupportMode
 
 final class SupportTemplatesHandlerOwner: NSObject {
+}
+
+func supportConfirmContactTemplate(context: any AccountContextProtocol, template: SupportContactTemplate, canSendWithoutSwitching: Bool, completion: @escaping (SupportContactTemplateAction?) -> Void) {
+    var isResolved = false
+    let resolve: (SupportContactTemplateAction?) -> Void = { action in
+        guard !isResolved else {
+            return
+        }
+        isResolved = true
+        completion(action)
+    }
+    let state: [String: Value] = [
+        "text": .string(template.text),
+        "firstName": .string(template.firstName),
+        "lastName": .string(template.lastName),
+        "phone": .string(template.phone),
+        "canSendWithoutSwitching": .bool(canSendWithoutSwitching),
+    ]
+    guard let modal = LoomScreens.modal("support.contact_template", context: context, state: state, onResult: { value in
+        resolve(value.asString.flatMap(SupportContactTemplateAction.init(rawValue:)))
+    }, onClose: {
+        resolve(nil)
+    }) else {
+        resolve(nil)
+        return
+    }
+    showModal(with: modal, for: context.window)
+}
+
+func supportContactEnqueueMessage(_ contact: TelegramMediaContact, threadId: Int64?, atDate: Date?, repeatPeriod: Int32?) -> EnqueueMessage {
+    var attributes: [MessageAttribute] = []
+    if let atDate {
+        attributes.append(OutgoingScheduleInfoMessageAttribute(scheduleTime: Int32(min(atDate.timeIntervalSince1970, Double(scheduleWhenOnlineTimestamp))), repeatPeriod: repeatPeriod))
+    }
+    return .message(text: "", attributes: attributes, inlineStickers: [:], mediaReference: AnyMediaReference.standalone(media: contact), threadId: threadId, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])
+}
+
+extension ChatPresentationInterfaceState {
+    var supportAbilityToSendContact: Bool {
+        guard self.state == .normal else {
+            return false
+        }
+        if let suggestPost = self.interfaceState.suggestPost, suggestPost.amount == nil {
+            return false
+        }
+        if let slowMode = self.slowMode, slowMode.hasLocked || self.slowModeMultipleLocked {
+            return false
+        }
+        return true
+    }
 }
 
 extension ChatController {
@@ -71,7 +129,44 @@ extension ChatController {
                 return
             }
             _ = self.window?.makeFirstResponder(self.genericView.inputView.textView.inputView)
+        }, contact: self.supportTemplatesContactHost())
+    }
+
+    private func supportTemplatesContactHost() -> SupportTemplatesContactHost {
+        let context = self.context
+        let chatInteraction = self.chatInteraction
+        return SupportTemplatesContactHost(isEditing: { [weak chatInteraction] in
+            return chatInteraction?.presentation.interfaceState.editState != nil
+        }, canSendWithoutSwitching: { [weak self] in
+            guard let self, self.chatInteraction.supportSendWithoutSwitching != nil else {
+                return false
+            }
+            return supportShowsSendWithoutSwitching(isSupportChat: self.isSupportSwitchChat, behavior: self.chatInteraction.supportSwitchBehavior)
+        }, checkSend: { [weak self] contact in
+            guard let self, let peer = self.chatInteraction.peer else {
+                return false
+            }
+            let presentation = self.chatInteraction.presentation
+            if let text = permissionText(from: peer, for: .banSendText, cachedData: presentation.cachedData) {
+                showModalText(for: context.window, text: text)
+                return false
+            }
+            return peer.canSendMessage(self.mode.isThreadMode, media: contact, threadData: presentation.threadInfo, cachedData: presentation.cachedData)
+        }, notice: { text in
+            showModalText(for: context.window, text: text)
+        }, confirm: { template, canSendWithoutSwitching, completion in
+            supportConfirmContactTemplate(context: context, template: template, canSendWithoutSwitching: canSendWithoutSwitching, completion: completion)
+        }, send: { [weak self] contact, switches in
+            self?.supportSendContact(contact, switches: switches)
         })
+    }
+
+    private func supportSendContact(_ contact: TelegramMediaContact, switches: Bool) {
+        self.supportPendingContact = contact
+        self.supportSwitchSuppressed = !switches
+        self.chatInteraction.sendMessage(false, nil, self.chatInteraction.presentation.messageEffect)
+        self.supportSwitchSuppressed = false
+        self.supportPendingContact = nil
     }
 
     private func makeSupportTemplatesPanel() -> ChatSupportTemplatesPanel? {
