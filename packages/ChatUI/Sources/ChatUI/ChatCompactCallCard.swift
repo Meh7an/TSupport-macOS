@@ -16,16 +16,20 @@ struct ChatCompactCallCard {
         case conference(ended: Bool)
     }
 
-    static let textX: CGFloat = 46
+    static let buttonTextX: CGFloat = 46
     static let height: CGFloat = 36
 
     let message: Message
     let kind: Kind
     let title: ChatHostSelectableText
     let subtitle: ChatHostSelectableText
-    let button: CGImage
+    let button: CGImage?
     let arrow: CGImage
     let subtitleWidth: CGFloat
+
+    var textX: CGFloat {
+        return button == nil ? 0 : Self.buttonTextX
+    }
 
     static func handles(_ message: Message) -> Bool {
         guard message.media.count == 1, let action = message.media.first as? TelegramMediaAction else { return false }
@@ -90,7 +94,14 @@ struct ChatCompactCallCard {
         let buttonColor = isBubbled ? (isIncoming ? colors.textBubble_incoming : colors.textBubble_outgoing) : colors.accentIcon
         let buttonName = isVideoCall ? "Icon_VideoCall" : (isBubbled ? "Icon_callNavigationHeader" : "Icon_MessageCall")
         let arrowStyle = Self.arrowStyle(outgoing: outgoing, failed: failed, bubbled: isBubbled, incoming: isIncoming, colors: colors)
-        guard let button = Self.icon(buttonName, color: buttonColor), let arrow = Self.icon(arrowStyle.name, color: arrowStyle.color) else { return nil }
+        let button: CGImage?
+        if context.account.supportContext == nil {
+            guard let icon = Self.icon(buttonName, color: buttonColor) else { return nil }
+            button = icon
+        } else {
+            button = nil
+        }
+        guard let arrow = Self.icon(arrowStyle.name, color: arrowStyle.color) else { return nil }
         let titleString = NSAttributedString.initialize(string: titleText, color: textColor, font: .medium(.text))
         let subtitleString = NSAttributedString.initialize(string: subtitleText, color: grayColor, font: .normal(.text))
         guard let title = line(titleString), let subtitle = line(subtitleString), let subtitleLine = subtitle.host.lines.last else { return nil }
@@ -120,11 +131,12 @@ struct ChatCompactCallCard {
     }
 
     func contentSize(blockWidth: CGFloat) -> CGSize? {
-        guard blockWidth > Self.textX + arrow.backingSize.width + 4 else { return nil }
-        return CGSize(width: min(blockWidth, max(title.layoutSize.width, subtitleWidth) + Self.textX), height: Self.height)
+        guard blockWidth > textX + arrow.backingSize.width + 4 else { return nil }
+        return CGSize(width: min(blockWidth, max(title.layoutSize.width, subtitleWidth) + textX), height: Self.height)
     }
 
     var canCall: Bool {
+        guard button != nil else { return false }
         switch kind {
         case .phone: return true
         case let .conference(ended): return !ended
@@ -176,12 +188,14 @@ enum ChatLoomDrawnCall {
         let origin = chrome.content.origin
         let container = CGRect(origin: origin, size: size)
         guard ChatLoomDrawnChrome.valid(container) else { return nil }
-        let buttonSize = card.button.backingSize
-        let button = CGRect(x: origin.x, y: origin.y + floor((size.height - buttonSize.height) / 2), width: buttonSize.width, height: buttonSize.height)
-        guard chrome.mark(card.button, frame: button) else { return nil }
-        let textX = origin.x + ChatCompactCallCard.textX
+        if let image = card.button {
+            let buttonSize = image.backingSize
+            let button = CGRect(x: origin.x, y: origin.y + floor((size.height - buttonSize.height) / 2), width: buttonSize.width, height: buttonSize.height)
+            guard chrome.mark(image, frame: button) else { return nil }
+        }
+        let textX = origin.x + card.textX
         let arrowSize = card.arrow.backingSize
-        let titleWidth = size.width - ChatCompactCallCard.textX
+        let titleWidth = size.width - card.textX
         let subtitleWidth = titleWidth - arrowSize.width - 4
         let title = card.title.layoutSize.width <= titleWidth ? card.title : ChatCompactCallCard.line(card.title.attributedString, maxWidth: titleWidth)
         let subtitle = card.subtitle.layoutSize.width <= subtitleWidth ? card.subtitle : ChatCompactCallCard.line(card.subtitle.attributedString, maxWidth: subtitleWidth)

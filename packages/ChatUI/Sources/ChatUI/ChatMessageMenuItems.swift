@@ -912,7 +912,7 @@ private func buildChatMenuItems(
             }, itemImage: MenuAnimation.menu_reply.value, keyEquivalent: .cmdr))
         }
 
-        if let action = data.message.media.first as? TelegramMediaAction, case .starGift = action.action {
+        if let action = data.message.media.first as? TelegramMediaAction, case .starGift = action.action, context.account.supportContext == nil {
             firstBlock.append(ContextMenuItem(isIncoming ? L.chat.serviceSendGift(message.peers[message.id.peerId]?.displayTitle ?? "") : L.chat.serviceSendAnother, handler: {
                 if let gifting = AppActions.perform(.featureMakeGiftingModal, context, (message.id.peerId, false)) ?? nil {
                     showModal(with: gifting, for: context.window)
@@ -920,7 +920,7 @@ private func buildChatMenuItems(
             }, itemImage: MenuAnimation.menu_gift.value))
         }
 
-        if #available(macOS 10.15, *), let action = data.message.media.first as? TelegramMediaAction, case let .gramTransfer(_, peerAddress, _, _, _, _) = action.action, context.appConfiguration.getBoolValue("wallet_available", orElse: false), let recipient = chatWalletTransferRecipient(chatPeer: message.peers[message.id.peerId], accountPeerId: context.peerId, peerAddress: peerAddress, normalizeAddress: ChatInputUIHooks.shared.walletHooks.normalizeTransferAddress) {
+        if #available(macOS 10.15, *), let action = data.message.media.first as? TelegramMediaAction, case let .gramTransfer(_, peerAddress, _, _, _, _) = action.action, context.appConfiguration.getBoolValue("wallet_available", orElse: false), context.account.supportContext == nil, let recipient = chatWalletTransferRecipient(chatPeer: message.peers[message.id.peerId], accountPeerId: context.peerId, peerAddress: peerAddress, normalizeAddress: ChatInputUIHooks.shared.walletHooks.normalizeTransferAddress) {
             firstBlock.append(ContextMenuItem(L.chat.messageMenuItemsSendMoney, handler: {
                 showWalletSendMoney(chatInteraction: data.chatInteraction, recipient: recipient, flyIntoChat: false)
             }, itemImage: MenuAnimation.menu_gram.value))

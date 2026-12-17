@@ -12,7 +12,9 @@ state lastError = ""
 func errorKind(error) = error == "invalidPhoneNumber" ? "invalid" : error == "limitExceeded" ? "flood" : error == "phoneBanned" ? "banned" : error == "phoneLimitExceeded" ? "generic" : error
 func errorText(kind) = kind == "invalid" ? l10n("PHONE_NUMBER_INVALID") : kind == "flood" ? l10n("Login.FloodWait") : kind == "banned" ? l10n("Login.New.PhoneBannedError") : kind == "timeout" ? l10n("Login.Error.Timeout") : kind == "appOutdated" ? l10n("Login.Error.AppOutdated") : kind == "generic" ? l10n("Login.Error.Undefined") : ""
 func showsQr() = data.qrEnabled && !data.typed
-func countryName(country) = country.flag == "" ? country.name : "\(country.flag) \(country.name)"
+func supportCountry(country) = country.id == "YL" && (data.supportPhone ?? false)
+func countryName(country) = supportCountry(country) ? country.flag + " " + l10n("Support.Login.CountryName")
+    : country.flag == "" ? country.name : "\(country.flag) \(country.name)"
 func countryTitle() {
     let name = data.country == nil ? "" : countryName(data.country)
     return !data.countryResolved ? "-----" : name == "" ? l10n("Login.InvalidCountryCode") : name

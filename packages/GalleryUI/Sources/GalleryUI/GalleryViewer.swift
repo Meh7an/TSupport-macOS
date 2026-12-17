@@ -1332,7 +1332,7 @@ public class GalleryViewer: NSResponder {
         
         switch type {
         case .profile(let peerId):
-            if peerId == context.peerId {
+            if peerId == context.peerId, context.account.supportContext == nil {
                 if pager.currentIndex != 0 {
                     items.append(ContextMenuItem(L.gallery.contextMainPhoto, handler: { [weak self] in
                         self?.updateMainPhoto()

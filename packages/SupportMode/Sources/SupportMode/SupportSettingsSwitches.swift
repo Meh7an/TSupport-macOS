@@ -5,9 +5,18 @@ public enum SupportSettingsSwitch: String, CaseIterable {
     case sendAllSilently
     case fixChatsOrder
     case hideChatsWithoutIncomingMessages
+    case automaticMediaDownload
+    case hideProfilePhotos
+    case inAppNotifications
 
     public var keyPath: WritableKeyPath<SupportSettings, Bool> {
         switch self {
+        case .automaticMediaDownload:
+            return \.automaticMediaDownload
+        case .hideProfilePhotos:
+            return \.hideProfilePhotos
+        case .inAppNotifications:
+            return \.inAppNotifications
         case .sendAllSilently:
             return \.sendAllSilently
         case .fixChatsOrder:

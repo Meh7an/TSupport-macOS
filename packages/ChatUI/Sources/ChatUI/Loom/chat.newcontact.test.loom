@@ -80,3 +80,23 @@ test "unknown phone and long right-to-left contact details pass through" {
     handle("primary")
     expectCall("contacts.add", args: ["contactAdded", "35", "ليلى", "LongNameLongNameLongNameLongNameLongNameLongNameLongNameLongNameLongNameLongNameLongNameLongName", "unknown", "", false, []])
 }
+
+test "a saved contact closes without opening the chat by default" {
+    scenario("rtl")
+    handle("primary")
+    handle("contactAdded", args: ["saved"])
+    expectCall("navigate.chat", count: 0)
+    expectCall("ui.done", count: 1)
+}
+
+test "a support profile opens the chat once the contact is saved" {
+    scenario("rtl")
+    set(opensChat: true)
+    handle("primary")
+    handle("contactAdded", args: ["failed"])
+    expectCall("navigate.chat", count: 0)
+    handle("primary")
+    handle("contactAdded", args: ["saved"])
+    expectCall("navigate.chat", args: ["35"])
+    expectCall("ui.done", count: 1)
+}

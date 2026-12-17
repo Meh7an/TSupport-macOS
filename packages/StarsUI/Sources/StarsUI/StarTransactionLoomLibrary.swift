@@ -835,6 +835,7 @@ public enum StarTransactionLoomLibrary {
                 "pending": .bool(tx.flags.contains(.isPending)), "failed": .bool(tx.flags.contains(.isFailed)),
                 "hasStarGift": .bool(tx.starGift != nil), "stock": tx.starGift.map(Self.genericGiftValue) ?? .null,
             ]
+            model["supportMode"] = .bool(context.account.supportContext != nil)
             model["uniqueTitle"] = unique.map { .string($0.title) } ?? .null
             model["uniqueNumber"] = unique.map { .int(Int($0.number)) } ?? .null
             model["uniqueOwner"] = uniqueOwner

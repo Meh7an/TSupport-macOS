@@ -243,6 +243,7 @@ public func peerAvatarImage(account: Account, photo: PeerPhoto, displayDimension
 
     switch photo {
     case let .peer(peer, representation, _, displayLetters, message, cornerRadius):
+        let representation = account.supportContext?.currentHideProfilePhotos == true ? nil : representation
         return peerImage(account: account, peer: peer, displayDimensions: displayDimensions, representation: representation, message: message, displayLetters: displayLetters, font: font, scale: scale, genCap: genCap, synchronousLoad: synchronousLoad, disableForum: disableForum, cornerRadius: cornerRadius, forceForum: forceForum)
     case let .topic(info, isGeneral):
         #if !SHARE

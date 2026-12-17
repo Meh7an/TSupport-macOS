@@ -15,7 +15,8 @@ extension ChatController {
             .peerNotificationSettings(peerId),
             .preferencesEntry(PreferencesKeys.limitsConfiguration),
             .preferencesEntry(ApplicationSpecificPreferencesKeys.autoplayMedia),
-            .preferencesEntry(ApplicationSpecificPreferencesKeys.automaticMediaDownloadSettings)
+            .preferencesEntry(ApplicationSpecificPreferencesKeys.automaticMediaDownloadSettings),
+            .preferencesEntry(PreferencesKeys.supportSettings)
         ]
         switch peerId.namespace {
         case Namespaces.Peer.CloudChannel:

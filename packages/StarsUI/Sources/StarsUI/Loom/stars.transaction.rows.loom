@@ -27,7 +27,7 @@ func transactionPeerRow(m) {
         : anonymous ? "" : peerLink(p.id)
     let row = personRow("peer", label, name, link, peerIcon(m, p))
     let send = label == l10n("Star.Transaction.From") && m.hasStarGift && p.id != m.accountId
-        && m.ownerPeer != nil && !m.ownerPeer.channel && p.id != m.serviceId
+        && m.ownerPeer != nil && !m.ownerPeer.channel && p.id != m.serviceId && !m.supportMode
     return m.uniqueOwner == m.accountId ? withBadge(row, l10n("Gift.Unique.Transfer"), "transferUnique", "")
         : send ? withBadge(row, l10n("Star.Transaction.SendGift"), "sendGift", p.id) : row
 }

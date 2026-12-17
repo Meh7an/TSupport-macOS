@@ -1175,6 +1175,10 @@ enum L {
         static var fixOrderTitle: String { Localization.translate(key: "Support.FixOrder.Title", hash: 0x7c117ebcb39b5719) }
         static var hideOutgoingOnlySearchSynonyms: String { Localization.translate(key: "Support.HideOutgoingOnly.SearchSynonyms", hash: 0xf1f4546e33462eff) }
         static var hideOutgoingOnlyTitle: String { Localization.translate(key: "Support.HideOutgoingOnly.Title", hash: 0xdff2a7e4a18dcaef) }
+        static var quietAutoDownload: String { Localization.translate(key: "Support.Quiet.AutoDownload", hash: 0x0516d9483db21be9) }
+        static var quietAutoDownloadSynonyms: String { Localization.translate(key: "Support.Quiet.AutoDownloadSynonyms", hash: 0x092e5cec29db0cfd) }
+        static var quietInAppNotifications: String { Localization.translate(key: "Support.Quiet.InAppNotifications", hash: 0xd8907a57aca61e5e) }
+        static var quietInAppNotificationsSynonyms: String { Localization.translate(key: "Support.Quiet.InAppNotificationsSynonyms", hash: 0x45b31ad579597882) }
         static var settingsSendSilently: String { Localization.translate(key: "Support.Settings.SendSilently", hash: 0x9a21cc02048f9e30) }
         static var settingsSendSilentlySynonyms: String { Localization.translate(key: "Support.Settings.SendSilentlySynonyms", hash: 0x6f9eb095f223c3ef) }
         static var settingsTitle: String { Localization.translate(key: "Support.Settings.Title", hash: 0xf399cc36318cebab) }

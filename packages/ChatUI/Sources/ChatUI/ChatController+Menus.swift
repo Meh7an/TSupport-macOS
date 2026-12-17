@@ -118,7 +118,8 @@ extension ChatController {
 
                     let canDeleteForAll: Bool? = (peerView.cachedData as? CachedChannelData)?.flags.contains(.canDeleteHistory)
 
-                    if peer.groupAccess.canMakeVoiceChat {
+                    let callsHidden = context.account.supportContext != nil
+                    if peer.groupAccess.canMakeVoiceChat, !callsHidden {
                         var isLiveStream: Bool = false
                         if let peer = peer as? TelegramChannel {
                             isLiveStream = peer.isChannel || peer.flags.contains(.isGigagroup)
@@ -128,7 +129,7 @@ extension ChatController {
                         }, itemImage: MenuAnimation.menu_video_chat.value))
                     }
                     if peer.isUser, peer.id != context.peerId {
-                        if !peer.isBot, !isServicePeer(peer) {
+                        if !peer.isBot, !isServicePeer(peer), !callsHidden {
                             items.append(ContextMenuItem(L.peerInfo.actionVideoCall, handler: { [weak self] in
                                 self?.chatInteraction.call(isVideo: true)
                             }, itemImage: MenuAnimation.menu_video_call.value))
@@ -414,6 +415,9 @@ extension ChatController {
 
     func makeVoiceChat(_ current: CachedChannelData.ActiveCall?, callJoinPeerId: PeerId?) {
         let context = self.context
+        if context.account.supportContext != nil {
+            return
+        }
         let peerId = self.chatLocation.peerId
         if let activeCall = current {
             let join:(PeerId, Date?, Bool)->Void = { joinAs, _, _ in

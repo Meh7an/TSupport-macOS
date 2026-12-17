@@ -193,7 +193,7 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
         return combineLatest(signal, isPeerHiddenByCollapsedCommunity) |> map { viewData, isPeerHiddenByCollapsedCommunity -> ChatHistoryViewUpdate in
             let (view, updateType, initialData) = viewData
             let effectiveIsAddedToChatList = view.isAddedToChatList || isPeerHiddenByCollapsedCommunity
-            let (cachedData, cachedDataMessages, limitsConfiguration, autoplayMedia, autodownloadSettings) = extractAdditionalData(view: view, chatLocation: _chatLocation)
+            let (cachedData, cachedDataMessages, limitsConfiguration, autoplayMedia, autodownloadSettings) = extractAdditionalData(view: view, chatLocation: _chatLocation, supportContext: account.supportContext)
             let combinedInitialData = ChatHistoryCombinedInitialData(initialData: initialData, buttonKeyboardMessage: view.topTaggedMessages.first, cachedData: cachedData, cachedDataMessages: cachedDataMessages, limitsConfiguration: limitsConfiguration, autoplayMedia: autoplayMedia, autodownloadSettings: autodownloadSettings)
 
             
@@ -317,7 +317,7 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
         
         
         return signal |> map { view, updateType, initialData -> ChatHistoryViewUpdate in
-            let (cachedData, cachedDataMessages, limitsConfiguration, autoplayMedia, autodownloadSettings) = extractAdditionalData(view: view, chatLocation: _chatLocation)
+            let (cachedData, cachedDataMessages, limitsConfiguration, autoplayMedia, autodownloadSettings) = extractAdditionalData(view: view, chatLocation: _chatLocation, supportContext: account.supportContext)
             let combinedInitialData = ChatHistoryCombinedInitialData(initialData: initialData, buttonKeyboardMessage: view.topTaggedMessages.first, cachedData: cachedData, cachedDataMessages: cachedDataMessages, limitsConfiguration: limitsConfiguration, autoplayMedia: autoplayMedia, autodownloadSettings: autodownloadSettings)
             let reportedGenericType: ChatHistoryViewUpdateType = pinnedCachedAnchor ? .Generic(type: .Generic) : .Generic(type: updateType)
 
@@ -414,7 +414,7 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
         
         return signal |> map { view, updateType, initialData -> ChatHistoryViewUpdate in
             
-            let (cachedData, cachedDataMessages, limitsConfiguration, autoplayMedia, autodownloadSettings) = extractAdditionalData(view: view, chatLocation: _chatLocation)
+            let (cachedData, cachedDataMessages, limitsConfiguration, autoplayMedia, autodownloadSettings) = extractAdditionalData(view: view, chatLocation: _chatLocation, supportContext: account.supportContext)
             let combinedInitialData = ChatHistoryCombinedInitialData(initialData: initialData, buttonKeyboardMessage: view.topTaggedMessages.first, cachedData: cachedData, cachedDataMessages: cachedDataMessages, limitsConfiguration: limitsConfiguration, autoplayMedia: autoplayMedia, autodownloadSettings: autodownloadSettings)
             
             let genericType: ViewUpdateType
@@ -442,7 +442,7 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
         }
         
         return signal |> map { view, updateType, initialData -> ChatHistoryViewUpdate in
-            let (cachedData, cachedDataMessages, limitsConfiguration, autoplayMedia, autodownloadSettings) = extractAdditionalData(view: view, chatLocation: _chatLocation)
+            let (cachedData, cachedDataMessages, limitsConfiguration, autoplayMedia, autodownloadSettings) = extractAdditionalData(view: view, chatLocation: _chatLocation, supportContext: account.supportContext)
             let combinedInitialData = ChatHistoryCombinedInitialData(initialData: initialData, buttonKeyboardMessage: view.topTaggedMessages.first, cachedData: cachedData, cachedDataMessages: cachedDataMessages, limitsConfiguration: limitsConfiguration, autoplayMedia: autoplayMedia, autodownloadSettings: autodownloadSettings)
 
             if view.isLoading || (view.entries.isEmpty && (view.holeEarlier || view.holeLater)) {
@@ -462,7 +462,7 @@ public func chatHistoryViewForLocation(_ location: ChatHistoryLocation, context:
     }
 }
 
-private func extractAdditionalData(view: MessageHistoryView, chatLocation: ChatLocation) -> (
+private func extractAdditionalData(view: MessageHistoryView, chatLocation: ChatLocation, supportContext: SupportContext?) -> (
     cachedData: CachedPeerData?,
     cachedDataMessages: [MessageId: [Message]]?,
     limitsConfiguration: LimitsConfiguration,
@@ -474,7 +474,8 @@ private func extractAdditionalData(view: MessageHistoryView, chatLocation: ChatL
         var limitsConfiguration: LimitsConfiguration = LimitsConfiguration.defaultValue
         var autoplayMedia: AutoplayMediaPreferences = AutoplayMediaPreferences.defaultSettings
         var autodownloadSettings: AutomaticMediaDownloadSettings = AutomaticMediaDownloadSettings.defaultSettings
-        
+        var supportAutomaticMediaDownload: Bool? = supportContext?.currentAutomaticMediaDownload
+
         for data in view.additionalData {
             switch data {
             case let .cachedPeerData(peerIdValue, value):
@@ -499,11 +500,17 @@ private func extractAdditionalData(view: MessageHistoryView, chatLocation: ChatL
                 if key == ApplicationSpecificPreferencesKeys.automaticMediaDownloadSettings {
                     autodownloadSettings = value?.get(AutomaticMediaDownloadSettings.self) ?? .defaultSettings
                 }
+                if key == PreferencesKeys.supportSettings, supportContext != nil {
+                    supportAutomaticMediaDownload = (value?.get(SupportSettings.self) ?? .default).automaticMediaDownload
+                }
             default:
                 break
             }
         }
-        
+        if supportAutomaticMediaDownload == false {
+            autodownloadSettings = autodownloadSettings.withUpdatedAutomaticDownload(false)
+        }
+
         autoplayMedia = autoplayMedia.withUpdatedAutoplayPreloadVideos(autoplayMedia.preloadVideos && autodownloadSettings.automaticDownload && (autodownloadSettings.categories.video.fileSize ?? 0) >= 5 * 1024 * 1024)
 
         

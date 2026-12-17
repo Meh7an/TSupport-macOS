@@ -181,12 +181,12 @@ struct ChatCompactCardGeometry: Equatable {
         let blockWidth = blockWidth(rowWidth: rowWidth, chrome: chrome)
         guard var content = card.contentSize(blockWidth: blockWidth) else { return nil }
         let stamp = Row.rightFrames(right, isIncoming: isIncoming, leading: chrome.rightLead).width
-        let inline = ChatCompactCallCard.textX + card.subtitleWidth + Row.dateGap + stamp
+        let inline = card.textX + card.subtitleWidth + Row.dateGap + stamp
         if inline <= blockWidth {
             content.width = max(content.width, inline)
         }
         return Self(rowWidth: rowWidth, isIncoming: isIncoming, chrome: chrome, content: content, right: right, captionHeight: 0, reply: reply, reactions: reactions) { content, right in
-            card.subtitleWidth + ChatCompactCallCard.textX > content.width - (right.width + Row.dateGap)
+            card.subtitleWidth + card.textX > content.width - (right.width + Row.dateGap)
         }
     }
 

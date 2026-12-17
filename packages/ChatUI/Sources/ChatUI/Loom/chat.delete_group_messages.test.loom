@@ -9,7 +9,7 @@ test "Zero targets can still request deletion and send empty selections" {
     handle("authorized", args: ["allowed"])
     expectCall("groupMessageModeration.apply", args: ["applied", [
         "delete": true, "spam": false, "history": [], "reactions": [], "ban": [], "banFully": true,
-        "rights": [], "community": false, "creatorIds": []
+        "rights": [], "community": false, "creatorIds": [], "commonGroups": []
     ]])
 }
 
@@ -65,7 +65,7 @@ test "A reaction uses its own title and keeps independent author actions" {
     expectCall("groupMessageModeration.apply", args: ["applied", [
         "delete": false, "spam": false, "history": [], "reactions": ["90"], "ban": [], "banFully": true,
         "rights": [33554432, 4, 131072, 524288, 1048576, 16, 4194304, 16777216, 8388608, 2097152, 128, 256, 134217728],
-        "community": false, "creatorIds": []
+        "community": false, "creatorIds": [], "commonGroups": []
     ]])
 }
 
@@ -84,7 +84,7 @@ test "Default bans disable their rows and embed links still depend on text" {
     expectCall("groupMessageModeration.apply", args: ["applied", [
         "delete": true, "spam": false, "history": [], "reactions": [], "ban": ["90"], "banFully": false,
         "rights": [4, 131072, 524288, 1048576, 16, 4194304, 16777216, 8388608, 2097152, 256, 134217728],
-        "community": false, "creatorIds": []
+        "community": false, "creatorIds": [], "commonGroups": []
     ]])
 }
 
@@ -103,6 +103,43 @@ test "Community warning keeps creator order and omits unavailable chat details" 
     expectCall("groupMessageModeration.apply", args: ["applied", [
         "delete": true, "spam": false, "history": [], "reactions": [], "ban": [], "banFully": true,
         "rights": [33554432, 4, 131072, 524288, 1048576, 16, 4194304, 16777216, 8388608, 2097152, 128, 256, 134217728],
-        "community": true, "creatorIds": ["901", "902", "903"]
+        "community": true, "creatorIds": ["901", "902", "903"], "commonGroups": []
     ]])
+}
+
+test "Support common groups show only while banning and ban the checked ones" {
+    scenario("commonGroups")
+    expect(!element("commonGroup.701").exists)
+    tap("ban")
+    expect(element("commonGroup.701").visible)
+    expect(element("commonGroup.701").frame.y < element("commonGroup.702").frame.y)
+    tap("commonGroup.702")
+    expect(commonBans == ["702"])
+    handle("primary")
+    handle("authorized", args: ["allowed"])
+    expectCall("groupMessageModeration.apply", args: ["applied", [
+        "delete": true, "spam": false, "history": [], "reactions": [], "ban": ["90"], "banFully": true,
+        "rights": [33554432, 4, 131072, 524288, 1048576, 16, 4194304, 16777216, 8388608, 2097152, 128, 256, 134217728],
+        "community": false, "creatorIds": [], "commonGroups": ["702"]
+    ]])
+    handle("applied", args: ["applied"])
+    expectCall("ui.toast", args: ["Also banned from 1 other group."])
+    expectCall("ui.done", count: 1)
+}
+
+test "Unchecking the ban drops the common groups from the selection" {
+    scenario("commonGroups")
+    tap("ban")
+    tap("commonGroup.701")
+    tap("ban")
+    expect(!element("commonGroup.701").exists)
+    handle("primary")
+    handle("authorized", args: ["allowed"])
+    expectCall("groupMessageModeration.apply", args: ["applied", [
+        "delete": true, "spam": false, "history": [], "reactions": [], "ban": [], "banFully": true,
+        "rights": [33554432, 4, 131072, 524288, 1048576, 16, 4194304, 16777216, 8388608, 2097152, 128, 256, 134217728],
+        "community": false, "creatorIds": [], "commonGroups": []
+    ]])
+    handle("applied", args: ["applied"])
+    expectCall("ui.toast", count: 0)
 }

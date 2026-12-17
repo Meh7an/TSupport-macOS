@@ -237,7 +237,7 @@ final class WalletHomeLoomSession {
     }
 
     private func publish() {
-        let record = WalletHomeLoomSession.record(state, environment: environment, accountPeerId: context.peerId, cache: transactionRecords)
+        let record = WalletHomeLoomSession.record(state, environment: environment, accountPeerId: context.peerId, cache: transactionRecords, supportMode: context.account.supportContext != nil)
         avatars.update(WalletHomeLoomSession.peers(state))
         media.update(collectibles: record.collectibles)
         media.update(transferAnimations: state.pendingTransferAnimations)
@@ -253,7 +253,7 @@ final class WalletHomeLoomSession {
         let id = nextListener
         nextListener += 1
         listeners[id] = update
-        let record = WalletHomeLoomSession.record(state, environment: environment, accountPeerId: context.peerId, cache: transactionRecords)
+        let record = WalletHomeLoomSession.record(state, environment: environment, accountPeerId: context.peerId, cache: transactionRecords, supportMode: context.account.supportContext != nil)
         media.update(collectibles: record.collectibles)
         media.update(transferAnimations: state.pendingTransferAnimations)
         update(record.value)
@@ -816,7 +816,7 @@ final class WalletHomeLoomSession {
         }
     }
 
-    static func record(_ state: WalletHomeState, environment: WalletUIEnvironment, accountPeerId: PeerId, cache: WalletHomeTransactionRecordCache? = nil) -> Record {
+    static func record(_ state: WalletHomeState, environment: WalletUIEnvironment, accountPeerId: PeerId, cache: WalletHomeTransactionRecordCache? = nil, supportMode: Bool = false) -> Record {
         let address = state.walletState?.walletAddress ?? ""
         let displayBalance = state.walletState.flatMap(walletDisplayBalance)
         let fiatText = state.walletState.flatMap { walletFiatText($0, balance: displayBalance) }
@@ -875,6 +875,7 @@ final class WalletHomeLoomSession {
             "continuousLoading": .bool(state.continuousTransactionLoading),
             "minimumAmount": .string(formatTonAmountText(state.transferMinimumAmount, maxDecimalPositions: 9)),
             "freeTransfers": .int(Int(state.gaslessDailyTransfers)),
+            "supportMode": .bool(supportMode),
         ]
         let value: Value = .record(valueFields)
         return Record(value: value, card: card, collectibles: collectibles)

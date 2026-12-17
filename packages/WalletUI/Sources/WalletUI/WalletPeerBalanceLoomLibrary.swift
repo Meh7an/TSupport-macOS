@@ -46,8 +46,9 @@ final class WalletPeerBalanceLoomLibrary {
         }
     }
 
-    static func record(peerId: Int64, accountPeerId: Int64, walletAddress: String?, walletAvailable: Bool, name: String, balance: Int64?, address: String?) -> Value {
+    static func record(peerId: Int64, accountPeerId: Int64, walletAddress: String?, walletAvailable: Bool, name: String, balance: Int64?, address: String?, supportMode: Bool = false) -> Value {
         return .record([
+            "supportMode": .bool(supportMode),
             "peerId": .int(Int(peerId)),
             "accountPeerId": .int(Int(accountPeerId)),
             "walletAddress": walletAddress.map(Value.string) ?? .null,
@@ -78,7 +79,8 @@ final class WalletPeerBalanceLoomLibrary {
                 session?.update(walletCard: walletCard, walletState: walletState, name: name)
                 let walletAvailable = WalletConfiguration.with(appConfiguration: context.appConfiguration).isAvailable
                 update(record(peerId: peerId.toInt64(), accountPeerId: accountPeerId.toInt64(), walletAddress: walletState.walletAddress,
-                              walletAvailable: walletAvailable, name: name, balance: walletCard?.balance, address: walletCard?.address))
+                              walletAvailable: walletAvailable, name: name, balance: walletCard?.balance, address: walletCard?.address,
+                              supportMode: context.account.supportContext != nil))
             })
             return { disposable.dispose() }
         }

@@ -960,7 +960,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
 
         var callVisible = false
         switch chatInteraction.mode {
-        case .history:
+        case .history where chatInteraction.interactionContext.account.supportContext == nil:
             if let peer = peerViewMainPeer(peerView) {
                 if peer.isGroup || peer.isSupergroup || peer.isChannel {
                     if let groupCall = presentation.groupCall {

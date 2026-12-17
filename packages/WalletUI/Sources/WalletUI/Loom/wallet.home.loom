@@ -495,7 +495,7 @@ component ActionsGlare() {
     Glare().fillWidth().frame(height: 44).accessibility(role: "none").mask {
         HStack(spacing: 10) {
             Rect().background("black").cornerRadius(22).frame(height: 44).fillWidth().grow()
-            Rect().background("black").cornerRadius(22).frame(height: 44).fillWidth().grow()
+            if !home.supportMode { Rect().background("black").cornerRadius(22).frame(height: 44).fillWidth().grow() }
         }.fillWidth()
     }
 }
@@ -569,7 +569,9 @@ FillScreen(bottom: 24) {
             ZStack(alignment: .topLeading) {
                 HStack(spacing: 10) {
                     ActionButton(id: "actionReceive", event: "receive", title: l10n("Wallet.Controller.AddFunds"), enabled: home.hasAddress)
-                    ActionButton(id: "actionSend", event: "send", title: l10n("Wallet.Controller.Send"), enabled: home.hasAddress && !home.resolvingSigningAccess)
+                    if !home.supportMode {
+                        ActionButton(id: "actionSend", event: "send", title: l10n("Wallet.Controller.Send"), enabled: home.hasAddress && !home.resolvingSigningAccess)
+                    }
                 }.frame(height: 44).fillWidth()
                 if glare { ActionsGlare().id("glare") }
             }.fillWidth().id("actions")

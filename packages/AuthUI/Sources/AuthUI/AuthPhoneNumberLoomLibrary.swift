@@ -36,6 +36,7 @@ public final class Auth_PhoneNumberSession {
             record["countryResolved"] = .bool(fields.model.hasResolvedCountry)
             record["codeWidth"] = .double(Double(fields.codeWidth))
             record["typed"] = .bool(fields.typed)
+            record["supportPhone"] = .bool(isSupportAccountPhone(fields.model.readyValue.filter { $0.isNumber }))
             state.set(.record(record))
         }
     }

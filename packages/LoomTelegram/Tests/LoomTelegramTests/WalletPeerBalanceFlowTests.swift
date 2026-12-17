@@ -48,8 +48,9 @@ final class WalletPeerBalanceFlowTests: XCTestCase {
         return out
     }
 
-    private func record(own: Bool, walletAddress: String? = "UQmine", walletAvailable: Bool = true, hasBalance: Bool = true, address: String = "UQabc") -> Value {
+    private func record(own: Bool, walletAddress: String? = "UQmine", walletAvailable: Bool = true, hasBalance: Bool = true, address: String = "UQabc", supportMode: Bool = false) -> Value {
         return .record([
+            "supportMode": .bool(supportMode),
             "peerId": .int(own ? 1 : 2),
             "accountPeerId": .int(1),
             "walletAddress": walletAddress.map(Value.string) ?? .null,
@@ -120,6 +121,18 @@ final class WalletPeerBalanceFlowTests: XCTestCase {
         XCTAssertTrue(runtime.handle("action"))
         _ = runtime.flush()
         XCTAssertEqual(calls.items, ["send", "send"])
+    }
+
+    func testSupportModeHasNoActionButton() throws {
+        let calls = Box()
+        let (_, runtime) = try makeRuntime(record(own: false, supportMode: true), calls: calls)
+        let ids = elementIds(runtime.root)
+        XCTAssertNil(ids["action"])
+        XCTAssertNotNil(ids["card"])
+        XCTAssertFalse(texts(runtime.root).contains("PeerInfo.HeadItem.SendMoney"))
+        XCTAssertTrue(runtime.handle("action"))
+        _ = runtime.flush()
+        XCTAssertEqual(calls.items, [])
     }
 
     func testCardAndActionShareTheAvailableWidth() throws {

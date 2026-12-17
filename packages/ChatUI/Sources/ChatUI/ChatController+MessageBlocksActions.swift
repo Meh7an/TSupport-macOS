@@ -129,7 +129,7 @@ extension ChatController {
                     return
                 }
                 let menu = ContextMenu()
-                if context.appConfiguration.getBoolValue("wallet_available", orElse: false) {
+                if context.appConfiguration.getBoolValue("wallet_available", orElse: false), context.account.supportContext == nil {
                     menu.addItem(ContextMenuItem(L.chat.controllerSendMoney, handler: resolved.send, itemImage: MenuAnimation.menu_gram.value))
                 }
                 menu.addItem(ContextMenuItem(L.chat.controllerCopyAddress, handler: {

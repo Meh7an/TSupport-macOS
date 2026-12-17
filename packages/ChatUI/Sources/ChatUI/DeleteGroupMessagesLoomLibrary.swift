@@ -8,6 +8,7 @@ import LoomCore
 import LoomTelegram
 import Postbox
 import ShortPeerRow
+import SupportMode
 import SwiftSignalKit
 import TelegramContext
 import TelegramCore
@@ -48,10 +49,41 @@ enum DeleteGroupMessagesLoomLibrary {
             guard let id = channel.linkedCommunityId, case .group = channel.info, allPeers.count == 1, let participant = allPeers.first else { return nil }
             return (id, participant)
         }
+
+        var supportCommonGroupBanUser: PeerId? {
+            guard case .group = channel.info else { return nil }
+            return SupportMode.supportCommonGroupBanUser(isSupportMode: account.account.supportContext != nil, peerIds: allPeers, canBanMembers: channel.hasPermission(.banMembers), isMonoforum: channel.isMonoForum)
+        }
+    }
+
+    private final class CommonGroups {
+        var ids: [PeerId] = []
     }
 
     static func make(context input: Input) -> LoomLibraries {
         let libraries = LoomLibraries([LoomTelegramLibraries.groupMessageModeration])
+        let commonGroups = CommonGroups()
+        libraries.implementSource("groupMessageModeration.commonGroups") { _, call, update in
+            guard let userId = input.supportCommonGroupBanUser else { return {} }
+            let analyticsOrigin = input.analyticsOrigin
+            let signal = input.account.engine.peers.supportCommonGroupsForModeration(userId: userId, currentChatId: input.channel.id)
+            let disposable = analyticsOrigin.preservingPresentation(signal |> deliverOnMainQueue).start(next: { [weak origin = call.origin as? NSView] groups in
+                if groups.reduce(analyticsOrigin, { $0.restricting(peerId: $1.id) }).isExcluded {
+                    analyticsOrigin.scope?.exclude()
+                }
+                commonGroups.ids = groups.map { $0.id }
+                if let origin, let screen = LoomScreenController.owner(of: origin), let avatars = screen.images as? LoomPeerAvatars {
+                    avatars.update(groups.map { $0._asPeer() })
+                }
+                update(.list(groups.map { group in
+                    .record([
+                        "id": .string(String(group.id.toInt64())),
+                        "title": .string(group._asPeer().displayTitle),
+                    ])
+                }))
+            })
+            return { disposable.dispose() }
+        }
         libraries.implementSource("groupMessageModeration.options") { _, call, update in
             let presentation = input.analyticsOrigin.beginPresentation()
             defer { presentation.end() }
@@ -161,7 +193,7 @@ enum DeleteGroupMessagesLoomLibrary {
             })
         }
         libraries.implementAction("groupMessageModeration.apply") { args, call in
-            let result = apply(args[1], input: input)
+            let result = apply(args[1], input: input, commonGroups: commonGroups.ids)
             call.send(args[0].text, [.string(result)])
         }
         return libraries
@@ -171,7 +203,7 @@ enum DeleteGroupMessagesLoomLibrary {
         Set((value?.asList ?? []).compactMap { $0.asString.flatMap(Int64.init).map { PeerId($0) } })
     }
 
-    private static func apply(_ selection: Value, input: Input) -> String {
+    private static func apply(_ selection: Value, input: Input, commonGroups: [PeerId]) -> String {
         guard LockdownMode.effectiveRule(for: .destructiveActions, scope: .extended) != .never else { return "blocked" }
         guard case let .record(selection) = selection else { return "cancelled" }
 
@@ -184,7 +216,7 @@ enum DeleteGroupMessagesLoomLibrary {
         let historyPeers = peerIds(selection["history"]).intersection(allPeers)
         let reactionPeers = channel.hasPermission(.deleteAllMessages) ? peerIds(selection["reactions"]).intersection(allPeers) : []
         let community = selection["community"]?.isTruthy == true ? input.community : nil
-        let affectedPeers = allPeers.union(peerIds(selection["creatorIds"])).union([community?.id].compactMap { $0 })
+        let affectedPeers = allPeers.union(peerIds(selection["creatorIds"])).union([community?.id].compactMap { $0 }).union(peerIds(selection["commonGroups"]).intersection(commonGroups))
         let analyticsOrigin = input.analyticsOrigin
         let operationOrigin = affectedPeers.reduce(Analytics.shared.captureContext(engine: context.engine, peerId: messagesPeerId, inherited: analyticsOrigin)) { $0.restricting(peerId: $1) }
         if operationOrigin.isExcluded {
@@ -205,6 +237,16 @@ enum DeleteGroupMessagesLoomLibrary {
             }
             for peerId in banPeers {
                 signals.append(context.peerChannelMemberCategoriesContextsManager.updateMemberBannedRights(peerId: messagesPeerId, memberId: peerId, bannedRights: .init(flags: bans, untilDate: Int32.max)))
+            }
+            let checkedGroups = peerIds(selection["commonGroups"])
+            if let memberId = input.supportCommonGroupBanUser, banPeers == [memberId] {
+                let targets = commonGroups.filter { checkedGroups.contains($0) }
+                if !targets.isEmpty {
+                    let bannedRights = TelegramChatBannedRights(flags: bans, untilDate: Int32.max)
+                    signals.append(targets.reduce(Signal<Void, NoError>.complete()) { chain, groupId in
+                        chain |> then(context.peerChannelMemberCategoriesContextsManager.updateMemberBannedRights(peerId: groupId, memberId: memberId, bannedRights: bannedRights))
+                    })
+                }
             }
         }
 
