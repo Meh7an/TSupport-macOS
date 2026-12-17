@@ -46,6 +46,7 @@ import AppAnalytics
 import HiddenChats
 import AudioPlayerCore
 import ChatHistoryPosition
+import SupportMode
 
 private var nextClientId: Int32 = 1
 
@@ -481,6 +482,12 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
     var selectTextController:ChatSelectText!
 
     private let visibility = ValuePromise(true, ignoreRepeated: true)
+    var supportOpenChat: SupportOpenChatClaim?
+    let supportClaimLineDisposable = MetaDisposable()
+    let supportSwitchStateDisposable = MetaDisposable()
+    let supportDividerDisposable = MetaDisposable()
+    var supportCommunityCategories: [PeerId: ChatListFilterPeerCategories] = [:]
+    var supportSwitchSuppressed = false
     private var imageDecodeConsumer: ImageDecodeConsumer?
     var imageDecodeVisibilityObservers: [NSObjectProtocol] = []
     var imageDecodeVisible = false
@@ -1110,6 +1117,12 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         let requestUnreadScroll: () -> Void = { [weak self] in
             self?.pendingUnreadScroll = true
         }
+        let supportDivider: SupportDividerUpdater? = self.isSupportSwitchChat ? SupportDividerUpdater(maxReadIndex: maxReadIndex) : nil
+        if let supportDivider {
+            supportDividerDisposable.set((context.engine.messages.supportUnreadDividerBoundary(peerId: peerId) |> deliverOn(queue)).start(next: { boundary in
+                supportDivider.setBoundary(boundary)
+            }))
+        }
 
         if let contents = mode.customChatContents {
             presentationDisposable.add((contents.unreadAnchorUpdated |> deliverOnMainQueue).start(next: { [weak self] index in
@@ -1176,6 +1189,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                                     }
                                     didSetReadIndex = true
                                 }
+                                supportDivider?.setEntries(view.entries)
                             default:
                                 maxReadIndex.set(nil)
                             }
@@ -2484,6 +2498,10 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         })
 
         connectionStatusDisposable.set((connectionStatus).start())
+        supportClaimLineDisposable.set((supportClaimLine() |> deliverOnMainQueue).start(next: { [weak self] claim in
+            self?.genericView.bubblesView.supportClaim = claim
+        }))
+        supportSwitchStateDisposable.set(startSupportSwitchState())
 
         completeViewLoad(threadId64: threadId64)
 
@@ -3109,6 +3127,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         cancelAlwaysUseAIRequest()
         chatInteraction.invalidateDeferredSendActions()
         super.viewWillDisappear(animated)
+        updateSupportClaim(isAppeared: false)
         self.cancelMessageFocus()
         chatInteraction.dateHeaderActions.reset()
         chatInteraction.voiceTranscription?.stopForNavigation()
@@ -3200,6 +3219,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         }
 
         updateBubblesBackButton()
+        updateSupportClaim(isAppeared: true)
 
         if let initialAction = self.chatInteraction.presentation.initialAction {
             switch initialAction {

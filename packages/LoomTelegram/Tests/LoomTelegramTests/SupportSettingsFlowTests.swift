@@ -7,6 +7,7 @@
 // 6. The period list checks the stored chatLoadPeriod; 1 day and 1 week apply at once, 1 month, 1 year and All ask first and apply only when confirmed; the checked period does nothing (periods).
 // 7. Held chats show Load more, which loads from the held time; while loading the row is disabled; with everything loaded there is no row (load more).
 // 8. The chatLoadPeriod focus reveals the checked period once the settings arrive (period focus).
+// 9. AFTER SENDING checks the stored switchBehavior; another choice stores it through supportSettings.setSwitchBehavior, the checked one does nothing, and the switchBehavior focus reveals the checked row (after sending).
 import XCTest
 @testable import LoomCore
 import LoomCompiler
@@ -17,12 +18,13 @@ final class SupportSettingsFlowTests: XCTestCase {
     private var update: ((Value) -> Void)?
     private var loadUpdate: ((Value) -> Void)?
 
-    private static func settings(sendAllSilently: Bool = false, fixChatsOrder: Bool = true, hideChatsWithoutIncomingMessages: Bool = false, chatLoadPeriod: Int = 604800) -> Value {
+    private static func settings(sendAllSilently: Bool = false, fixChatsOrder: Bool = true, hideChatsWithoutIncomingMessages: Bool = false, chatLoadPeriod: Int = 604800, switchBehavior: Int = 1) -> Value {
         return .record([
             "sendAllSilently": .bool(sendAllSilently),
             "fixChatsOrder": .bool(fixChatsOrder),
             "hideChatsWithoutIncomingMessages": .bool(hideChatsWithoutIncomingMessages),
             "chatLoadPeriod": .int(chatLoadPeriod),
+            "switchBehavior": .int(switchBehavior),
         ])
     }
 
@@ -50,6 +52,9 @@ final class SupportSettingsFlowTests: XCTestCase {
         }
         libraries.implementAction("supportSettings.setPeriod") { [unowned self] args, _ in
             self.calls.append("period:" + args[0].text)
+        }
+        libraries.implementAction("supportSettings.setSwitchBehavior") { [unowned self] args, _ in
+            self.calls.append("behavior:" + args[0].text)
         }
         libraries.implementAction("supportSettings.loadMore") { [unowned self] args, _ in
             self.calls.append("loadMore:" + args[0].text)
@@ -190,5 +195,26 @@ final class SupportSettingsFlowTests: XCTestCase {
         update?(Self.settings(chatLoadPeriod: 86400))
         _ = runtime.flush()
         XCTAssertEqual(calls, ["reveal:period.2592000"])
+    }
+
+    func testAfterSendingChecksTheStoredBehaviorAndStoresANewOne() throws {
+        let runtime = try makeRuntime(settings: Self.settings(switchBehavior: 1))
+        XCTAssertNotNil(find(runtime, "afterSending.0"))
+        XCTAssertNotNil(find(runtime, "afterSending.2"))
+        try tap(runtime, "afterSending.1")
+        XCTAssertEqual(calls, [])
+        try tap(runtime, "afterSending.0")
+        XCTAssertEqual(calls, ["behavior:0"])
+        update?(Self.settings(switchBehavior: 0))
+        _ = runtime.flush()
+        try tap(runtime, "afterSending.0")
+        try tap(runtime, "afterSending.2")
+        XCTAssertEqual(calls, ["behavior:0", "behavior:2"])
+    }
+
+    func testAfterSendingFocusRevealsTheCheckedBehavior() throws {
+        let runtime = try makeRuntime(settings: Self.settings(switchBehavior: 2), focus: "switchBehavior")
+        XCTAssertTrue(runtime.handle("appear"))
+        XCTAssertEqual(calls, ["reveal:afterSending.2"])
     }
 }

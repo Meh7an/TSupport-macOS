@@ -1174,6 +1174,8 @@ enum L {
         static var settingsSendSilently: String { Localization.translate(key: "Support.Settings.SendSilently", hash: 0x9a21cc02048f9e30) }
         static var settingsSendSilentlySynonyms: String { Localization.translate(key: "Support.Settings.SendSilentlySynonyms", hash: 0x6f9eb095f223c3ef) }
         static var settingsTitle: String { Localization.translate(key: "Support.Settings.Title", hash: 0xf399cc36318cebab) }
+        static var switchingSearch: String { Localization.translate(key: "Support.Switching.Search", hash: 0x108bfae7f38a82a7) }
+        static var switchingSearchSynonyms: String { Localization.translate(key: "Support.Switching.SearchSynonyms", hash: 0xfe4d119ac5d24538) }
     }
 
     enum telegram {

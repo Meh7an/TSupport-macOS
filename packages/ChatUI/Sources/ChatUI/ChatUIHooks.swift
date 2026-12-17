@@ -121,6 +121,8 @@ public struct ChatUIHooks {
     public let makePeerMediaController: (any AccountContextProtocol, PeerId, Bool) -> ViewController?
     public let pushPeerInfo: (NavigationViewController, any AccountContextProtocol, PeerId, ThreadInfo?, PeerExpiringStoryListContext?, PeerMediaCollectionMode?, Int32?) -> Void
     public var navigateToChatWithContext: ((NavigationViewController?, any AccountContextProtocol, ChatLocation, ChatFocusTarget?, ChatInitialAction?, Bool, AnalyticsContext) -> Void)?
+    public var supportChatListFilter: ((any AccountContextProtocol) -> ChatListFilter)?
+    public var supportSwitchToChat: ((NavigationViewController, any AccountContextProtocol, PeerId) -> Void)?
     public func navigateToChatObserved(_ navigation: NavigationViewController?, _ context: any AccountContextProtocol, _ location: ChatLocation, _ focus: ChatFocusTarget?, _ action: ChatInitialAction?, _ additional: Bool, analyticsContext: AnalyticsContext) {
         let origin = Analytics.shared.captureContext(engine: context.engine, peerId: location.peerId, inherited: analyticsContext)
         let presentation = origin.beginPresentation()

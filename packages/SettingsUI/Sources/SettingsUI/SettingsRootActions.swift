@@ -19,6 +19,7 @@ import AlertsUI
 import LocalAnimations
 import ChatModeTypes
 import CurrencyFormat
+import SupportMode
 enum SettingsRootAction {
     case editAccount
     case setStatus
@@ -382,7 +383,7 @@ extension SettingsRootLoom {
         items.append(ContextSeparatorItem())
         items.append(ContextMenuItem(L.accountSettings.deleteAccount, handler: {
             verifyAlert_button(for: context.window, information: L.account.confirmLogoutText, successHandler: { _ in
-                _ = logoutFromAccount(id: info.account.id, accountManager: context.sharedContext.accountManager, alreadyLoggedOutRemotely: false).start()
+                _ = (supportReleaseClaims(accounts: [info.account]) |> then(logoutFromAccount(id: info.account.id, accountManager: context.sharedContext.accountManager, alreadyLoggedOutRemotely: false) |> ignoreValues)).start()
             })
         }, itemMode: .destruct, itemImage: MenuAnimation.menu_delete.value))
         return items

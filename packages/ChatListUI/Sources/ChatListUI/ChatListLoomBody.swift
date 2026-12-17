@@ -26,6 +26,7 @@ import LoomCore
 import LoomTelegram
 import LoomUI
 import InlineStickerLayer
+import SupportMode
 
 extension LoomView {
     func chatListDropTarget(atWindowPoint point: NSPoint, insets: NSEdgeInsets = NSEdgeInsets(top: 1, left: 2, bottom: 1, right: 2), cornerRadius: CGFloat = 6, item: (String) -> PeerDropTarget.Item?) -> PeerDropTarget? {
@@ -251,6 +252,19 @@ final class ChatListLoomBody {
             let snapshot = self.current == .null ? (self.screen.loomView?.runtime.value(of: "rows") ?? .record(["head": .list([]), "pinned": .list([]), "rest": .list([])])) : self.current
             update(snapshot)
             return { [weak self] in self?.update = nil }
+        }
+        libraries.implementSource("chatList.supportClaims") { [weak context] _, _, update in
+            guard !savedMessages, let supportContext = context?.account.supportContext else {
+                update(.record([:]))
+                return {}
+            }
+            let disposable = (supportContext.occupations
+            |> map { supportClaimNames($0) }
+            |> distinctUntilChanged
+            |> deliverOnMainQueue).start(next: { names in
+                update(.record(names.mapValues { .string($0) }))
+            })
+            return { disposable.dispose() }
         }
         libraries.implementAction("chatList.open") { [weak self] args, _ in
             guard let key = args.first?.asString else { return }

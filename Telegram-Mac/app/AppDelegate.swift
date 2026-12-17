@@ -58,6 +58,7 @@ import AppLabs
 #endif
 import InputDataUI
 import HTMLBubbles
+import SupportUI
 import LocalAgent
 import DiceCache
 import AlertsUI
@@ -226,6 +227,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
         return sharedContextPromise.get() |> take(1) |> deliverOnMainQueue
     }
     private(set) var sharedApplicationContextValue: SharedApplicationContext?
+    private var supportClaimsReleased = false
     private(set) var supportAccountContextValue: SupportAccountContext? {
         didSet {
             supportAccountContextValue?.didUpdate = { _ in
@@ -2232,9 +2234,35 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
             return .terminateLater
         }
         #endif
+        if !self.supportClaimsReleased {
+            let accounts = self.supportClaimAccounts()
+            if !accounts.isEmpty {
+                self.supportClaimsReleased = true
+                _ = (releaseSupportClaims(accounts: accounts) |> deliverOnMainQueue).start(completed: {
+                    NSApp.reply(toApplicationShouldTerminate: true)
+                })
+                return .terminateLater
+            }
+        }
         return .terminateNow
     }
-    
+
+    private func supportClaimAccounts() -> [Account] {
+        var accounts: [Account] = []
+        func add(_ account: Account) {
+            if account.supportContext != nil, !accounts.contains(where: { $0.id == account.id }) {
+                accounts.append(account)
+            }
+        }
+        self.enumerateAccountContexts { context in
+            add(context.account)
+        }
+        self.enumerateExternalChatContexts { context in
+            add(context.account)
+        }
+        return accounts
+    }
+
     
     func windowDidDeminiaturize(_ notification: Notification) {
         window.makeKeyAndOrderFront(nil)

@@ -82,6 +82,7 @@ let deps: [(String, String)] = [
     ("LoomWidgets", "../LoomWidgets"),
     ("AppAnalytics", "../AppAnalytics"),
     ("HostedRows", "../HostedRows"),
+    ("SupportMode", "../SupportMode"),
 ]
 
 let benchSettings: [SwiftSetting] = ProcessInfo.processInfo.environment["LOOM_BENCH"] == "1" ? [.define("LOOM_BENCH")] : []

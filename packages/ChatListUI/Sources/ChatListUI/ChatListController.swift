@@ -1639,6 +1639,26 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
         loomRows?.selectNavigationEntry(id)
     }
 
+    public override func changeSelection(_ location: ChatLocation?, globalForumId: PeerId?) {
+        super.changeSelection(location, globalForumId: globalForumId)
+        guard supportRevealsSelection, searchSection == nil, case .peer = location, let loomRows, let key = loomRows.selectedKey, let view = loomRows.screen.loomView else {
+            return
+        }
+        ChatListKeyboardSelection.reveal(key, in: view, topInset: genericView.navigationHeight)
+    }
+
+    private var supportRevealsSelection: Bool {
+        guard context.account.supportContext != nil else {
+            return false
+        }
+        switch mode {
+        case .plain, .folder, .filter:
+            return true
+        default:
+            return false
+        }
+    }
+
     private func openLoomRow(_ key: String) {
         guard let loomRows, let makeLoomItem, let item = loomRows.item(for: key, makeItem: makeLoomItem) else {
             return

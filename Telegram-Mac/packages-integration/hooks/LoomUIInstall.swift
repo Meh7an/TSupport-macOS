@@ -43,6 +43,7 @@ import ChannelSettingsUI
 import CurrencyFormat
 import ShortPeerRow
 import ChatListUI
+import SupportUI
 import AudioPlayerCore
 import HiddenChats
 import PasscodeCore
@@ -379,7 +380,7 @@ let telegramLoomLibraries: LoomLibraries = {
     }
     libraries.implementAction("account.logout") { _, call in
         guard let context = account(call) else { return }
-        _ = logoutFromAccount(id: context.account.id, accountManager: context.sharedContext.accountManager, alreadyLoggedOutRemotely: false).start()
+        _ = (releaseSupportClaims(accounts: [context.account]) |> then(logoutFromAccount(id: context.account.id, accountManager: context.sharedContext.accountManager, alreadyLoggedOutRemotely: false) |> ignoreValues)).start()
         FastSettings.clear_uuid(context.account.id.int64)
     }
     libraries.implementSource("account.canAdd") { _, call, update in

@@ -1831,6 +1831,13 @@ enum L {
         static var deleteRestrictionTitle: String { Localization.translate(key: "Supergroup.DeleteRestriction.Title", hash: 0xbccef01175f617fc) }
     }
 
+    enum support {
+        static var claimsHere: String { Localization.translate(key: "Support.Claims.Here", hash: 0xc25593b8b278d5ad) }
+        static var claimsTaken: String { Localization.translate(key: "Support.Claims.Taken", hash: 0x3fd262ee326dd84e) }
+        static var switchingNoUnreadChats: String { Localization.translate(key: "Support.Switching.NoUnreadChats", hash: 0x16d0708fc61e36c3) }
+        static var switchingSendWithoutSwitching: String { Localization.translate(key: "Support.Switching.SendWithoutSwitching", hash: 0x42be0d02f259cc76) }
+    }
+
     enum textUtils {
         static func joinedViaCommunity(_ p1: String) -> String { Localization.translate(key: "TextUtils.JoinedViaCommunity", hash: 0xc82fc1a13f973f3a, [p1]) }
         static var joinedViaCommunityYou: String { Localization.translate(key: "TextUtils.JoinedViaCommunityYou", hash: 0xf0ade0a61bc25751) }

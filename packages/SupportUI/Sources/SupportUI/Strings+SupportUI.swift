@@ -30,5 +30,9 @@ enum L {
         static var modeLostTitle: String { Localization.translate(key: "Support.Mode.LostTitle", hash: 0x6f122d5d654537c7) }
         static var settingsSendSilently: String { Localization.translate(key: "Support.Settings.SendSilently", hash: 0x9a21cc02048f9e30) }
         static var settingsTitle: String { Localization.translate(key: "Support.Settings.Title", hash: 0xf399cc36318cebab) }
+        static var switchingHeader: String { Localization.translate(key: "Support.Switching.Header", hash: 0xdcda1e4a1f361e21) }
+        static var switchingJustSend: String { Localization.translate(key: "Support.Switching.JustSend", hash: 0x7baa6b765233a8f4) }
+        static var switchingNext: String { Localization.translate(key: "Support.Switching.Next", hash: 0x3fb33db89b94887a) }
+        static var switchingPrevious: String { Localization.translate(key: "Support.Switching.Previous", hash: 0x0a28ea115088dd39) }
     }
 }

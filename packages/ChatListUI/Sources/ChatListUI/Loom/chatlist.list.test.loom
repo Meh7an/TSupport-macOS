@@ -142,3 +142,16 @@ test "support load more opens only when chats are held and folders say they may 
     tap("supportLoadMore")
     expectCall("chatListChrome.bannerOpen", args: ["supportLoadMore"], count: 1)
 }
+
+test "another agent's claim replaces the preview of that chat only" {
+    expect(!element("support-claim-chat-1").exists)
+    set(supportClaims: ["0": "Anna", "1": "[rand^42]"])
+    expect(contains(element("support-claim-chat-1").text, "Anna is here"))
+    expect(!contains(element("chat-1").text, "See you later this week"))
+    expect(contains(element("support-claim-chat-2").text, "chat taken"))
+    expect(!element("support-claim-chat-3").exists)
+    expect(contains(element("chat-3").text, "See you later this week"))
+    set(supportClaims: [:])
+    expect(!element("support-claim-chat-1").exists)
+    expect(contains(element("chat-1").text, "See you later this week"))
+}

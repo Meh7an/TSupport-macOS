@@ -30,6 +30,7 @@ let deps: [(String, String)] = [
     ("PremiumStatusViews", "../PremiumStatusViews"),
     ("InlineStickerLayer", "../InlineStickerLayer"),
     ("AppAnalytics", "../AppAnalytics"),
+    ("SupportMode", "../SupportMode"),
 ]
 
 let benchSettings: [SwiftSetting] = ProcessInfo.processInfo.environment["LOOM_BENCH"] == "1" ? [.define("LOOM_BENCH")] : []

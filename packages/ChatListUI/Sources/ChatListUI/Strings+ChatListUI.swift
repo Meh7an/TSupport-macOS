@@ -454,6 +454,8 @@ enum L {
         static var chatLoadingFolderLimit: String { Localization.translate(key: "Support.ChatLoading.FolderLimit", hash: 0x10551ffb6ca11a49) }
         static var chatLoadingLoadMore: String { Localization.translate(key: "Support.ChatLoading.LoadMore", hash: 0xd5ae918828026de8) }
         static var chatLoadingLoadingMore: String { Localization.translate(key: "Support.ChatLoading.LoadingMore", hash: 0xc82dd57b6ec82bf4) }
+        static var claimsHere: String { Localization.translate(key: "Support.Claims.Here", hash: 0xc25593b8b278d5ad) }
+        static var claimsTaken: String { Localization.translate(key: "Support.Claims.Taken", hash: 0x3fd262ee326dd84e) }
     }
 
     enum unscoped {
