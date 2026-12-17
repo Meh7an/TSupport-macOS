@@ -554,6 +554,9 @@ public final class ChatInteraction: NSObject {
     }
     public var reportMessages:(ReportReasonValue, [MessageId]) -> Void = { _, _ in }
     public var sendMessage: (Bool, Schedule?, AvailableMessageEffects.MessageEffect?) -> Void = { _, _, _ in }
+    var supportSendWithoutSwitching: ((Bool, Schedule?, AvailableMessageEffects.MessageEffect?) -> Void)?
+    var supportDone: ((Bool) -> Void)?
+    var supportSwitchBehavior: SupportSwitchBehavior = .none
     var sendAIEditorResult: (() -> Void)?
     private(set) var appliedAIEditorDraft: ChatTextInputState?
 

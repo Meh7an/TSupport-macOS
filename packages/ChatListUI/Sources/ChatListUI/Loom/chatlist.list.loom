@@ -11,6 +11,7 @@ import ui
 import rowFields from "./chatlist.row-fields.loom"
 
 state rows = ["head": [], "pinned": [], "rest": []] from chatList.rows()
+state supportClaims = [:] from chatList.supportClaims()
 state captionAppearance = 0 from chatListChrome.appearance()
 state smoothText = false
 state reduceMotion = false from motion.reduced()
@@ -168,12 +169,21 @@ component ChatPreviewThumbnail(media) {
     }.frame(width: 16, height: 16).cornerRadius(media.spoiler ? 4 : 2).clip().disabled(true).accessibility(role: "none")
 }
 
+func supportClaim(chat) = chat.topicIcon == "" && chat.peerId != nil ? supportClaims[chat.peerId] : nil
+
+func supportClaimText(name) = name == "" || startsWith(name, "[rand^") ? l10n("Support.Claims.Taken")
+    : replace(l10n("Support.Claims.Here"), "{name}", name)
+
 component ChatPreviewMessage(chat, active, lines) {
     let media = chat.mediaPreviews ?? []
     let mediaCount = min(3, count(media))
     let indent = (chat.storyReply ? 20 : 0) + (mediaCount > 0 ? mediaCount * 18 + 3 : 0)
+    let claim = supportClaim(chat)
     ZStack(alignment: .topLeading) {
-        if count(chat.text) > 0 {
+        if claim != nil {
+            Text(supportClaimText(claim)).font(size: 13).smoothFonts(smoothText).color(active ? "listSelectionGray" : "green")
+                .firstLineIndent(indent).lineLimit(lines).id("support-claim-" + chat.id)
+        } else if count(chat.text) > 0 {
             Text(spans: chat.text).font(size: 13).smoothFonts(smoothText).color(active ? "listSelectionGray" : "secondary")
                 .firstLineIndent(indent).lineLimit(lines)
         }

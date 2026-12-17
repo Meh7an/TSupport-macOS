@@ -39,6 +39,14 @@ enum SupportSettingsLoomLibrary {
                 return settings
             }).start()
         }
+        libraries.implementAction("supportSettings.setSwitchBehavior") { [weak context] args, _ in
+            guard let context, args.count == 1, let raw = args[0].asInt, raw >= 0, raw <= Int(Int32.max), let behavior = SupportSwitchBehavior(rawValue: Int32(raw)) else { return }
+            _ = updateSupportSettingsInteractively(engine: context.engine, { settings in
+                var settings = settings
+                settings.switchBehavior = behavior
+                return settings
+            }).start()
+        }
         libraries.implementSource("supportSettings.loadState") { [weak context] _, _, update in
             guard let context else { return {} }
             let disposable = (context.engine.messages.supportChatListLoadState() |> deliverOnMainQueue).start(next: { state in
@@ -61,6 +69,7 @@ enum SupportSettingsLoomLibrary {
             fields[item.rawValue] = .bool(on)
         }
         fields["chatLoadPeriod"] = .int(Int(settings.chatLoadPeriod))
+        fields["switchBehavior"] = .int(Int(settings.switchBehavior.rawValue))
         return .record(fields)
     }
 

@@ -4,6 +4,7 @@ import MediaRecorder
 import TGUIKit
 import SwiftSignalKit
 import TelegramCore
+import SupportMode
 import InputView
 import RichTextEditorCore
 import Postbox
@@ -746,6 +747,10 @@ public class ChatInputView: View {
                 if silentResult != .rejected {
                     return silentResult
                 }
+                if let sendWithoutSwitching = self.chatInteraction.supportSendWithoutSwitching, supportReturnKey(modifiers: event.modifierFlags) == .sendWithoutSwitching {
+                    sendWithoutSwitching(false, nil, self.chatInteraction.presentation.messageEffect)
+                    return .invoked
+                }
                 if FastSettings.checkSendingAbility(for: event) {
                     self.chatInteraction.sendMessage(false, nil, self.chatInteraction.presentation.messageEffect)
                     return .invoked
@@ -768,6 +773,10 @@ public class ChatInputView: View {
                 let silentResult = self.processRichDraftSilentSendShortcut(event)
                 if silentResult != .rejected {
                     return silentResult
+                }
+                if let sendWithoutSwitching = self.chatInteraction.supportSendWithoutSwitching, supportReturnKey(modifiers: event.modifierFlags) == .sendWithoutSwitching {
+                    sendWithoutSwitching(false, nil, self.chatInteraction.presentation.messageEffect)
+                    return .invoked
                 }
                 if FastSettings.checkSendingAbility(for: event) {
                     self.chatInteraction.sendMessage(false, nil, self.chatInteraction.presentation.messageEffect)
@@ -838,7 +847,9 @@ public class ChatInputView: View {
         let silent = ChatSilentSendShortcut.matches(event)
         if silent, textView.inputView.hasMarkedText() { return false }
         if silent && (event.isARepeat || !ChatSilentSendShortcut.isAvailable(for: interaction)) { return true }
-        if silent || FastSettings.checkSendingAbility(for: event) {
+        let sendWithoutSwitching = !silent && supportReturnKey(modifiers: event.modifierFlags) == .sendWithoutSwitching ? interaction.supportSendWithoutSwitching : nil
+        if sendWithoutSwitching != nil, textView.inputView.hasMarkedText() { return false }
+        if silent || sendWithoutSwitching != nil || FastSettings.checkSendingAbility(for: event) {
             if let transcription = interaction.voiceTranscription, transcription.isActive {
                 transcription.perform(.edit)
                 return true
@@ -861,13 +872,21 @@ public class ChatInputView: View {
                 return true
             }
             if !text.isEmpty || !interaction.presentation.interfaceState.forwardMessageIds.isEmpty || interaction.presentation.state == .editing || container.hasStagedFiles {
-                interaction.sendMessage(silent, nil, interaction.presentation.messageEffect)
+                if let sendWithoutSwitching {
+                    sendWithoutSwitching(false, nil, interaction.presentation.messageEffect)
+                } else {
+                    interaction.sendMessage(silent, nil, interaction.presentation.messageEffect)
+                }
                 if interaction.peerIsAccountPeer {
                     interaction.interactionContext.account.updateLocalInputActivity(peerId: interaction.activitySpace, activity: .typingText, isPresent: false)
                 }
                 markNextTextChangeToFalseActivity = true
             } else if text.isEmpty {
-                interaction.scrollToLatest(true)
+                if !silent, sendWithoutSwitching == nil, let supportDone = interaction.supportDone {
+                    supportDone(event.isARepeat)
+                } else {
+                    interaction.scrollToLatest(true)
+                }
             }
             return true
         }

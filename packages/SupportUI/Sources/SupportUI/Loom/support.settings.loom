@@ -23,7 +23,9 @@ func periodConfirmation(period) = period == 0 ? "all"
     : period >= 2592000 ? "month"
     : ""
 
-func focusTarget() = focus == "chatLoadPeriod" ? "period." + str(settings.chatLoadPeriod) : focus
+func focusTarget() = focus == "chatLoadPeriod" ? "period." + str(settings.chatLoadPeriod)
+    : focus == "switchBehavior" ? "afterSending." + str(settings.switchBehavior)
+    : focus
 
 func loadedBackTo(timestamp) = replace(l10n("Support.ChatLoading.LoadedBackTo"), "{date}", formatDate(timestamp, "medium"))
 
@@ -59,7 +61,10 @@ on appear() {
 on change(slot) { if slot == "settings" { revealFocus() } }
 on toggle(id) { if settings != nil { supportSettings.set(id, !isOn(id)) } }
 on open(id) {
-    if startsWith(id, "period.") {
+    if startsWith(id, "afterSending.") {
+        let behavior = parseInt(substring(id, 13))
+        if settings != nil && behavior != settings.switchBehavior { supportSettings.setSwitchBehavior(behavior) }
+    } else if startsWith(id, "period.") {
         choosePeriod(parseInt(substring(id, 7)))
     } else if id == "loadMore" && loading != nil && loading.holeTimestamp != nil {
         supportSettings.loadMore(loading.holeTimestamp)
@@ -72,6 +77,10 @@ on periodConfirmed() {
     }
 }
 
+component BehaviorRow(behavior, title) {
+    Row(id: "afterSending." + str(behavior)) { RowTitle(text: title); Spacer(); RowCheck(on: settings.switchBehavior == behavior) }
+}
+
 component PeriodRow(period) {
     Row(id: "period." + str(period)) { RowTitle(text: periodTitle(period)); Spacer(); RowCheck(on: settings.chatLoadPeriod == period) }
 }
@@ -79,6 +88,15 @@ component PeriodRow(period) {
 Screen {
     SectionGap()
     if settings != nil {
+        Header(text: l10n("Support.Switching.Header"))
+        Card {
+            BehaviorRow(behavior: 0, title: l10n("Support.Switching.JustSend"))
+            RowSeparator()
+            BehaviorRow(behavior: 1, title: l10n("Support.Switching.Next"))
+            RowSeparator()
+            BehaviorRow(behavior: 2, title: l10n("Support.Switching.Previous"))
+        }
+        SectionGap()
         Card {
             SwitchRow(title: l10n("Support.Settings.SendSilently"), on: isOn("sendAllSilently"), id: "sendAllSilently")
         }

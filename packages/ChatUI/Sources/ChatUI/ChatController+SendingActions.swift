@@ -20,6 +20,7 @@ import TelegramUtils
 import InputView
 import HTMLBubbles
 import AppAnalytics
+import SupportMode
 
 extension ChatController {
     func installSendingActions(makePeerId: @escaping ()->PeerId, makeThreadId64: @escaping (Bool)->Int64?, takePaidMessageStars: @escaping ()->StarsAmount?, takeReplyId: @escaping ()->EngineMessageReplySubject?, threadId64: @escaping ()->Int64?) {
@@ -236,7 +237,8 @@ extension ChatController {
             self?.chatInteraction.sendMessageWithAnalytics?(silent, atDate, messageEffect, nil, 0)
         }
 
-        let sendMessage: (Bool, ChatInteraction.Schedule?, AvailableMessageEffects.MessageEffect?, AnalyticsMediaSubmission?, Int, ChatTextInputState?) -> Void = { [weak self] silent, atDate, messageEffect, submission, part, rewrittenInput in
+        let sendMessage: (Bool, ChatInteraction.Schedule?, AvailableMessageEffects.MessageEffect?, AnalyticsMediaSubmission?, Int, ChatTextInputState?, Bool) -> Void = { [weak self] silent, atDate, messageEffect, submission, part, rewrittenInput, supportSwitch in
+            let supportSwitchRequested = supportSendRequestsSwitch(isSupportChat: self?.isSupportSwitchChat ?? false, isRequested: supportSwitch, isSilent: silent, isScheduled: atDate != nil || self?.mode == .scheduled)
             if let command = ChatPluginHooks.command, let self, customChatContents == nil, self.mode == .history,
                atDate == nil, messageEffect == nil, submission == nil, rewrittenInput == nil, self.chatInteraction.richTextDraft == nil,
                self.chatInteraction.presentation.interfaceState.editState == nil,
@@ -387,11 +389,13 @@ extension ChatController {
                         submission?.discard()
                         _ = analyticsContext.preservingPresentation(customChatContents.enqueueMessages(messages: [message])).start()
                     } else {
+                        let supportTarget = strongSelf.supportSwitchTargetBeforeSend(isRequested: supportSwitchRequested && date == nil)
                         _ = analyticsContext.preservingPresentation(enqueueMessages(account: context.account, peerId: ci.peerId, messages: [message])).start(next: { ids in
                             sendObservation?.complete(expectedCount: 1, resultCount: ids.count, acceptedCount: ids.compactMap { $0 }.count)
                             resultGroup?.complete(index: 0, buildResult: { chatAnalyticsEnqueueResult(ids) })
-                        }, completed: {
+                        }, completed: { [weak strongSelf] in
                             resultGroup?.end()
+                            strongSelf?.supportFinishSend(target: supportTarget, otherwise: {})
                         })
                     }
                     ci.update { $0.updatedInterfaceState { $0.withUpdatedReplyMessageId(nil) } }
@@ -580,9 +584,16 @@ extension ChatController {
                                     controller.textSendFlight?.launch(compactSource: rewrittenInput != nil)
                                 }
 
-                                _ = origin.preservingPresentation(invokeSignal |> deliverOnMainQueue).start(completed: {
+                                let supportTarget = controller.supportSwitchTargetBeforeSend(isRequested: supportSwitchRequested && atDate == nil)
+                                _ = origin.preservingPresentation(invokeSignal |> deliverOnMainQueue).start(completed: { [weak controller] in
                                     resultGroup?.end()
-                                    if startedSending { scrollAfterSend() }
+                                    if startedSending {
+                                        if let controller {
+                                            controller.supportFinishSend(target: supportTarget, otherwise: scrollAfterSend)
+                                        } else {
+                                            scrollAfterSend()
+                                        }
+                                    }
                                 })
                                 
                             }
@@ -668,7 +679,7 @@ extension ChatController {
 
         chatInteraction.sendAIEditorResult = { [weak self] in
             self?.cancelAlwaysUseAIRequest()
-            sendMessage(true, nil, nil, nil, 0, nil)
+            sendMessage(true, nil, nil, nil, 0, nil, false)
         }
 
         chatInteraction.sendMessageWithAnalytics = { [weak self] silent, atDate, messageEffect, submission, part in
@@ -676,12 +687,13 @@ extension ChatController {
                 submission?.discard()
                 return
             }
+            let supportSwitch = !self.supportSwitchSuppressed
             let interaction = self.chatInteraction
             let presentation = interaction.presentation
             let draft = presentation.effectiveInput
             if interaction.appliedAIEditorDraft != nil {
                 self.cancelAlwaysUseAIRequest()
-                sendMessage(silent, atDate, messageEffect, submission, part, nil)
+                sendMessage(silent, atDate, messageEffect, submission, part, nil, supportSwitch)
                 return
             }
             guard let settings = self.alwaysUseAISettings, let mode = settings.mode,
@@ -691,7 +703,7 @@ extension ChatController {
                   presentation.interfaceState.forwardMessageIds.isEmpty, interaction.richTextDraft == nil,
                   !draft.inputText.trimmed.isEmpty,
                   !self.nextTransaction.isExutable, !interaction.isPreparingForwardSend else {
-                sendMessage(silent, atDate, messageEffect, submission, part, nil)
+                sendMessage(silent, atDate, messageEffect, submission, part, nil, supportSwitch)
                 return
             }
             if self.alwaysUseAIRequestId != nil {
@@ -701,7 +713,7 @@ extension ChatController {
             if let failed = self.alwaysUseAIFailedDraft {
                 self.alwaysUseAIFailedDraft = nil
                 if failed.inputText == draft.inputText, failed.attributes == draft.attributes {
-                    sendMessage(silent, atDate, messageEffect, submission, part, nil)
+                    sendMessage(silent, atDate, messageEffect, submission, part, nil, supportSwitch)
                     return
                 }
             }
@@ -740,7 +752,7 @@ extension ChatController {
                 guard let animation = self.alwaysUseAIAnimation else {
                     self.alwaysUseAIRequestId = nil
                     self.genericView.inputView.sendButton.setAIRewriteInProgress(false)
-                    sendMessage(silent, atDate, messageEffect, submission, part, input)
+                    sendMessage(silent, atDate, messageEffect, submission, part, input, supportSwitch)
                     return
                 }
 
@@ -766,7 +778,7 @@ extension ChatController {
                         submission?.discard()
                         return
                     }
-                    sendMessage(silent, atDate, messageEffect, submission, part, input)
+                    sendMessage(silent, atDate, messageEffect, submission, part, input, supportSwitch)
                 }
             }
             let request = context.engine.messages.composeAIMessage(text: .plain(text: draft.inputText, entities: draft.messageTextEntities()), mode: mode)
@@ -832,6 +844,9 @@ extension ChatController {
                 items = sendMessageMenuItems(chatInteraction: chatInteraction, send: { [weak chatInteraction] silent, schedule in
                     chatInteraction?.sendMessage(silent, schedule, chatInteraction?.presentation.messageEffect)
                 }) ?? []
+                if let item = self.supportSendWithoutSwitchingMenuItem() {
+                    items.insert(item, at: 0)
+                }
             }
             if ChatVoiceTranscription.isLiveDictationSupported, chatInteraction.voiceTranscription != nil, chatInteraction.presentation.state == .normal, chatInteraction.presentation.recordingState == nil {
                 if !items.isEmpty {
@@ -1450,9 +1465,16 @@ extension ChatController {
                         confirmChatPaidMessages(strongSelf.chatInteraction, count: 1, analyticsContext: analyticsContext, invoke: { [weak strongSelf] in
                             guard let strongSelf else { return }
                             let sendObservation = strongSelf.makeMessageSendObservation(.contact, analyticsContext: analyticsContext.restricting(peerId: peerId), scheduled: false, silent: false, hasReply: replyId != nil)
+                            let supportTarget = strongSelf.supportSwitchTargetBeforeSend(isRequested: true)
                             _ = (Sender.shareContact(context: context, peerId: peerId, media: media, replyId: replyId.flatMap { .init(messageId: $0, quote: nil, innerSubject: nil) }, threadId: threadId64(), sendPaidMessageStars: takePaidMessageStars()) |> deliverOnMainQueue).start(next: { ids in
                                 sendObservation?.complete(expectedCount: 1, resultCount: ids.count, acceptedCount: ids.compactMap { $0 }.count)
-                            }, completed: scrollAfterSend)
+                            }, completed: { [weak strongSelf] in
+                                if let strongSelf {
+                                    strongSelf.supportFinishSend(target: supportTarget, otherwise: scrollAfterSend)
+                                } else {
+                                    scrollAfterSend()
+                                }
+                            })
                             strongSelf.nextTransaction.set(handler: afterSentTransition)
                         })
                     }
@@ -1624,7 +1646,14 @@ extension ChatController {
                 let media = TelegramMediaContact(firstName: peer.firstName ?? "", lastName: peer.lastName ?? "", phoneNumber: peer.phone ?? "", peerId: peer.id, vCardData: nil)
                 let canSend = main.canSendMessage(strongSelf.mode.isThreadMode, media: media, threadData: strongSelf.chatInteraction.presentation.threadInfo, cachedData: strongSelf.chatInteraction.presentation.cachedData)
                 if canSend {
-                    _ = (Sender.shareContact(context: context, peerId: makePeerId(), media: media, replyId: takeReplyId(), threadId: threadId64(), sendPaidMessageStars: takePaidMessageStars()) |> deliverOnMainQueue).start(completed: scrollAfterSend)
+                    let supportTarget = strongSelf.supportSwitchTargetBeforeSend(isRequested: true)
+                    _ = (Sender.shareContact(context: context, peerId: makePeerId(), media: media, replyId: takeReplyId(), threadId: threadId64(), sendPaidMessageStars: takePaidMessageStars()) |> deliverOnMainQueue).start(completed: { [weak strongSelf] in
+                        if let strongSelf {
+                            strongSelf.supportFinishSend(target: supportTarget, otherwise: scrollAfterSend)
+                        } else {
+                            scrollAfterSend()
+                        }
+                    })
                     strongSelf.nextTransaction.set(handler: afterSentTransition)
                 }
             }

@@ -477,6 +477,9 @@ private func supportSettingsSearchableItems<Context: AccountContextProtocol>(con
         SettingsSearchableItem(id: .support(6), title: L.support.chatLoadingSearchLoadMore, alternate: synonyms(L.support.chatLoadingSearchLoadMoreSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
             presentSupportSettings(context, present, "loadMore")
         }),
+        SettingsSearchableItem(id: .support(7), title: L.support.switchingSearch, alternate: synonyms(L.support.switchingSearchSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "switchBehavior")
+        }),
     ]
 }
 

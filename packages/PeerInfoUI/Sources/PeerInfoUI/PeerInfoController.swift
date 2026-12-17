@@ -21,6 +21,7 @@ import AlertsUI
 import ChatHistoryModel
 import InlineStickerLayer
 import AppAnalytics
+import SupportMode
 struct UserInfoPersonalChannel : Equatable {
     let peer: EnginePeer
     let message: EngineMessage?
@@ -978,7 +979,8 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
     private let savedMuicProfile: ProfileSavedMusicContext?
 
     public let threadInfo: ThreadInfo?
-    
+    var supportOpenChat: SupportOpenChatClaim?
+
     let source: Source
     let stories: PeerExpiringStoryListContext?
 
@@ -1339,6 +1341,7 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
         super.viewDidAppear(animated)
         mediaController?.setProfileActive(true)
         isAnalyticsVisible = true
+        updateSupportClaim(isAppeared: true)
         window?.set(handler: { [weak self] _ -> KeyHandlerResult in
             if let strongSelf = self {
                 return strongSelf.returnKeyAction()
@@ -1474,6 +1477,7 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
         loomEditFocusToRestore = nil
         _userArguments?.setEmojiPermissionRequestsActive(false)
         super.viewWillDisappear(animated)
+        updateSupportClaim(isAppeared: false)
         window?.removeAllHandlers(for: self)
     }
     

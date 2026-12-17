@@ -390,6 +390,14 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         }
     }
 
+    var supportClaim: String? {
+        didSet {
+            if supportClaim != oldValue {
+                updateStatusText(presentation: chatInteraction.presentation, connectionChanged: true)
+            }
+        }
+    }
+
     var inputActivities: (PeerId, [(Peer, PeerInputActivity)])? {
         didSet {
             updateInputActivities(width: inputActivitiesWidth ?? 0)
@@ -1102,6 +1110,10 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
             } else {
                 result = result.withUpdatedTitle(L.peer.savedMessages).withUpdatedStatus("")
             }
+        }
+
+        if let supportClaim, chatInteraction.mode == .history {
+            result = PeerStatusStringResult(result.title, .initialize(string: supportClaim, color: theme.colors.greenUI, font: .normal(.small)), presence: result.presence)
         }
 
         let connectionText: String?

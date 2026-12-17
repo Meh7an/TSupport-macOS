@@ -209,6 +209,12 @@ func installChatUIHooks() {
     hooks.navigateToChatWithContext = { navigation, context, location, focus, action, additional, analyticsContext in
         navigateToChat(navigation: navigation, context: context.concrete, chatLocation: location, focusTarget: focus, initialAction: action, additional: additional, analyticsContext: analyticsContext)
     }
+    hooks.supportChatListFilter = { context in
+        return context.concrete.bindings.mainViewController.chatList.filterValue.filter
+    }
+    hooks.supportSwitchToChat = { navigation, context, peerId in
+        navigateToChat(navigation: navigation, context: context.concrete, chatLocation: .peer(peerId), animated: false, navigationStyle: ViewControllerStyle.none)
+    }
     hooks.makePeerMediaControllerWithContext = { context, peerId, thread, isBot, analyticsContext in
         PeerMediaLoomPage(context: context.concrete, peerId: peerId, threadInfo: thread, isBot: isBot, analyticsContext: analyticsContext)
     }

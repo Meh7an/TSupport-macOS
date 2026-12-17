@@ -23,6 +23,7 @@ let deps: [(String, String)] = [
     ("ShortPeerRow", "../ShortPeerRow"),
     ("TelegramContext", "../TelegramContext"),
     ("SoundEffects", "../SoundEffects"),
+    ("SupportMode", "../SupportMode"),
     ("TelegramMediaUtils", "../TelegramMediaUtils"),
     ("TelegramTheme", "../TelegramTheme"),
     ("TelegramUtils", "../TelegramUtils"),
