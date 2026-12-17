@@ -1,0 +1,124 @@
+import supportTemplatesPanel
+import ui
+
+meta background = "clear"
+meta structuralAnimation = 0
+meta widthState = "width"
+
+state mode = ""
+state rows = []
+state query = ""
+state selected = -1
+state width = 0
+
+func rowLabel(row) = row.question == "" ? row.value : row.question
+func rowValue(row) = join(filter(row.question == "" ? [row.keys] : [row.keys, row.value], part => part != ""), "\n")
+
+func select(index, edge) {
+    selected = index
+    ui.revealMinimal(rows[index].id, edge)
+}
+
+on update(newMode, newRows) {
+    if newMode != mode {
+        query = ""
+    }
+    mode = newMode
+    rows = newRows
+    selected = count(newRows) > 0 ? 0 : -1
+}
+
+on focusSearch() {
+    if mode == "search" {
+        ui.focus("templatesSearch")
+    }
+}
+
+on search(id, text) {
+    if mode == "search" {
+        supportTemplatesPanel.search(text)
+    }
+}
+
+on navKey(name) {
+    let size = count(rows)
+    if name == "down" || name == "up" {
+        let step = name == "down" ? 1 : -1
+        let edge = step > 0 ? "top" : "bottom"
+        if size == 0 {
+            if mode == "slash" { ui.pass() }
+        } else if selected < 0 {
+            select(step > 0 ? 0 : size - 1, edge)
+        } else if selected + step >= 0 && selected + step < size {
+            select(selected + step, edge)
+        } else if mode == "slash" {
+            ui.pass()
+        }
+    } else if name == "return" {
+        if selected >= 0 && selected < size {
+            supportTemplatesPanel.choose(selected)
+        } else if mode == "slash" {
+            ui.pass()
+        }
+    } else if name == "escape" {
+        supportTemplatesPanel.dismiss()
+    } else if name == "tab" {
+        if mode == "search" { supportTemplatesPanel.dismiss() } else { ui.pass() }
+    } else {
+        ui.pass()
+    }
+}
+
+component TemplateLine(text, rtl, size, weight, color, lines) {
+    HStack(spacing: 0) {
+        if rtl { Spacer() }
+        Text(text).font(size: size, weight: weight).color(color).lineLimit(lines).textAlign(rtl ? .right : .left)
+            .frame(maxWidth: max(0, width - 32))
+        if !rtl { Spacer() }
+    }.fillWidth()
+}
+
+component TemplateRow(row, on, last) {
+    ZStack(alignment: .bottomLeading) {
+        VStack(alignment: .leading, spacing: 1) {
+            if row.question != "" {
+                TemplateLine(row.question, row.questionRtl, 13, "medium", on ? "listSelectionText" : "accent", 1)
+            }
+            if row.keys != "" {
+                TemplateLine(row.keys, row.keysRtl, 12, "regular", on ? "listSelectionGray" : "secondary", 1)
+            }
+            if row.value != "" {
+                TemplateLine(row.value, row.valueRtl, 13, "regular", on ? "listSelectionText" : "text", 2)
+            }
+        }.padding(h: 16, v: 8).fillWidth()
+        if !on && !last {
+            Divider().margin(leading: 16, trailing: 16)
+        }
+    }.fillWidth().background(on ? "listSelection" : "clear")
+}
+
+VStack(spacing: 0) {
+    if mode == "search" {
+        SearchRow(text: $query, id: "templatesSearch", placeholder: l10n("Support.Templates.PanelSearchPlaceholder"))
+        Divider()
+    }
+    ScrollView {
+        List(spacing: 0) {
+            if count(rows) == 0 && mode == "search" {
+                ZStack {
+                    Text(l10n("Support.Templates.PanelSearchHint")).font(size: 13).color(.secondary).textAlign(.center)
+                        .frame(maxWidth: max(0, width - 40))
+                }.frame(height: 96).fillWidth().id("templatesHint")
+            }
+            for row, index in rows key row.id {
+                TemplateRow(row, selected == index, index == count(rows) - 1)
+                    .id(row.id)
+                    .accessibility(rowLabel(row), role: "button", value: rowValue(row))
+                    .onTap {
+                        selected = index
+                        supportTemplatesPanel.choose(index)
+                    }
+            }
+        }
+    }
+}

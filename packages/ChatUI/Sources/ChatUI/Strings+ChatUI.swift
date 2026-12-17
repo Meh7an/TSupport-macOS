@@ -1838,6 +1838,10 @@ enum L {
         static func moderationAlsoBannedFrom(_ p1: Int) -> String { Localization.translate(key: "Support.Moderation.AlsoBannedFrom_other", pluralHashes: .init(zeroHolder: 0xeb8101f6341a237e, zero: 0xebb59594767bab5f, one: 0x68c0bef751b26753, two: 0x57fb5f5d4df5f96f, few: 0x45fc9f933b7aafc3, many: 0x34714ce87c70b734, other: 0x2b9c5549cd65f9bc), [p1]) }
         static var switchingNoUnreadChats: String { Localization.translate(key: "Support.Switching.NoUnreadChats", hash: 0x16d0708fc61e36c3) }
         static var switchingSendWithoutSwitching: String { Localization.translate(key: "Support.Switching.SendWithoutSwitching", hash: 0x42be0d02f259cc76) }
+        static var templatesPanelSearchHint: String { Localization.translate(key: "Support.Templates.PanelSearchHint", hash: 0x8a00fb1c61311fd1) }
+        static var templatesPanelSearchPlaceholder: String { Localization.translate(key: "Support.Templates.PanelSearchPlaceholder", hash: 0xcc24e7f8b8037856) }
+        static var templatesVoiceOverClose: String { Localization.translate(key: "Support.Templates.VoiceOverClose", hash: 0x5cbc15fade73ea50) }
+        static var templatesVoiceOverOpen: String { Localization.translate(key: "Support.Templates.VoiceOverOpen", hash: 0xd2c3043fdea672e3) }
     }
 
     enum textUtils {

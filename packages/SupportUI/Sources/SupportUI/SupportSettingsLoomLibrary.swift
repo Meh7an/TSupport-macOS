@@ -60,7 +60,45 @@ enum SupportSettingsLoomLibrary {
             guard let context, args.count == 1, let holeTimestamp = args[0].asInt, holeTimestamp > 0, holeTimestamp <= Int(Int32.max) else { return }
             context.account.supportContext?.loadMoreChats(holeTimestamp: Int32(holeTimestamp))
         }
+        libraries.implementSource("supportSettings.templates") { [weak context] _, _, update in
+            guard let context, let library = supportTemplatesLibrary(context: context) else { return {} }
+            let sizeText = supportTemplatesSizeText()
+            let disposable = (library.state |> deliverOnMainQueue).start(next: { state in
+                update(templatesRecord(state, sizeText: sizeText))
+            })
+            return {
+                disposable.dispose()
+            }
+        }
+        libraries.implementAction("supportSettings.chooseTemplatesFolder") { [weak context] _, _ in
+            guard let context else { return }
+            supportChooseTemplatesFolder(context: context)
+        }
+        libraries.implementAction("supportSettings.reloadTemplates") { [weak context] _, _ in
+            guard let context else { return }
+            supportReloadTemplates(context: context)
+        }
         return libraries
+    }
+
+    private static func templatesRecord(_ state: SupportTemplatesLibraryState, sizeText: String) -> Value {
+        let files: [Value] = (state.templates?.files ?? []).map { file in
+            return .record(["name": .string(file.name), "templateCount": .int(file.templateCount), "hasUrl": .bool(file.hasUrl)])
+        }
+        let errors: [Value] = (state.templates?.errors ?? []).map { error in
+            let record = supportTemplatesErrorRecord(error)
+            return .record(["kind": .string(record.kind), "name": .string(record.name), "url": .string(record.url), "detail": .string(record.detail)])
+        }
+        return .record([
+            "folderPath": state.folderPath.map(Value.string) ?? .null,
+            "folderName": .string(state.folderPath.map { ($0 as NSString).lastPathComponent } ?? ""),
+            "folderDisplayPath": .string(state.folderPath.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? ""),
+            "folderUnavailable": .bool(state.folderUnavailable),
+            "isReloading": .bool(state.templates?.isReloading ?? false),
+            "files": .list(files),
+            "errors": .list(errors),
+            "sizeText": .string(sizeText),
+        ])
     }
 
     private static func record(_ settings: SupportSettings) -> Value {

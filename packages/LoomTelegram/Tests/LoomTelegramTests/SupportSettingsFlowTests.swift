@@ -9,6 +9,9 @@
 // 8. The chatLoadPeriod focus reveals the checked period once the settings arrive (period focus).
 // 9. AFTER SENDING checks the stored switchBehavior; another choice stores it through supportSettings.setSwitchBehavior, the checked one does nothing, and the switchBehavior focus reveals the checked row (after sending).
 // 10. Auto-download media, Hide profile photos and In-app notifications switches show and store automaticMediaDownload, hideProfilePhotos and inAppNotifications, off when not stored (quiet switches).
+// 11. TEMPLATES shows only once templates are started: the autocomplete switch stores templatesAutocomplete, the folder row asks for a folder, Reload shows with a folder and does nothing while reloading, and each file gets a row (templates).
+// 12. The templates footer shows the folder info, the last reload's errors instead, and the unavailable-folder text first (templates footer).
+// 13. The templatesFolder focus reveals the folder row once the templates arrive (templates focus).
 import XCTest
 @testable import LoomCore
 import LoomCompiler
@@ -18,6 +21,30 @@ final class SupportSettingsFlowTests: XCTestCase {
     private var calls: [String] = []
     private var update: ((Value) -> Void)?
     private var loadUpdate: ((Value) -> Void)?
+    private var templatesUpdate: ((Value) -> Void)?
+
+    private static func templates(folder: Bool = true, unavailable: Bool = false, reloading: Bool = false, files: [(String, Int, Bool)] = [], errors: [(String, String, String, String)] = []) -> Value {
+        return .record([
+            "folderPath": folder ? .string("/Users/agent/TEMPLATES") : .null,
+            "folderName": .string(folder ? "TEMPLATES" : ""),
+            "folderDisplayPath": .string(folder ? "~/TEMPLATES" : ""),
+            "folderUnavailable": .bool(unavailable),
+            "isReloading": .bool(reloading),
+            "files": .list(files.map { .record(["name": .string($0.0), "templateCount": .int($0.1), "hasUrl": .bool($0.2)]) }),
+            "errors": .list(errors.map { .record(["kind": .string($0.0), "name": .string($0.1), "url": .string($0.2), "detail": .string($0.3)]) }),
+            "sizeText": .string("16 MB"),
+        ])
+    }
+
+    private func texts(_ runtime: LoomRuntime) -> [String] {
+        var result: [String] = []
+        runtime.root.forEachDescendant { element in
+            if element.kind == .text {
+                result.append(element.style.text)
+            }
+        }
+        return result
+    }
 
     private static func settings(sendAllSilently: Bool = false, fixChatsOrder: Bool = true, hideChatsWithoutIncomingMessages: Bool = false, chatLoadPeriod: Int = 604800, switchBehavior: Int = 1) -> Value {
         return .record([
@@ -29,7 +56,7 @@ final class SupportSettingsFlowTests: XCTestCase {
         ])
     }
 
-    private func makeRuntime(settings: Value?, loadState: Value? = nil, focus: String = "") throws -> LoomRuntime {
+    private func makeRuntime(settings: Value?, loadState: Value? = nil, templates: Value? = nil, focus: String = "") throws -> LoomRuntime {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }
         let source = try String(contentsOf: root.appendingPathComponent("SupportUI/Sources/SupportUI/Loom/support.settings.loom"), encoding: .utf8)
@@ -59,6 +86,19 @@ final class SupportSettingsFlowTests: XCTestCase {
         }
         libraries.implementAction("supportSettings.loadMore") { [unowned self] args, _ in
             self.calls.append("loadMore:" + args[0].text)
+        }
+        libraries.implementSource("supportSettings.templates") { [unowned self] _, _, update in
+            self.templatesUpdate = update
+            if let templates {
+                update(templates)
+            }
+            return {}
+        }
+        libraries.implementAction("supportSettings.chooseTemplatesFolder") { [unowned self] _, _ in
+            self.calls.append("chooseFolder")
+        }
+        libraries.implementAction("supportSettings.reloadTemplates") { [unowned self] _, _ in
+            self.calls.append("reload")
         }
         libraries.implementAction("ui.confirm") { [unowned self] args, _ in
             self.calls.append("confirm:" + args[0].text + ":" + args[1].text)
@@ -238,5 +278,59 @@ final class SupportSettingsFlowTests: XCTestCase {
         let runtime = try makeRuntime(settings: Self.settings(switchBehavior: 2), focus: "switchBehavior")
         XCTAssertTrue(runtime.handle("appear"))
         XCTAssertEqual(calls, ["reveal:afterSending.2"])
+    }
+
+    func testTemplatesSectionWaitsForTheTemplates() throws {
+        let runtime = try makeRuntime(settings: Self.settings())
+        XCTAssertNil(find(runtime, "templatesAutocomplete"))
+        XCTAssertNil(find(runtime, "templatesFolder"))
+        templatesUpdate?(Self.templates(folder: false))
+        _ = runtime.flush()
+        XCTAssertNotNil(find(runtime, "templatesAutocomplete"))
+        XCTAssertNotNil(find(runtime, "templatesFolder"))
+        XCTAssertNil(find(runtime, "templatesReload"))
+        XCTAssertTrue(texts(runtime).contains("Support.Templates.ChooseFolder"))
+        try tap(runtime, "templatesAutocomplete")
+        try tap(runtime, "templatesFolder")
+        XCTAssertEqual(calls, ["set:templatesAutocomplete:on", "chooseFolder"])
+    }
+
+    func testReloadShowsWithAFolderAndWaitsWhileReloading() throws {
+        let runtime = try makeRuntime(settings: Self.settings(), templates: Self.templates(files: [("tl_a.txt", 3, true), ("tl_b.txt", 1, false)]))
+        XCTAssertNotNil(find(runtime, "templatesFile.tl_a.txt"))
+        XCTAssertNotNil(find(runtime, "templatesFile.tl_b.txt"))
+        XCTAssertTrue(texts(runtime).contains("TEMPLATES"))
+        XCTAssertTrue(texts(runtime).contains("~/TEMPLATES"))
+        try tap(runtime, "templatesReload")
+        XCTAssertEqual(calls, ["reload"])
+        templatesUpdate?(Self.templates(reloading: true, files: [("tl_a.txt", 3, true)]))
+        _ = runtime.flush()
+        XCTAssertNil(find(runtime, "templatesFile.tl_b.txt"))
+        XCTAssertTrue(runtime.handle("open", [.string("templatesReload")]))
+        _ = runtime.flush()
+        XCTAssertEqual(calls, ["reload"])
+        XCTAssertTrue(texts(runtime).contains("Support.Templates.Reloading"))
+    }
+
+    func testTemplatesFooterShowsInfoErrorsOrTheUnavailableFolder() throws {
+        let runtime = try makeRuntime(settings: Self.settings(), templates: Self.templates())
+        XCTAssertTrue(texts(runtime).contains("Support.Templates.FolderInfo"))
+        templatesUpdate?(Self.templates(errors: [("updateHttp", "tl_a.txt", "https://x", "404"), ("unreadable", "tl_b.txt", "", "")]))
+        _ = runtime.flush()
+        XCTAssertTrue(texts(runtime).contains("Support.Templates.LastReload"))
+        XCTAssertFalse(texts(runtime).contains("Support.Templates.FolderInfo"))
+        templatesUpdate?(Self.templates(folder: false, unavailable: true))
+        _ = runtime.flush()
+        XCTAssertTrue(texts(runtime).contains("Support.Templates.ErrorFolder\n\nSupport.Templates.FolderInfo"))
+    }
+
+    func testTemplatesFolderFocusRevealsTheRowOnceTheTemplatesArrive() throws {
+        let runtime = try makeRuntime(settings: Self.settings(), focus: "templatesFolder")
+        XCTAssertTrue(runtime.handle("appear"))
+        XCTAssertEqual(calls, ["reveal:templatesFolder"])
+        XCTAssertNil(find(runtime, "templatesFolder"))
+        templatesUpdate?(Self.templates())
+        _ = runtime.flush()
+        XCTAssertNotNil(find(runtime, "templatesFolder"))
     }
 }

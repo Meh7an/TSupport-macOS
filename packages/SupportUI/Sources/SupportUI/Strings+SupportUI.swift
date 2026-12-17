@@ -38,5 +38,42 @@ enum L {
         static var switchingJustSend: String { Localization.translate(key: "Support.Switching.JustSend", hash: 0x7baa6b765233a8f4) }
         static var switchingNext: String { Localization.translate(key: "Support.Switching.Next", hash: 0x3fb33db89b94887a) }
         static var switchingPrevious: String { Localization.translate(key: "Support.Switching.Previous", hash: 0x0a28ea115088dd39) }
+        static var templatesAutocomplete: String { Localization.translate(key: "Support.Templates.Autocomplete", hash: 0x7370d02f999d5a03) }
+        static var templatesChooseFolder: String { Localization.translate(key: "Support.Templates.ChooseFolder", hash: 0x0dfdc125c6f18ae5) }
+        static var templatesErrorFolder: String { Localization.translate(key: "Support.Templates.ErrorFolder", hash: 0xc805124293f514fa) }
+        static var templatesErrorImport: String { Localization.translate(key: "Support.Templates.ErrorImport", hash: 0x83e043ea7a177343) }
+        static var templatesErrorInvalidUrl: String { Localization.translate(key: "Support.Templates.ErrorInvalidUrl", hash: 0x082d9c692d289b51) }
+        static var templatesErrorNoTemplates: String { Localization.translate(key: "Support.Templates.ErrorNoTemplates", hash: 0x0c40af73e7fd2402) }
+        static var templatesErrorNotText: String { Localization.translate(key: "Support.Templates.ErrorNotText", hash: 0x823a6929240ffa08) }
+        static var templatesErrorSave: String { Localization.translate(key: "Support.Templates.ErrorSave", hash: 0xf556605175e68ef9) }
+        static var templatesErrorTooLarge: String { Localization.translate(key: "Support.Templates.ErrorTooLarge", hash: 0x2bb212ea81754f81) }
+        static var templatesErrorUnreadable: String { Localization.translate(key: "Support.Templates.ErrorUnreadable", hash: 0xaa668597903d4f91) }
+        static var templatesErrorUpdateHttp: String { Localization.translate(key: "Support.Templates.ErrorUpdateHttp", hash: 0xe7bfea3decbc947c) }
+        static var templatesErrorUpdateNetwork: String { Localization.translate(key: "Support.Templates.ErrorUpdateNetwork", hash: 0xdab8cbc7d1850c98) }
+        static var templatesErrorUpdateNoData: String { Localization.translate(key: "Support.Templates.ErrorUpdateNoData", hash: 0xee8183c7a73d3cf6) }
+        static var templatesErrorUpdateNoTemplates: String { Localization.translate(key: "Support.Templates.ErrorUpdateNoTemplates", hash: 0x864335175157fc1f) }
+        static var templatesErrorUpdateNotText: String { Localization.translate(key: "Support.Templates.ErrorUpdateNotText", hash: 0x25d4b2eda5c8db1f) }
+        static var templatesErrorUpdateTooLarge: String { Localization.translate(key: "Support.Templates.ErrorUpdateTooLarge", hash: 0x215154d69334306c) }
+        static var templatesErrorWrongName: String { Localization.translate(key: "Support.Templates.ErrorWrongName", hash: 0x2208f05a126e70cc) }
+        static var templatesErrorsTitle: String { Localization.translate(key: "Support.Templates.ErrorsTitle", hash: 0xd6568b92ab42a584) }
+        static var templatesFileInfoUrl: String { Localization.translate(key: "Support.Templates.FileInfoUrl", hash: 0x1efc3dfbaed97b6a) }
+        static func templatesFileTemplates(_ p1: Int) -> String { Localization.translate(key: "Support.Templates.FileTemplates_other", pluralHashes: .init(zeroHolder: 0x463a2aae29b8f669, zero: 0xfde9684444432401, one: 0xcb50d3594d59a53a, two: 0xaae7a8645b0db807, few: 0x9fe011ac6cffb0cd, many: 0x18c4711f6b8d2584, other: 0x9bbfb3cacb323f86), [p1]) }
+        static var templatesFolder: String { Localization.translate(key: "Support.Templates.Folder", hash: 0x9ed2ff66dc29eb7c) }
+        static var templatesFolderInfo: String { Localization.translate(key: "Support.Templates.FolderInfo", hash: 0x772293912a609e79) }
+        static var templatesHeader: String { Localization.translate(key: "Support.Templates.Header", hash: 0xa8c8e41a125b4cb9) }
+        static var templatesLastReload: String { Localization.translate(key: "Support.Templates.LastReload", hash: 0x0ed84e84d71ae6df) }
+        static var templatesNoFolder: String { Localization.translate(key: "Support.Templates.NoFolder", hash: 0x95cade03228dd737) }
+        static var templatesNoticeAdded: String { Localization.translate(key: "Support.Templates.NoticeAdded", hash: 0x2ce11d48e8d32b64) }
+        static var templatesNoticeAnswer: String { Localization.translate(key: "Support.Templates.NoticeAnswer", hash: 0x5067cb4b1815effd) }
+        static var templatesNoticeKeys: String { Localization.translate(key: "Support.Templates.NoticeKeys", hash: 0xeaa808951427d8be) }
+        static var templatesNoticeModified: String { Localization.translate(key: "Support.Templates.NoticeModified", hash: 0x3c2ccf2e5e0483fe) }
+        static var templatesNoticeOldFile: String { Localization.translate(key: "Support.Templates.NoticeOldFile", hash: 0x3dc112f7c344b8c1) }
+        static var templatesNoticeQuestion: String { Localization.translate(key: "Support.Templates.NoticeQuestion", hash: 0x2d5154a3f02b3d45) }
+        static var templatesNoticeRemoved: String { Localization.translate(key: "Support.Templates.NoticeRemoved", hash: 0x2e98ac78f20fd1db) }
+        static var templatesNoticeTitle: String { Localization.translate(key: "Support.Templates.NoticeTitle", hash: 0x8324940269d51387) }
+        static var templatesReload: String { Localization.translate(key: "Support.Templates.Reload", hash: 0x84c6e30e505ffac9) }
+        static var templatesReloaded: String { Localization.translate(key: "Support.Templates.Reloaded", hash: 0x8dc4b533b8648187) }
+        static var templatesReloading: String { Localization.translate(key: "Support.Templates.Reloading", hash: 0xc67e7e21847456aa) }
+        static var templatesUpdated: String { Localization.translate(key: "Support.Templates.Updated", hash: 0xfb885aaefc9492f9) }
     }
 }

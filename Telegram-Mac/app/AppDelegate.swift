@@ -255,6 +255,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
                 TelegramLoomPlugins.activate(contextValue, passcode: isPasscodeLocked)
             }
             updateActiveContexts()
+            updateSupportMenuItems()
             Analytics.shared.setEngine(contextValue?.context.engine)
             if contextValue == nil {
                 Analytics.shared.screens.reset()
@@ -2303,6 +2304,21 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
             context.bindings.mainViewController.focusSearch(animated: true)
         }
     }
+    @IBAction func reloadSupportTemplates(_ sender: Any) {
+        guard let context = contextValue?.context, context.account.supportContext != nil else {
+            return
+        }
+        supportReloadTemplates(context: context)
+    }
+
+    private func updateSupportMenuItems() {
+        let isSupportMode = contextValue?.context.account.supportContext != nil
+        let item = NSApp.mainMenu?.item(at: 0)?.submenu?.items.first(where: { $0.action == #selector(reloadSupportTemplates(_:)) })
+        item?.keyEquivalent = isSupportMode ? supportReloadTemplatesKeyEquivalent : ""
+        item?.keyEquivalentModifierMask = []
+        item?.isHidden = !isSupportMode
+    }
+
     @IBAction func closeWindow(_ sender: Any) {
         NSApp.keyWindow?.close()
     }

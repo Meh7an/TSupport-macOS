@@ -132,8 +132,8 @@ enum ChatInputActionsShared {
     static let extraButtonSize: CGFloat = 40
     static let entertainmentSize = NSMakeSize(40, 40)
     static let assistantTightening: CGFloat = 8
-    static let extraOrder: [String] = ["shortcuts", "keyboard", "mute", "gift", "suggestPost", "scheduled", "secretTimer"]
-    static let press: [String: CGFloat] = ["entertainments": 1, "shortcuts": 1.03, "keyboard": 1, "mute": 1.03, "gift": 1.03, "suggestPost": 1.03, "scheduled": 1, "secretTimer": 1]
+    static let extraOrder: [String] = ["templates", "shortcuts", "keyboard", "mute", "gift", "suggestPost", "scheduled", "secretTimer"]
+    static let press: [String: CGFloat] = ["entertainments": 1, "templates": 1.03, "shortcuts": 1.03, "keyboard": 1, "mute": 1.03, "gift": 1.03, "suggestPost": 1.03, "scheduled": 1, "secretTimer": 1]
 
     struct Visibility: Equatable {
         var mute: Bool?
@@ -219,6 +219,10 @@ enum ChatInputActionsShared {
     static func shortcutsImage(_ toggle: ChatCustomActionChipsToggle?, theme: TelegramPresentationTheme) -> CGImage {
         let color = toggle?.isShown == true ? theme.colors.accent : theme.colors.text
         return ChatInputChipsView.symbol("square.grid.2x2", color: color, size: 19, weight: .regular) ?? theme.icons.chatActiveReplyMarkup
+    }
+
+    static func templatesImage(active: Bool, theme: TelegramPresentationTheme) -> CGImage? {
+        return ChatInputChipsView.symbol(active ? "xmark" : "text.bubble", color: theme.colors.grayIcon, size: 19, weight: .regular)
     }
 
     static func shortcutsHelp(_ toggle: ChatCustomActionChipsToggle?) -> String {
@@ -342,6 +346,8 @@ final class ChatInputActionsModel {
     private(set) var secretMenuOnClick = false
     private var secretTimerImageKey: String?
     private(set) var shortcutsToggle: ChatCustomActionChipsToggle?
+    private var supportTemplatesActive = false
+    var supportTemplatesPressed: (() -> Void)?
     private let shortcutsDisposable = MetaDisposable()
     private var anchors: [String: ChatInputActionAnchor] = [:]
     let hover = ChatInputHoverDelay()
@@ -417,11 +423,27 @@ final class ChatInputActionsModel {
         extras["suggestPost"]?.height = suggest.backingSize.height
         extras["shortcuts"]?.image = ChatInputActionsShared.shortcutsImage(shortcutsToggle, theme: theme)
         extras["shortcuts"]?.height = ChatInputActionsShared.extraButtonSize
+        extras["templates"]?.image = ChatInputActionsShared.templatesImage(active: supportTemplatesActive, theme: theme)
+        extras["templates"]?.height = ChatInputActionsShared.extraButtonSize
         if extras["scheduled"]?.present == true {
             extras["scheduled"]?.image = theme.icons.chatInputScheduled
         }
         updateSecretTimerImage(chatInteraction.presentation)
         updateLayout(size: size, transition: .immediate)
+    }
+
+    @discardableResult
+    func setSupportTemplates(visible: Bool, active: Bool, animated: Bool) -> Bool {
+        let wasHidden = extras["templates"].map { !$0.present || $0.hidden } ?? true
+        if supportTemplatesActive != active {
+            supportTemplatesActive = active
+            extras["templates"]?.image = ChatInputActionsShared.templatesImage(active: active, theme: theme)
+        }
+        let shown = visible && extras["templates"]?.image != nil
+        setExtra("templates", hidden: !shown)
+        animatedNext = animated && isInWindow
+        updateLayout(size: size, transition: animated && isInWindow ? .animated(duration: 0.2, curve: .easeOut) : .immediate)
+        return wasHidden == shown
     }
 
     private func updateShortcuts(_ toggle: ChatCustomActionChipsToggle?, animated: Bool) {
@@ -558,6 +580,8 @@ final class ChatInputActionsModel {
 
     private func label(_ id: String) -> String {
         switch id {
+        case "templates":
+            return supportTemplatesActive ? L.support.templatesVoiceOverClose : L.support.templatesVoiceOverOpen
         case "shortcuts":
             return L.chat.inputActionsViewShortcuts
         case "keyboard":

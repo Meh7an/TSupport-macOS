@@ -2402,6 +2402,17 @@ public class ChatInputView: View {
         delegate?.inputChanged(height: height(for: self.frame.width), animated: animated)
     }
     
+    var supportTemplatesPressed: (() -> Void)? {
+        get { composer?.actions.supportTemplatesPressed }
+        set { composer?.actions.supportTemplatesPressed = newValue }
+    }
+
+    func setSupportTemplates(visible: Bool, active: Bool, animated: Bool) {
+        if composer?.actions.setSupportTemplates(visible: visible, active: active, animated: animated) == true {
+            inputDidUpdateLayout(animated: animated)
+        }
+    }
+
     public var currentActionView: NSView {
         return self.sendButton.currentActionView
     }

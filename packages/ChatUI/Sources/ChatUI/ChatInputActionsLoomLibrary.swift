@@ -17,6 +17,8 @@ enum ChatInputActionsLoomLibrary {
             let chatInteraction = model.chatInteraction
             if id == "entertainments" {
                 model.entertainmentClick(anchor)
+            } else if id == "templates" {
+                model.supportTemplatesPressed?()
             } else if id == "shortcuts" {
                 if let anchor {
                     model.shortcutsToggle?.tap(anchor)

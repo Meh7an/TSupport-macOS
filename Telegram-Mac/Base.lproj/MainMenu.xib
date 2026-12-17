@@ -50,6 +50,12 @@
                                     <action selector="showQuickSwitcher:" target="Voe-Tx-rLC" id="OFA-D5-XK6"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Reload Templates" hidden="YES" identifier="Sup-Re-Tpl" id="Sup-Re-Tpl" customClass="MMMenuItem" customModule="Telegram" customModuleProvider="target">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <connections>
+                                    <action selector="reloadSupportTemplates:" target="Voe-Tx-rLC" id="Sup-Re-Act"/>
+                                </connections>
+                            </menuItem>
                             <menuItem title="Hide" keyEquivalent="w" identifier="Olw-nP-bQN" id="Olw-nP-bQN" customClass="MMMenuItem" customModule="Telegram" customModuleProvider="target">
                                 <connections>
                                     <action selector="closeWindow:" target="Voe-Tx-rLC" id="IKs-t5-kxH"/>

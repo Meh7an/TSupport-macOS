@@ -600,6 +600,8 @@
 		BBB1B85E4BD6FEBA1C16B9C7 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81331B2504BBB85D0C6EBEEE /* main.swift */; };
 		B416C7A40841C7422955314A /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF7DA0B84AC6703FB1A3CE1E /* main.swift */; };
 		CD654DEF4E7F759C05A814B5 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31945AAA1DC562E3C0158DDF /* main.swift */; };
+		5E7A0C21D4B94F3A8C6E1C01 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7A0C21D4B94F3A8C6E1C06 /* main.swift */; };
+		5E7A0C21D4B94F3A8C6E1C02 /* SupportTemplatesServer in Frameworks */ = {isa = PBXBuildFile; productRef = 5E7A0C21D4B94F3A8C6E1C13 /* SupportTemplatesServer */; };
 		1E14ED888A9571E4F921590B /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DDFF48F32858BBADCF2B7B3 /* main.swift */; };
 		5659D90E988B92D73EBE2403 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DDFF48F32858BBADCF2B7B3 /* main.swift */; };
 		683C3C44F8EF95AAC53BC32B /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828E2C80D3B694529BF5711A /* main.swift */; };
@@ -616,6 +618,7 @@
 		DA0BD289F9E8213110C9AEBB /* LoomCompileService.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = 60CAB7B86CC8E2F6867FD81C /* LoomCompileService.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6FC2D9C8E6FE23D4DBCFF0ED /* ImageDecodeService.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = E51491043085525905D31C50 /* ImageDecodeService.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EFD0D883A6593AEF690C353E /* CodeHighlightService.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = BD9E3F5B98D6565EB7A8C981 /* CodeHighlightService.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5E7A0C21D4B94F3A8C6E1C03 /* SupportTemplatesService.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = 5E7A0C21D4B94F3A8C6E1C05 /* SupportTemplatesService.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6D83F01A112BF010F52D88B5 /* MediaDecodeService.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = 3E3989AE3DCE22D1C275F9E4 /* MediaDecodeService.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AB437B793C2704F198A4177F /* MediaDecodeStandbyService.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = 5BAAFB8B44A82F45E1E0B905 /* MediaDecodeStandbyService.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8957B2149D2A120B82920B5E /* WidgetService.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = 29073723FC54A8553D47BE5E /* WidgetService.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -813,6 +816,13 @@
 			remoteGlobalIDString = 4C95AE0BD41A8E55486A78ED;
 			remoteInfo = CodeHighlightService;
 		};
+		5E7A0C21D4B94F3A8C6E1C04 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D098C70D1D7E175A007784E4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5E7A0C21D4B94F3A8C6E1C0B;
+			remoteInfo = SupportTemplatesService;
+		};
 		8FC23503D0BC64CEC6C19C9C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = D098C70D1D7E175A007784E4 /* Project object */;
@@ -914,6 +924,7 @@
 				D3DE620111216A087AFD7828 /* LiveCaptionsService.xpc in Embed XPC Services */,
 				DA0BD289F9E8213110C9AEBB /* LoomCompileService.xpc in Embed XPC Services */,
 				EFD0D883A6593AEF690C353E /* CodeHighlightService.xpc in Embed XPC Services */,
+				5E7A0C21D4B94F3A8C6E1C03 /* SupportTemplatesService.xpc in Embed XPC Services */,
 				D55E76D76947E0E78E5CB432 /* DocumentService.xpc in Embed XPC Services */,
 				6FC2D9C8E6FE23D4DBCFF0ED /* ImageDecodeService.xpc in Embed XPC Services */,
 				6D83F01A112BF010F52D88B5 /* MediaDecodeService.xpc in Embed XPC Services */,
@@ -1883,6 +1894,11 @@
 		60CAB7B86CC8E2F6867FD81C /* LoomCompileService.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = LoomCompileService.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
 		E51491043085525905D31C50 /* ImageDecodeService.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = ImageDecodeService.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
 		BD9E3F5B98D6565EB7A8C981 /* CodeHighlightService.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = CodeHighlightService.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E7A0C21D4B94F3A8C6E1C05 /* SupportTemplatesService.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = SupportTemplatesService.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E7A0C21D4B94F3A8C6E1C06 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		5E7A0C21D4B94F3A8C6E1C07 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		5E7A0C21D4B94F3A8C6E1C08 /* SupportTemplatesService.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SupportTemplatesService.entitlements; sourceTree = "<group>"; };
+		5E7A0C21D4B94F3A8C6E1C09 /* SupportTemplatesXPC */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SupportTemplatesXPC; path = packages/SupportTemplatesXPC; sourceTree = "<group>"; };
 		3E3989AE3DCE22D1C275F9E4 /* MediaDecodeService.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = MediaDecodeService.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
 		5BAAFB8B44A82F45E1E0B905 /* MediaDecodeStandbyService.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = MediaDecodeStandbyService.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
 		29073723FC54A8553D47BE5E /* WidgetService.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = WidgetService.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -2326,6 +2342,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				69CB1F04F2143EBB4121ED48 /* CodeHighlightServer in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E7A0C21D4B94F3A8C6E1C0D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E7A0C21D4B94F3A8C6E1C02 /* SupportTemplatesServer in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2781,6 +2805,7 @@
 				2382F66FCB03472CB031B1D7 /* GroupsInCommonUI */,
 				5E7A0C21D4B94F3A8C6E1B03 /* SupportUI */,
 				5E7A0C21D4B94F3A8C6E1B04 /* SupportMode */,
+				5E7A0C21D4B94F3A8C6E1C09 /* SupportTemplatesXPC */,
 				3E68F7E747CA2DE3EB258E2D /* HostedRows */,
 				A462C7AA534090FE1208632D /* Loom */,
 				C6576CD8D5216E08CA60DFCC /* HiddenSpace */,
@@ -3402,6 +3427,7 @@
 				BEA44FE4C158EE4FCEAE0E21 /* LiveCaptionsService */,
 				84FB41E01777F8996EEBFB82 /* LoomCompileService */,
 				43FD6E2E51954079F9D19086 /* CodeHighlightService */,
+				5E7A0C21D4B94F3A8C6E1C0A /* SupportTemplatesService */,
 				E014734455341DD358C48229 /* DocumentService */,
 				220D2B8BDBD33E978308CD1E /* ImageDecodeService */,
 				9E3E76B863B9ECBAC4FA9CE9 /* MediaDecodeService */,
@@ -3425,6 +3451,7 @@
 				27C24D49C5572899006D2518 /* LiveCaptionsService.xpc */,
 				60CAB7B86CC8E2F6867FD81C /* LoomCompileService.xpc */,
 				BD9E3F5B98D6565EB7A8C981 /* CodeHighlightService.xpc */,
+				5E7A0C21D4B94F3A8C6E1C05 /* SupportTemplatesService.xpc */,
 				1499302387458BB6EF46557B /* DocumentService.xpc */,
 				E51491043085525905D31C50 /* ImageDecodeService.xpc */,
 				3E3989AE3DCE22D1C275F9E4 /* MediaDecodeService.xpc */,
@@ -3769,6 +3796,17 @@
 			path = "Telegram-Mac/CodeHighlightService";
 			sourceTree = "<group>";
 		};
+		5E7A0C21D4B94F3A8C6E1C0A /* SupportTemplatesService */ = {
+			isa = PBXGroup;
+			children = (
+				5E7A0C21D4B94F3A8C6E1C06 /* main.swift */,
+				5E7A0C21D4B94F3A8C6E1C07 /* Info.plist */,
+				5E7A0C21D4B94F3A8C6E1C08 /* SupportTemplatesService.entitlements */,
+			);
+			name = SupportTemplatesService;
+			path = "Telegram-Mac/SupportTemplatesService";
+			sourceTree = "<group>";
+		};
 		9E3E76B863B9ECBAC4FA9CE9 /* MediaDecodeService */ = {
 			isa = PBXGroup;
 			children = (
@@ -3880,6 +3918,7 @@
 				0DE55335B466D1D9CD13C6BB /* PBXTargetDependency */,
 				B4511BA49860282E3455C4E2 /* PBXTargetDependency */,
 				B7908BAA5076DB10C3D63C36 /* PBXTargetDependency */,
+				5E7A0C21D4B94F3A8C6E1C0F /* PBXTargetDependency */,
 				02FE13805168B334E314F92B /* PBXTargetDependency */,
 				0E9BB73783B42580112AA69D /* PBXTargetDependency */,
 				3FCA6D6BAC9682A94C3C9645 /* PBXTargetDependency */,
@@ -4270,6 +4309,25 @@
 			productReference = BD9E3F5B98D6565EB7A8C981 /* CodeHighlightService.xpc */;
 			productType = "com.apple.product-type.xpc-service";
 		};
+		5E7A0C21D4B94F3A8C6E1C0B /* SupportTemplatesService */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E7A0C21D4B94F3A8C6E1C12 /* Build configuration list for PBXNativeTarget "SupportTemplatesService" */;
+			buildPhases = (
+				5E7A0C21D4B94F3A8C6E1C0C /* Sources */,
+				5E7A0C21D4B94F3A8C6E1C0D /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SupportTemplatesService;
+			packageProductDependencies = (
+				5E7A0C21D4B94F3A8C6E1C13 /* SupportTemplatesServer */,
+			);
+			productName = SupportTemplatesService;
+			productReference = 5E7A0C21D4B94F3A8C6E1C05 /* SupportTemplatesService.xpc */;
+			productType = "com.apple.product-type.xpc-service";
+		};
 		AA7C3C2A4ACD1DDE7120068D /* MediaDecodeService */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 67B170997D9C71B02D2E15E4 /* Build configuration list for PBXNativeTarget "MediaDecodeService" */;
@@ -4506,6 +4564,7 @@
 				C4E47DBCBEBFC3BD8F8F14AB /* LiveCaptionsService */,
 				F67C6C834EC342FC5B060A1D /* LoomCompileService */,
 				4C95AE0BD41A8E55486A78ED /* CodeHighlightService */,
+				5E7A0C21D4B94F3A8C6E1C0B /* SupportTemplatesService */,
 				F8B7266D62CA715D210B605C /* DocumentService */,
 				AF8BC60A1A552DCF91AFE40E /* ImageDecodeService */,
 				AA7C3C2A4ACD1DDE7120068D /* MediaDecodeService */,
@@ -5201,6 +5260,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5E7A0C21D4B94F3A8C6E1C0C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E7A0C21D4B94F3A8C6E1C01 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8AB4E1A4752394A34AAB831A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -5331,6 +5398,11 @@
 			isa = PBXTargetDependency;
 			target = 4C95AE0BD41A8E55486A78ED /* CodeHighlightService */;
 			targetProxy = 709C9E29818A3102767A72FD /* PBXContainerItemProxy */;
+		};
+		5E7A0C21D4B94F3A8C6E1C0F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5E7A0C21D4B94F3A8C6E1C0B /* SupportTemplatesService */;
+			targetProxy = 5E7A0C21D4B94F3A8C6E1C04 /* PBXContainerItemProxy */;
 		};
 		3FCA6D6BAC9682A94C3C9645 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -6242,6 +6314,37 @@
 			};
 			name = Debug;
 		};
+		5E7A0C21D4B94F3A8C6E1C10 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Telegram-Mac/SupportTemplatesService/SupportTemplatesService.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 6N38VWS5BX;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				INFOPLIST_FILE = "Telegram-Mac/SupportTemplatesService/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 10.13;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.SupportTemplates;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				VALID_ARCHS = "arm64 x86_64";
+			};
+			name = Debug;
+		};
 		AE0F9F38E24A752F2AA31917 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -6516,6 +6619,43 @@
 					"-no_exported_symbols",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.CodeHighlight;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SKIP_INSTALL = YES;
+				STRIP_STYLE = all;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALID_ARCHS = "arm64 x86_64";
+			};
+			name = Release;
+		};
+		5E7A0C21D4B94F3A8C6E1C11 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Telegram-Mac/SupportTemplatesService/SupportTemplatesService.entitlements";
+				CODE_SIGN_IDENTITY = "";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 6N38VWS5BX;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_OPTIMIZATION_LEVEL = s;
+				INFOPLIST_FILE = "Telegram-Mac/SupportTemplatesService/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 10.13;
+				ONLY_ACTIVE_ARCH = NO;
+				OTHER_LDFLAGS = (
+					"-Xlinker",
+					"-no_exported_symbols",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ru.keepcoder.Telegram.SupportTemplates;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
@@ -7053,6 +7193,15 @@
 			buildConfigurations = (
 				F83877E534BEA0C7F994C88A /* Debug */,
 				C70A499078F103D32DA9AD65 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5E7A0C21D4B94F3A8C6E1C12 /* Build configuration list for PBXNativeTarget "SupportTemplatesService" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E7A0C21D4B94F3A8C6E1C10 /* Debug */,
+				5E7A0C21D4B94F3A8C6E1C11 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -7912,6 +8061,10 @@
 		D2E7BA982A8EC604E086B111 /* CodeHighlightServer */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CodeHighlightServer;
+		};
+		5E7A0C21D4B94F3A8C6E1C13 /* SupportTemplatesServer */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SupportTemplatesServer;
 		};
 		A6921B5FA8C19B1DD6ED6F73 /* MediaDecodeServer */ = {
 			isa = XCSwiftPackageProductDependency;

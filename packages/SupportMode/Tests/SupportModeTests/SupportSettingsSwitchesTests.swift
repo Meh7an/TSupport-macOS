@@ -16,7 +16,14 @@ final class SupportSettingsSwitchesTests: XCTestCase {
     }
 
     func testDefaultsKeepTheOrderAndShowEveryChat() {
-        XCTAssertEqual(supportSettingsSwitchValues(.default), [.sendAllSilently: false, .fixChatsOrder: true, .hideChatsWithoutIncomingMessages: false, .automaticMediaDownload: false, .hideProfilePhotos: false, .inAppNotifications: false])
+        XCTAssertEqual(supportSettingsSwitchValues(.default), [.sendAllSilently: false, .fixChatsOrder: true, .hideChatsWithoutIncomingMessages: false, .automaticMediaDownload: false, .hideProfilePhotos: false, .inAppNotifications: false, .templatesAutocomplete: true])
+    }
+
+    func testTemplatesAutocompleteIsOnByDefaultAndChangesOnlyItsKey() {
+        XCTAssertEqual(SupportSettingsSwitch(rawValue: "templatesAutocomplete"), .templatesAutocomplete)
+        var expected = SupportSettings.default
+        expected.templatesAutocomplete = false
+        XCTAssertEqual(supportSettingsSetting(.templatesAutocomplete, to: false, in: .default), expected)
     }
 
     func testQuietSwitchesAreOffByDefaultAndChangeOnlyTheirKeys() {

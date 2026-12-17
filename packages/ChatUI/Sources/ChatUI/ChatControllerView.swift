@@ -1257,6 +1257,13 @@ public class ChatControllerView : View, ChatInputDelegate {
     }
 
     let inputContextHelper:InputContextHelper
+    var supportTemplatesPanelView: NSView?
+
+    func supportTemplatesPanelFrame(height: CGFloat) -> NSRect {
+        let textContainer = inputView.textFieldContainer.convert(inputView.textFieldContainer.bounds, to: self)
+        return NSMakeRect(textContainer.minX, textContainer.minY - height - 10, textContainer.width, height)
+    }
+
     let bubblesView: ChatHeaderBubblesView
     var state:ChatControllerViewState = .visible
     var searchInteractions:ChatSearchInteractions!
@@ -1782,6 +1789,9 @@ public class ChatControllerView : View, ChatInputDelegate {
             let gap: CGFloat = 10
             let textContainer = inputView.textFieldContainer.convert(inputView.textFieldContainer.bounds, to: self)
             transition.updateFrame(view: view, frame: NSMakeRect(textContainer.minX, textContainer.minY - view.frame.height - gap, textContainer.width, view.frame.height))
+        }
+        if let view = supportTemplatesPanelView {
+            transition.updateFrame(view: view, frame: supportTemplatesPanelFrame(height: view.frame.height))
         }
 
         let scrollInset = inputHeight - 24 + actionChipsHeight
