@@ -9,6 +9,9 @@ let deps: [(String, String)] = [
     ("InputDataUI", "../InputDataUI"),
     ("BasicAlerts", "../BasicAlerts"),
     ("SupportMode", "../SupportMode"),
+    ("FilePanelHooks", "../FilePanelHooks"),
+    ("SupportTemplatesXPC", "../SupportTemplatesXPC"),
+    ("SupportTemplates", "../../submodules/telegram-ios/submodules/TelegramUI/Components/Support/SupportTemplates"),
 ]
 
 let package = Package(

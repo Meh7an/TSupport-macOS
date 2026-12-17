@@ -1257,6 +1257,15 @@
     ]
   },
   {
+    "name": "supportTemplatesPanel",
+    "summary": "The support templates panel over a support chat's composer: the Tab search panel and the slash list. The composer sends the panel update(mode, rows), focusSearch() and navKey(name) (up, down, return, escape, tab); rows are records with id, question, keys, value and the questionRtl, keysRtl and valueRtl flags.",
+    "functions": [
+      {"name": "choose","parameters": ["index"],"kind": "action","access": "app","summary": "Inserts the template at index of the shown rows into the composer (replacing the typed /query in the slash list) and closes the panel. Indexes outside the rows do nothing."},
+      {"name": "search","parameters": ["query"],"kind": "action","access": "app","summary": "Searches the templates by question, keys and value; the composer answers with update(\"search\", rows)."},
+      {"name": "dismiss","kind": "action","access": "app","summary": "Closes the panel and puts the focus back in the composer. A dismissed slash list stays hidden until the composer text changes."}
+    ]
+  },
+  {
     "name": "supportSettings",
     "summary": "Support Settings of a support account: the switches and chat loading period stored in the account's support preferences, and the chat list's loading state.",
     "functions": [
@@ -1265,7 +1274,10 @@
       {"name": "set","parameters": ["key","on"],"kind": "action","access": "app","summary": "Turns one support switch on or off: key is a field name from the settings record. Unknown keys do nothing. The settings source updates once the change is stored."},
       {"name": "setPeriod","parameters": ["seconds"],"kind": "action","access": "app","summary": "Stores the chat loading period in seconds (0 means all chats). Negative or non-integer values do nothing. The settings source updates once the change is stored."},
       {"name": "loadState","kind": "source","access": "app","summary": "Source: a record with state (\"allLoaded\", \"loading\" or \"held\") and holeTimestamp, the Unix time older chats are held back from when state is held and nil otherwise. Updates as the chat list loads."},
-      {"name": "loadMore","parameters": ["holeTimestamp"],"kind": "action","access": "app","summary": "Loads chats one more period older than holeTimestamp, the value from loadState. Values that are not positive integers do nothing."}
+      {"name": "loadMore","parameters": ["holeTimestamp"],"kind": "action","access": "app","summary": "Loads chats one more period older than holeTimestamp, the value from loadState. Values that are not positive integers do nothing."},
+      {"name": "templates","kind": "source","access": "app","summary": "Source: the account's support templates, or nothing while templates are not started. A record with folderPath (nil until a folder is chosen), folderName and folderDisplayPath (the path with ~ for the home folder), folderUnavailable (the saved folder can't be opened), isReloading, files (records with name, templateCount and hasUrl, sorted by name), errors (records with kind, name, url and detail from the last reload; kind is wrongName, notText, noTemplates, tooLarge, import, unreadable, invalidUrl, updateNetwork, updateNoData, updateHttp, updateTooLarge, updateNotText, updateNoTemplates or save; detail is the network reason or the HTTP status) and sizeText, the largest file size as text. Updates as files change."},
+      {"name": "chooseTemplatesFolder","kind": "action","access": "app","summary": "Asks for the templates folder in an open panel and starts reading it. The templates source updates."},
+      {"name": "reloadTemplates","kind": "action","access": "app","summary": "Reads the templates folder again and updates every file with a {URL} from it, then shows a toast or, when something failed, an alert listing the errors."}
     ]
   },
   {

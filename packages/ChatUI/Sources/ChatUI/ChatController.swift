@@ -488,6 +488,9 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
     let supportDividerDisposable = MetaDisposable()
     var supportCommunityCategories: [PeerId: ChatListFilterPeerCategories] = [:]
     var supportSwitchSuppressed = false
+    var supportTemplatesInput: SupportTemplatesInput?
+    var supportTemplatesPanel: ChatSupportTemplatesPanel?
+    let supportTemplatesHandlers = SupportTemplatesHandlerOwner()
     private var imageDecodeConsumer: ImageDecodeConsumer?
     var imageDecodeVisibilityObservers: [NSObjectProtocol] = []
     var imageDecodeVisible = false
@@ -2502,6 +2505,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
             self?.genericView.bubblesView.supportClaim = claim
         }))
         supportSwitchStateDisposable.set(startSupportSwitchState())
+        startSupportTemplates()
 
         completeViewLoad(threadId64: threadId64)
 
@@ -3128,6 +3132,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         chatInteraction.invalidateDeferredSendActions()
         super.viewWillDisappear(animated)
         updateSupportClaim(isAppeared: false)
+        supportTemplatesInput?.close(refocus: false)
         self.cancelMessageFocus()
         chatInteraction.dateHeaderActions.reset()
         chatInteraction.voiceTranscription?.stopForNavigation()
@@ -3262,6 +3267,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         }
 
         installWindowHandlers()
+        installSupportTemplatesTabHandler()
 
         startAppearanceSubscriptions()
 

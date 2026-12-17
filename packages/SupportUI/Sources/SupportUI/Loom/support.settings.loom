@@ -6,6 +6,7 @@ import ui
 
 state settings = nil from supportSettings.settings()
 state loading = nil from supportSettings.loadState()
+state templates = nil from supportSettings.templates()
 state focus = ""
 state appeared = false
 state pendingPeriod = -1
@@ -28,6 +29,31 @@ func focusTarget() = focus == "chatLoadPeriod" ? "period." + str(settings.chatLo
     : focus
 
 func loadedBackTo(timestamp) = replace(l10n("Support.ChatLoading.LoadedBackTo"), "{date}", formatDate(timestamp, "medium"))
+
+func templateErrorFormat(kind) = kind == "wrongName" ? l10n("Support.Templates.ErrorWrongName")
+    : kind == "notText" ? l10n("Support.Templates.ErrorNotText")
+    : kind == "noTemplates" ? l10n("Support.Templates.ErrorNoTemplates")
+    : kind == "tooLarge" ? l10n("Support.Templates.ErrorTooLarge")
+    : kind == "import" ? l10n("Support.Templates.ErrorImport")
+    : kind == "unreadable" ? l10n("Support.Templates.ErrorUnreadable")
+    : kind == "invalidUrl" ? l10n("Support.Templates.ErrorInvalidUrl")
+    : kind == "updateNetwork" ? l10n("Support.Templates.ErrorUpdateNetwork")
+    : kind == "updateNoData" ? l10n("Support.Templates.ErrorUpdateNoData")
+    : kind == "updateHttp" ? l10n("Support.Templates.ErrorUpdateHttp")
+    : kind == "updateTooLarge" ? l10n("Support.Templates.ErrorUpdateTooLarge")
+    : kind == "updateNotText" ? l10n("Support.Templates.ErrorUpdateNotText")
+    : kind == "updateNoTemplates" ? l10n("Support.Templates.ErrorUpdateNoTemplates")
+    : l10n("Support.Templates.ErrorSave")
+
+func templateError(e) = replace(replace(replace(replace(replace(templateErrorFormat(e.kind), "{url}", e.url), "{reason}", e.detail), "{status}", e.detail), "{size}", templates.sizeText), "{name}", e.name)
+
+func templateFileInfo(file) = file.hasUrl
+    ? replace(l10n("Support.Templates.FileInfoUrl"), "{templates}", l10nPlural("Support.Templates.FileTemplates", file.templateCount))
+    : l10nPlural("Support.Templates.FileTemplates", file.templateCount)
+
+func templatesFooter() = (templates.folderUnavailable ? l10n("Support.Templates.ErrorFolder") + "\n\n" : "")
+    + (count(templates.errors) == 0 ? l10n("Support.Templates.FolderInfo")
+        : replace(l10n("Support.Templates.LastReload"), "{errors}", join(map(templates.errors, e => templateError(e)), "\n\n")))
 
 func revealFocus() {
     if appeared && focus != "" && settings != nil {
@@ -68,6 +94,10 @@ on open(id) {
         choosePeriod(parseInt(substring(id, 7)))
     } else if id == "loadMore" && loading != nil && loading.holeTimestamp != nil {
         supportSettings.loadMore(loading.holeTimestamp)
+    } else if id == "templatesFolder" {
+        supportSettings.chooseTemplatesFolder()
+    } else if id == "templatesReload" && templates != nil && !templates.isReloading {
+        supportSettings.reloadTemplates()
     }
 }
 on periodConfirmed() {
@@ -144,6 +174,37 @@ Screen {
             Card {
                 Row(id: "loadMore", enabled: false) { RowTitle(text: l10n("Support.ChatLoading.Loading"), enabled: false); Spacer(); RowLoading() }
             }
+        }
+        if templates != nil {
+            SectionGap()
+            Header(text: l10n("Support.Templates.Header"))
+            Card {
+                SwitchRow(title: l10n("Support.Templates.Autocomplete"), on: isOn("templatesAutocomplete"), id: "templatesAutocomplete")
+                RowSeparator()
+                Row(id: "templatesFolder", height: templates.folderPath == nil ? listRowHeight : 48) {
+                    if templates.folderPath == nil {
+                        RowTitle(text: l10n("Support.Templates.Folder"))
+                    } else {
+                        RowTitleDesc(title: l10n("Support.Templates.Folder"), desc: templates.folderDisplayPath, descColor: "secondary")
+                    }
+                    Spacer()
+                    RowValue(text: templates.folderPath == nil ? l10n("Support.Templates.ChooseFolder") : templates.folderName)
+                    RowNext()
+                }
+                if templates.folderPath != nil {
+                    RowSeparator()
+                    Row(id: "templatesReload", enabled: !templates.isReloading) {
+                        RowTitle(text: templates.isReloading ? l10n("Support.Templates.Reloading") : l10n("Support.Templates.Reload"), color: "accent", enabled: !templates.isReloading)
+                    }
+                }
+                for file in slice(templates.files, 0, 100) key file.name {
+                    RowSeparator()
+                    Row(id: "templatesFile." + file.name, height: 48) {
+                        RowTitleDesc(title: file.name, desc: templateFileInfo(file), descColor: "secondary")
+                    }
+                }
+            }
+            Footer(text: templatesFooter())
         }
     }
     SectionGap()

@@ -1184,6 +1184,10 @@ enum L {
         static var settingsTitle: String { Localization.translate(key: "Support.Settings.Title", hash: 0xf399cc36318cebab) }
         static var switchingSearch: String { Localization.translate(key: "Support.Switching.Search", hash: 0x108bfae7f38a82a7) }
         static var switchingSearchSynonyms: String { Localization.translate(key: "Support.Switching.SearchSynonyms", hash: 0xfe4d119ac5d24538) }
+        static var templatesAutocomplete: String { Localization.translate(key: "Support.Templates.Autocomplete", hash: 0x7370d02f999d5a03) }
+        static var templatesAutocompleteSynonyms: String { Localization.translate(key: "Support.Templates.AutocompleteSynonyms", hash: 0xfa55cee818f68405) }
+        static var templatesFolder: String { Localization.translate(key: "Support.Templates.Folder", hash: 0x9ed2ff66dc29eb7c) }
+        static var templatesFolderSynonyms: String { Localization.translate(key: "Support.Templates.FolderSynonyms", hash: 0xc10d4d5086888efd) }
     }
 
     enum telegram {

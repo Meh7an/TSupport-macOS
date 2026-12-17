@@ -480,6 +480,12 @@ private func supportSettingsSearchableItems<Context: AccountContextProtocol>(con
         SettingsSearchableItem(id: .support(7), title: L.support.switchingSearch, alternate: synonyms(L.support.switchingSearchSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
             presentSupportSettings(context, present, "switchBehavior")
         }),
+        SettingsSearchableItem(id: .support(8), title: L.support.templatesAutocomplete, alternate: synonyms(L.support.templatesAutocompleteSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "templatesAutocomplete")
+        }),
+        SettingsSearchableItem(id: .support(9), title: L.support.templatesFolder, alternate: synonyms(L.support.templatesFolderSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "templatesFolder")
+        }),
         SettingsSearchableItem(id: .support(11), title: L.support.quietAutoDownload, alternate: synonyms(L.support.quietAutoDownloadSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
             presentSupportSettings(context, present, "automaticMediaDownload")
         }),

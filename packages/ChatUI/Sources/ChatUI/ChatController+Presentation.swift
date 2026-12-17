@@ -134,8 +134,11 @@ extension ChatController {
                 }
             }
             
-            if value.inputQueryResult != oldValue.inputQueryResult || value.state != oldValue.state {
+            if value.inputQueryResult != oldValue.inputQueryResult || value.state != oldValue.state, !isShowingSupportTemplates {
                 genericView.inputContextHelper.context(with: value.inputQueryResult, for: genericView, relativeView: genericView.inputView.textFieldContainer, animated: true)
+            }
+            if value.effectiveInput != oldValue.effectiveInput || value.state != oldValue.state {
+                supportTemplatesTextChanged()
             }
             if value.interfaceState.inputState != oldValue.interfaceState.inputState, didSetReady {
                 if value.interfaceState.inputState.inputText.isEmpty {

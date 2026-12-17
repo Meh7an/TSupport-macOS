@@ -965,6 +965,9 @@ final class AccountContext {
         if !isSupport && !isExternal && !isSupportMode {
             actionsDisposable.add(watchForLostSupportMode(context: self))
         }
+        if isSupportMode {
+            actionsDisposable.add(startSupportTemplates(context: self))
+        }
 
         delay(2.0, closure: { [weak self] in
             self?.deferredStartup()
