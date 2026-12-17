@@ -1,0 +1,124 @@
+title "Support.Templates.EditTitle"
+meta done = "Navigation.Done"
+meta doneEnabled = "canSave"
+meta analytics = "settings.support.template"
+
+import supportTemplates
+import ui
+
+state kind = "own"
+state file = ""
+state templateId = ""
+state template = nil from supportTemplates.template(kind, file, templateId)
+state question = ""
+state keys = ""
+state answer = ""
+state initialized = false
+state saving = false
+state canSave = false
+
+func isNew() = kind == "own" && templateId == ""
+func found() = template != nil && template.found
+func status() = template == nil ? "original" : template.status
+func canRestore() = kind == "file" && status() != "original"
+func canDelete() = !isNew() && (kind == "own" || status() != "removed")
+func infoFormat() = kind != "file" ? ""
+    : status() == "edited" ? l10n("Support.Templates.EditedInfo")
+    : status() == "removed" ? l10n("Support.Templates.DeletedInfo")
+    : l10n("Support.Templates.FromFileInfo")
+func info() = replace(infoFormat(), "{name}", file)
+
+func refresh() {
+    canSave = !saving && found() && supportTemplates.canSave(question, keys, answer)
+}
+
+on appear() {
+    if isNew() {
+        supportTemplates.setTitle(l10n("Support.Templates.NewTitle"))
+    }
+}
+
+on change(name) {
+    if name == "template" && found() && !initialized {
+        question = template.question
+        keys = template.keys
+        answer = template.value
+        initialized = true
+    }
+    refresh()
+}
+
+on input(id, text) { refresh() }
+
+on done() {
+    if canSave {
+        saving = true
+        refresh()
+        supportTemplates.save(kind, file, templateId, question, keys, answer)
+    }
+}
+
+on saved(ok) {
+    saving = false
+    if ok {
+        ui.done()
+    } else {
+        refresh()
+        ui.shake("answer")
+    }
+}
+
+on open(id) {
+    if id == "restoreDefault" && canRestore() {
+        supportTemplates.restoreDefault(file, templateId)
+        ui.done()
+    } else if id == "delete" && canDelete() {
+        if kind == "own" {
+            ui.confirm("deleteConfirmed", nil, l10n("Support.Templates.DeleteConfirm"), l10n("Support.Templates.DeleteAction"), true)
+        } else {
+            supportTemplates.remove(kind, file, templateId)
+            ui.done()
+        }
+    }
+}
+
+on deleteConfirmed() {
+    supportTemplates.remove(kind, file, templateId)
+    ui.done()
+}
+
+Screen {
+    SectionGap()
+    if found() {
+        Header(text: l10n("Support.Templates.QuestionHeader"))
+        Card { InputRow(text: $question, id: "question", placeholder: l10n("Support.Templates.QuestionPlaceholder"), limit: 1024) }
+        SectionGap()
+        Header(text: l10n("Support.Templates.KeysHeader"))
+        Card { InputRow(text: $keys, id: "keys", placeholder: l10n("Support.Templates.KeysPlaceholder"), limit: 4096) }
+        Footer(text: l10n("Support.Templates.KeysInfo"))
+        SectionGap()
+        Header(text: l10n("Support.Templates.AnswerHeader"))
+        Card { InputRow(text: $answer, id: "answer", placeholder: l10n("Support.Templates.AnswerPlaceholder"), limit: 65536) }
+        if canRestore() || canDelete() {
+            SectionGap()
+            Card {
+                if canRestore() {
+                    Row(id: "restoreDefault") { RowTitle(text: l10n("Support.Templates.RestoreDefault"), color: "accent") }
+                }
+                if canRestore() && canDelete() {
+                    RowSeparator()
+                }
+                if canDelete() {
+                    Row(id: "delete") { RowTitle(text: l10n("Support.Templates.Delete"), color: "red") }
+                }
+            }
+        }
+        if info() != "" {
+            if !canRestore() && !canDelete() {
+                SectionGap()
+            }
+            Footer(text: info())
+        }
+    }
+    SectionGap()
+}

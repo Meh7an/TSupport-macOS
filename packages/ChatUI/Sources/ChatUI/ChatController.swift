@@ -488,6 +488,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
     let supportDividerDisposable = MetaDisposable()
     var supportCommunityCategories: [PeerId: ChatListFilterPeerCategories] = [:]
     var supportSwitchSuppressed = false
+    var supportPendingContact: TelegramMediaContact?
     var supportTemplatesInput: SupportTemplatesInput?
     var supportTemplatesPanel: ChatSupportTemplatesPanel?
     let supportTemplatesHandlers = SupportTemplatesHandlerOwner()

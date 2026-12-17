@@ -4,10 +4,20 @@ import TelegramCore
 import TelegramContext
 import SupportMode
 
+struct SupportTemplatesContactHost {
+    let isEditing: () -> Bool
+    let canSendWithoutSwitching: () -> Bool
+    let checkSend: (TelegramMediaContact) -> Bool
+    let notice: (String) -> Void
+    let confirm: (_ template: SupportContactTemplate, _ canSendWithoutSwitching: Bool, _ completion: @escaping (SupportContactTemplateAction?) -> Void) -> Void
+    let send: (_ contact: TelegramMediaContact, _ switches: Bool) -> Void
+}
+
 struct SupportTemplatesInputTarget {
     let caretText: () -> (text: String, selection: NSRange)?
     let replace: (_ range: NSRange?, _ value: String) -> Void
     let focus: () -> Void
+    let contact: SupportTemplatesContactHost?
 }
 
 struct SupportTemplatesPanelContent: Equatable {
@@ -218,14 +228,47 @@ final class SupportTemplatesInput {
             range = slashRange
         }
         if row.isContact {
-            self.contactChosen(row, replacing: range)
+            self.contactChosen(row.value, replacing: range)
             return
         }
         self.insert(value: row.value, range: range)
     }
 
-    private func contactChosen(_ row: SupportTemplateRow, replacing range: NSRange?) {
-        self.close(refocus: true)
+    private func contactChosen(_ value: String, replacing range: NSRange?) {
+        guard let target = self.target(), let host = target.contact else {
+            self.close(refocus: true)
+            return
+        }
+        let current = target.caretText()
+        let choice = supportContactTemplateChoice(value: value, isEditing: host.isEditing(), composerText: current?.text ?? "", selection: current?.selection ?? NSRange(location: 0, length: 0), replacing: range)
+        switch choice {
+        case .malformed:
+            host.notice(L.support.contactTemplatesMalformed)
+        case .finishEditing:
+            host.notice(L.support.contactTemplatesFinishEditing)
+        case let .confirm(template):
+            let contact = TelegramMediaContact(firstName: template.firstName, lastName: template.lastName, phoneNumber: template.phone, peerId: nil, vCardData: nil)
+            guard host.checkSend(contact) else {
+                self.close(refocus: true)
+                return
+            }
+            self.close(refocus: false)
+            host.confirm(template, host.canSendWithoutSwitching(), { [weak self] action in
+                self?.contactResolved(action, comment: template.comment, contact: contact, replacing: range)
+            })
+        }
+    }
+
+    private func contactResolved(_ action: SupportContactTemplateAction?, comment: String, contact: TelegramMediaContact, replacing range: NSRange?) {
+        guard let target = self.target() else {
+            return
+        }
+        target.focus()
+        guard let action else {
+            return
+        }
+        target.replace(range, comment)
+        target.contact?.send(contact, action == .send)
     }
 
     private func insert(value: String, range: NSRange?) {
@@ -233,7 +276,7 @@ final class SupportTemplatesInput {
             return
         }
         if supportTemplatesValueIsContact(value) {
-            self.contactChosen(SupportTemplateRow(question: "", keys: "", value: value), replacing: range)
+            self.contactChosen(value, replacing: range)
             return
         }
         self.close(refocus: true)

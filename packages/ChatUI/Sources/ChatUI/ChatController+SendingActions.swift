@@ -237,7 +237,7 @@ extension ChatController {
             self?.chatInteraction.sendMessageWithAnalytics?(silent, atDate, messageEffect, nil, 0)
         }
 
-        let sendMessage: (Bool, ChatInteraction.Schedule?, AvailableMessageEffects.MessageEffect?, AnalyticsMediaSubmission?, Int, ChatTextInputState?, Bool) -> Void = { [weak self] silent, atDate, messageEffect, submission, part, rewrittenInput, supportSwitch in
+        let sendMessage: (Bool, ChatInteraction.Schedule?, AvailableMessageEffects.MessageEffect?, AnalyticsMediaSubmission?, Int, ChatTextInputState?, Bool, TelegramMediaContact?) -> Void = { [weak self] silent, atDate, messageEffect, submission, part, rewrittenInput, supportSwitch, supportContact in
             let supportSwitchRequested = supportSendRequestsSwitch(isSupportChat: self?.isSupportSwitchChat ?? false, isRequested: supportSwitch, isSilent: silent, isScheduled: atDate != nil || self?.mode == .scheduled)
             if let command = ChatPluginHooks.command, let self, customChatContents == nil, self.mode == .history,
                atDate == nil, messageEffect == nil, submission == nil, rewrittenInput == nil, self.chatInteraction.richTextDraft == nil,
@@ -345,7 +345,7 @@ extension ChatController {
                 if let slowMode = p.slowMode, slowMode.hasLocked || p.slowModeMultipleLocked { return false }
                 return true
             }()
-            if let strongSelf = self, let draft = strongSelf.chatInteraction.richTextDraft, canSendRichDraft {
+            if let strongSelf = self, let draft = strongSelf.chatInteraction.richTextDraft, canSendRichDraft, supportContact == nil || richTextOutgoingHasContent(richTextOutgoing(from: draft).blocks) {
                 let ci = strongSelf.chatInteraction
                 // Don't send a structurally-present but empty draft (e.g. an empty table) — keep it and warn.
                 let outgoing = richTextOutgoing(from: draft).blocks
@@ -384,14 +384,18 @@ extension ChatController {
                                                            mediaReference: nil, threadId: ci.chatLocation.threadId,
                                                            replyToMessageId: ci.presentation.interfaceState.replyMessageId ?? richTextThreadReplySubject(chatInteraction: ci), replyToStoryId: nil, localGroupingKey: nil,
                                                            correlationId: nil, bubbleUpEmojiOrStickersets: [])
+                    var messages: [EnqueueMessage] = [message]
+                    if let supportContact {
+                        messages.append(supportContactEnqueueMessage(supportContact, threadId: ci.chatLocation.threadId, atDate: date, repeatPeriod: repeatPeriod))
+                    }
                     let resultGroup = submission?.group(part: part, count: 1)
                     if let customChatContents = ci.mode.customChatContents {
                         submission?.discard()
-                        _ = analyticsContext.preservingPresentation(customChatContents.enqueueMessages(messages: [message])).start()
+                        _ = analyticsContext.preservingPresentation(customChatContents.enqueueMessages(messages: messages)).start()
                     } else {
                         let supportTarget = strongSelf.supportSwitchTargetBeforeSend(isRequested: supportSwitchRequested && date == nil)
-                        _ = analyticsContext.preservingPresentation(enqueueMessages(account: context.account, peerId: ci.peerId, messages: [message])).start(next: { ids in
-                            sendObservation?.complete(expectedCount: 1, resultCount: ids.count, acceptedCount: ids.compactMap { $0 }.count)
+                        _ = analyticsContext.preservingPresentation(enqueueMessages(account: context.account, peerId: ci.peerId, messages: messages)).start(next: { ids in
+                            sendObservation?.complete(expectedCount: messages.count, resultCount: ids.count, acceptedCount: ids.compactMap { $0 }.count)
                             resultGroup?.complete(index: 0, buildResult: { chatAnalyticsEnqueueResult(ids) })
                         }, completed: { [weak strongSelf] in
                             resultGroup?.end()
@@ -444,7 +448,7 @@ extension ChatController {
                 let presentation = chatInteraction.presentation
                 let peerId = strongSelf.chatInteraction.peerId
                 let currentSendAsPeerId = presentation.currentSendAsPeerId
-                if presentation.abilityToSend {
+                if presentation.abilityToSend || (supportContact != nil && presentation.supportAbilityToSendContact) {
                     func apply(_ controller: ChatController, atDate: Date?, repeatPeriod: Int32?) {
                         let confirmationAction = chatInteraction.captureDeferredSendAction()
                         let destinationPeerId = makePeerId()
@@ -500,7 +504,18 @@ extension ChatController {
                                 }
                                 messagesCount += 1
                             }
-                            
+                            if let supportContact {
+                                setNextToTransaction = true
+                                let textSignal = makeTextSignal
+                                let contactReply = supportContactTemplateReplyGoesOnContact(hasText: hasText) ? destinationReply : nil
+                                let paidMessageStars = takePaidMessageStars()
+                                makeTextSignal = { textContext in
+                                    let contactSignal = Sender.enqueue(media: [supportContact], caption: ChatTextInputState(), context: context, peerId: destinationPeerId, replyId: contactReply, threadId: destinationThreadId, silent: silent, atDate: atDate, repeatPeriod: repeatPeriod, sendAsPeerId: currentSendAsPeerId, customChatContents: customChatContents, sendPaidMessageStars: paidMessageStars)
+                                    return textSignal(textContext) |> then(contactSignal |> ignoreValues)
+                                }
+                                messagesCount += 1
+                            }
+
                             let invoke:()->Void = { [controller] in
                                 guard confirmationAction.takeIfCurrent(onInvalidated: { submission?.discard() }) else { return }
                                 let origin = controller.chatInteraction.captureAnalyticsContext(inherited: schedulingAnalyticsContext).restricting(peerId: destinationPeerId)
@@ -679,7 +694,7 @@ extension ChatController {
 
         chatInteraction.sendAIEditorResult = { [weak self] in
             self?.cancelAlwaysUseAIRequest()
-            sendMessage(true, nil, nil, nil, 0, nil, false)
+            sendMessage(true, nil, nil, nil, 0, nil, false, nil)
         }
 
         chatInteraction.sendMessageWithAnalytics = { [weak self] silent, atDate, messageEffect, submission, part in
@@ -688,22 +703,23 @@ extension ChatController {
                 return
             }
             let supportSwitch = !self.supportSwitchSuppressed
+            let supportContact = self.supportPendingContact
             let interaction = self.chatInteraction
             let presentation = interaction.presentation
             let draft = presentation.effectiveInput
             if interaction.appliedAIEditorDraft != nil {
                 self.cancelAlwaysUseAIRequest()
-                sendMessage(silent, atDate, messageEffect, submission, part, nil, supportSwitch)
+                sendMessage(silent, atDate, messageEffect, submission, part, nil, supportSwitch, supportContact)
                 return
             }
             guard let settings = self.alwaysUseAISettings, let mode = settings.mode,
                   interaction.alwaysUseAIEditorPeerId != nil, presentation.state == .normal,
                   presentation.abilityToSend, presentation.interfaceState.editState == nil,
-                  presentation.interfaceState.suggestPost == nil, presentation.sendPaidMessageStars == nil,
+                  presentation.interfaceState.suggestPost == nil, presentation.sendPaidMessageStars == nil, supportContact == nil,
                   presentation.interfaceState.forwardMessageIds.isEmpty, interaction.richTextDraft == nil,
                   !draft.inputText.trimmed.isEmpty,
                   !self.nextTransaction.isExutable, !interaction.isPreparingForwardSend else {
-                sendMessage(silent, atDate, messageEffect, submission, part, nil, supportSwitch)
+                sendMessage(silent, atDate, messageEffect, submission, part, nil, supportSwitch, supportContact)
                 return
             }
             if self.alwaysUseAIRequestId != nil {
@@ -713,7 +729,7 @@ extension ChatController {
             if let failed = self.alwaysUseAIFailedDraft {
                 self.alwaysUseAIFailedDraft = nil
                 if failed.inputText == draft.inputText, failed.attributes == draft.attributes {
-                    sendMessage(silent, atDate, messageEffect, submission, part, nil, supportSwitch)
+                    sendMessage(silent, atDate, messageEffect, submission, part, nil, supportSwitch, supportContact)
                     return
                 }
             }
@@ -752,7 +768,7 @@ extension ChatController {
                 guard let animation = self.alwaysUseAIAnimation else {
                     self.alwaysUseAIRequestId = nil
                     self.genericView.inputView.sendButton.setAIRewriteInProgress(false)
-                    sendMessage(silent, atDate, messageEffect, submission, part, input, supportSwitch)
+                    sendMessage(silent, atDate, messageEffect, submission, part, input, supportSwitch, supportContact)
                     return
                 }
 
@@ -778,7 +794,7 @@ extension ChatController {
                         submission?.discard()
                         return
                     }
-                    sendMessage(silent, atDate, messageEffect, submission, part, input, supportSwitch)
+                    sendMessage(silent, atDate, messageEffect, submission, part, input, supportSwitch, supportContact)
                 }
             }
             let request = context.engine.messages.composeAIMessage(text: .plain(text: draft.inputText, entities: draft.messageTextEntities()), mode: mode)

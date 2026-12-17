@@ -1,0 +1,54 @@
+title "Support.ContactTemplates.ConfirmTitle"
+meta presentation = "modal"
+meta button = "Modal.Send"
+meta closeButton = true
+meta returnKey = "primary"
+meta width = 340
+meta height = 400
+meta analytics = "chat.support_contact_template"
+
+import ui
+
+state text = ""
+state firstName = ""
+state lastName = ""
+state phone = ""
+state canSendWithoutSwitching = false
+state finished = false
+
+func name() = trim(firstName + " " + lastName)
+
+func finish(action) {
+    if !finished {
+        finished = true
+        ui.done(action)
+    }
+}
+
+on primary() { finish("send") }
+
+on open(id) {
+    if id == "sendWithoutSwitching" && canSendWithoutSwitching {
+        finish("sendWithoutSwitching")
+    }
+}
+
+Screen {
+    SectionGap().frame(height: 10)
+    if text != "" {
+        Card {
+            Text(text).font(.row).color(.text).selectable().padding(h: 14, v: 12).fillWidth().id("text")
+        }
+        SectionGap()
+    }
+    Card {
+        Row(id: "contact", height: 48) { RowTitleDesc(title: name(), desc: phone) }
+    }
+    if canSendWithoutSwitching {
+        SectionGap()
+        Card {
+            Row(id: "sendWithoutSwitching") { RowTitle(text: l10n("Support.Switching.SendWithoutSwitching"), color: "accent") }
+        }
+    }
+    SectionGap()
+}

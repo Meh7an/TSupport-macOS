@@ -1,0 +1,69 @@
+title "Support.Templates.FileTitle"
+meta done = "Navigation.Done"
+meta doneState = "doneBar"
+meta analytics = "settings.support.template_file"
+
+import supportTemplates
+import ui
+
+state file = ""
+state name = ""
+state url = ""
+state sizeText = ""
+state saving = false
+state doneBar = ["title": "Navigation.Done", "enabled": true, "loading": false]
+
+func errorFormat(kind) = kind == "wrongName" ? l10n("Support.Templates.FileErrorWrongName")
+    : kind == "nameTaken" ? l10n("Support.Templates.FileErrorNameTaken")
+    : kind == "missing" ? l10n("Support.Templates.FileErrorMissing")
+    : kind == "invalidUrl" ? l10n("Support.Templates.FileErrorInvalidUrl")
+    : kind == "network" ? l10n("Support.Templates.FileErrorNetwork")
+    : kind == "noData" ? l10n("Support.Templates.FileErrorNoData")
+    : kind == "http" ? l10n("Support.Templates.FileErrorHttp")
+    : kind == "tooLarge" ? l10n("Support.Templates.FileErrorTooLarge")
+    : kind == "notText" ? l10n("Support.Templates.FileErrorNotText")
+    : kind == "noTemplates" ? l10n("Support.Templates.FileErrorNoTemplates")
+    : l10n("Support.Templates.FileErrorSave")
+
+func errorText(kind, detail) = replace(replace(replace(errorFormat(kind), "{reason}", detail), "{status}", detail), "{size}", sizeText)
+
+func refresh() {
+    doneBar = ["title": "Navigation.Done", "enabled": trim(name) != "" && !saving, "loading": saving]
+}
+
+on appear() { refresh() }
+on input(id, text) { refresh() }
+
+on done() {
+    if !saving {
+        if trim(name) == "" {
+            ui.shake("name")
+        } else {
+            saving = true
+            refresh()
+            supportTemplates.changeFile(file, name, url)
+        }
+    }
+}
+
+on fileChanged(newName, kind, detail) {
+    saving = false
+    refresh()
+    if kind == "" {
+        ui.done(newName)
+    } else {
+        ui.info(errorText(kind, detail))
+    }
+}
+
+Screen {
+    SectionGap()
+    Header(text: l10n("Support.Templates.FileNameHeader"))
+    Card { InputRow(text: $name, id: "name", placeholder: l10n("Support.Templates.FileName"), limit: 255) }
+    Footer(text: l10n("Support.Templates.FileNameInfo"))
+    SectionGap()
+    Header(text: l10n("Support.Templates.FileUrlHeader"))
+    Card { InputRow(text: $url, id: "url", placeholder: l10n("Support.Templates.FileUrl"), limit: 2048) }
+    Footer(text: l10n("Support.Templates.FileUrlInfo"))
+    SectionGap()
+}

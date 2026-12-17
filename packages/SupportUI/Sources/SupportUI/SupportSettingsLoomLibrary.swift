@@ -78,12 +78,13 @@ enum SupportSettingsLoomLibrary {
             guard let context else { return }
             supportReloadTemplates(context: context)
         }
+        SupportTemplatesLoomLibrary.install(libraries, context: context)
         return libraries
     }
 
     private static func templatesRecord(_ state: SupportTemplatesLibraryState, sizeText: String) -> Value {
         let files: [Value] = (state.templates?.files ?? []).map { file in
-            return .record(["name": .string(file.name), "templateCount": .int(file.templateCount), "hasUrl": .bool(file.hasUrl)])
+            return .record(["name": .string(file.name), "templateCount": .int(file.templateCount), "hasUrl": .bool(file.hasUrl), "editCount": .int(file.editCount)])
         }
         let errors: [Value] = (state.templates?.errors ?? []).map { error in
             let record = supportTemplatesErrorRecord(error)
@@ -96,6 +97,7 @@ enum SupportSettingsLoomLibrary {
             "folderUnavailable": .bool(state.folderUnavailable),
             "isReloading": .bool(state.templates?.isReloading ?? false),
             "files": .list(files),
+            "ownTemplateCount": .int(state.templates?.ownTemplateCount ?? 0),
             "errors": .list(errors),
             "sizeText": .string(sizeText),
         ])

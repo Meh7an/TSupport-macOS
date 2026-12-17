@@ -385,6 +385,10 @@ screens:
     description: "Suggest or change a paid post offer: price and publish time."
   chat.suggested_post.rejection:
     description: "Reject a suggested post, with an optional reason."
+  chat.support_contact_template:
+    description: "Confirm sending the contact of a support contact template, with or without switching to the next chat."
+    since: 1
+    platforms: [macos, ios]
   chat.theme:
     description: "Pick a chat theme."
   chat.thread:
@@ -943,6 +947,18 @@ screens:
     description: "Per-chat exceptions to how long media is kept."
   settings.support:
     description: "Support account settings: sending, chat loading, chat order and the templates folder."
+    since: 1
+    platforms: [macos, ios]
+  settings.support.template:
+    description: "Create, edit, restore or delete one support template."
+    since: 1
+    platforms: [macos, ios]
+  settings.support.template_file:
+    description: "Rename a support template file or change the URL it updates from."
+    since: 1
+    platforms: [macos, ios]
+  settings.support.templates:
+    description: "Support templates of one file or the agent's own, with search and file tools."
     since: 1
     platforms: [macos, ios]
   share.extension:

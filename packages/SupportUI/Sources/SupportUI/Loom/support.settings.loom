@@ -47,9 +47,11 @@ func templateErrorFormat(kind) = kind == "wrongName" ? l10n("Support.Templates.E
 
 func templateError(e) = replace(replace(replace(replace(replace(templateErrorFormat(e.kind), "{url}", e.url), "{reason}", e.detail), "{status}", e.detail), "{size}", templates.sizeText), "{name}", e.name)
 
-func templateFileInfo(file) = file.hasUrl
-    ? replace(l10n("Support.Templates.FileInfoUrl"), "{templates}", l10nPlural("Support.Templates.FileTemplates", file.templateCount))
-    : l10nPlural("Support.Templates.FileTemplates", file.templateCount)
+func templateFileInfoFormat(file) = (file.editCount ?? 0) > 0
+    ? (file.hasUrl ? l10n("Support.Templates.FileInfoEditedUrl") : l10n("Support.Templates.FileInfoEdited"))
+    : (file.hasUrl ? l10n("Support.Templates.FileInfoUrl") : "{templates}")
+
+func templateFileInfo(file) = replace(replace(templateFileInfoFormat(file), "{templates}", l10nPlural("Support.Templates.FileTemplates", file.templateCount)), "{edited}", l10nPlural("Support.Templates.FileEdited", file.editCount ?? 0))
 
 func templatesFooter() = (templates.folderUnavailable ? l10n("Support.Templates.ErrorFolder") + "\n\n" : "")
     + (count(templates.errors) == 0 ? l10n("Support.Templates.FolderInfo")
@@ -98,6 +100,10 @@ on open(id) {
         supportSettings.chooseTemplatesFolder()
     } else if id == "templatesReload" && templates != nil && !templates.isReloading {
         supportSettings.reloadTemplates()
+    } else if id == "templatesOwn" && templates != nil && templates.folderPath != nil {
+        ui.push("support.templates", ["kind": "own", "file": ""])
+    } else if startsWith(id, "templatesFile.") && templates != nil {
+        ui.push("support.templates", ["kind": "file", "file": substring(id, 14)])
     }
 }
 on periodConfirmed() {
@@ -196,11 +202,22 @@ Screen {
                     Row(id: "templatesReload", enabled: !templates.isReloading) {
                         RowTitle(text: templates.isReloading ? l10n("Support.Templates.Reloading") : l10n("Support.Templates.Reload"), color: "accent", enabled: !templates.isReloading)
                     }
+                    RowSeparator()
+                    Row(id: "templatesOwn") {
+                        RowTitle(text: l10n("Support.Templates.MyTemplates"))
+                        Spacer()
+                        if (templates.ownTemplateCount ?? 0) > 0 {
+                            RowValue(text: str(templates.ownTemplateCount)).lineLimit(1).padding(leading: 16)
+                        }
+                        RowNext()
+                    }
                 }
                 for file in slice(templates.files, 0, 100) key file.name {
                     RowSeparator()
                     Row(id: "templatesFile." + file.name, height: 48) {
                         RowTitleDesc(title: file.name, desc: templateFileInfo(file), descColor: "secondary")
+                        Spacer()
+                        RowNext()
                     }
                 }
             }

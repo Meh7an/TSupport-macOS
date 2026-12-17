@@ -56,6 +56,28 @@ private func supportTemplatesText(_ key: SupportTemplatesTextKey) -> String {
         return L.support.templatesNoticeAnswer
     case .noticeOldFile:
         return L.support.templatesNoticeOldFile
+    case .fileErrorWrongName:
+        return L.support.templatesFileErrorWrongName
+    case .fileErrorNameTaken:
+        return L.support.templatesFileErrorNameTaken
+    case .fileErrorMissing:
+        return L.support.templatesFileErrorMissing
+    case .fileErrorInvalidUrl:
+        return L.support.templatesFileErrorInvalidUrl
+    case .fileErrorNetwork:
+        return L.support.templatesFileErrorNetwork
+    case .fileErrorNoData:
+        return L.support.templatesFileErrorNoData
+    case .fileErrorHttp:
+        return L.support.templatesFileErrorHttp
+    case .fileErrorTooLarge:
+        return L.support.templatesFileErrorTooLarge
+    case .fileErrorNotText:
+        return L.support.templatesFileErrorNotText
+    case .fileErrorNoTemplates:
+        return L.support.templatesFileErrorNoTemplates
+    case .fileErrorSave:
+        return L.support.templatesFileErrorSave
     case .reloaded:
         return L.support.templatesReloaded
     case .updated:
