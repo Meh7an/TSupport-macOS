@@ -2348,7 +2348,7 @@ public enum StoryViewerLoomLibrary {
             }
 
             let repost: (StoryContentItem) -> Void = { story in
-                guard story.sharable else { return }
+                guard story.sharable, context.account.supportContext == nil else { return }
                 if let controller = StoryPrivacyModalController(context: context, presentation: darkAppearance, reason: .share(story)) {
                     showModal(with: controller, for: context.window)
                 }

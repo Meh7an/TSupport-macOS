@@ -1015,7 +1015,7 @@ private func installStoriesAppActions() {
     }
     AppActions.register(.storiesShowShareStory) { context, input in
         let (media, hasLink, storyId, repostAction, presentation) = input
-        let additionTopItems: ShareAdditionItems = .init(items: [.init(peer: TelegramStoryRepostPeerObject(), status: L.story.repostToMy)], topSeparator: "", bottomSeparator: "", selectable: false)
+        let additionTopItems: ShareAdditionItems? = context.account.supportContext != nil ? nil : .init(items: [.init(peer: TelegramStoryRepostPeerObject(), status: L.story.repostToMy)], topSeparator: "", bottomSeparator: "", selectable: false)
         if let modal = ShareModalController(ShareStoryObject(context, media: media, hasLink: hasLink, storyId: storyId, additionTopItems: additionTopItems, repostAction: {
             repostAction()
         }), presentation: presentation) {
@@ -1171,7 +1171,7 @@ private func installBrowserAppActions() {
         _ = showSaveModal(for: input.0, context: context, animation: LocalAnimatedSticker.success_saved, shouldBlur: false, text: input.1, onReveal: input.2, delay: 3.0).start()
     }
     AppActions.register(.browserUploadStory) { context, input in
-        guard let context = context as? AccountContext else { return }
+        guard let context = context as? AccountContext, context.account.supportContext == nil else { return }
         let (source, botPeer, text, window) = input
         let signal = Sender.generateMedia(for: .init(path: source), account: context.account, isSecretRelated: false, isUniquelyReferencedTemporaryFile: false) |> deliverOnMainQueue
         _ = signal.startStandalone(next: { media, _ in

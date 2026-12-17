@@ -676,6 +676,7 @@ final class SettingsRootImages: LoomImageSource {
         case "headerNext": return icons.generalNext
         case "settingsGeneral": return icons.settingsGeneral
         case "settingsGeneralActive": return icons.settingsGeneralActive
+        case "settingsProfile": return icons.settingsProfile
         case "settingsStories": return icons.settingsStories
         case "settingsStoriesActive": return icons.settingsStoriesActive
         case "settingsProxy": return icons.settingsProxy

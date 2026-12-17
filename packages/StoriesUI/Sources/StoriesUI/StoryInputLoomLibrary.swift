@@ -185,6 +185,7 @@ struct StoryInputChannelModel: Equatable {
     var reactedCount: Int?
     var forwardCount: Int?
     var sharable: Bool = false
+    var repostable: Bool = true
     var hasOwnReaction: Bool = false
     var hasReaction: Bool = false
     var wideInput = false
@@ -261,6 +262,7 @@ struct StoryInputModel: Equatable {
             "forwardCount": channelForwardCount,
             "decimalSeparator": .string(decimalSeparator),
             "sharable": .bool(channel.sharable),
+            "repostable": .bool(channel.repostable),
             "hasOwnReaction": .bool(channel.hasOwnReaction),
             "hasReaction": .bool(channel.hasReaction),
             "wideInput": .bool(channel.wideInput),

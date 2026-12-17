@@ -126,9 +126,11 @@ SettingsScreen {
         }
         Footer(text: l10n("NotificationSettings.BadgeDesc"))
         SectionGap()
-        Card { SwitchRow(title: l10n("NotificationSettings.ContactJoined"), on: prefs.contactsJoined, id: "joinedNotifications").onTap { notifications.toggle("contactsJoined") } }
-        Footer(text: l10n("NotificationSettings.ContactJoinedInfo"))
-        SectionGap()
+        if !prefs.supportMode {
+            Card { SwitchRow(title: l10n("NotificationSettings.ContactJoined"), on: prefs.contactsJoined, id: "joinedNotifications").onTap { notifications.toggle("contactsJoined") } }
+            Footer(text: l10n("NotificationSettings.ContactJoinedInfo"))
+            SectionGap()
+        }
         Card { ActionRow(title: l10n("NotificationSettings.ResetAll"), id: "reset", color: "red").onTap { ui.confirm("resetConfirmed", l10n("NotificationSettings.Confirm.Reset"), l10n("Chat.Confirm.ActionUndonable")) } }
         Footer(text: l10n("NotificationSettings.ResetAllInfo"))
     }

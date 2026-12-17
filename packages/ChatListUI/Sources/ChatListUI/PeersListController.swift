@@ -606,7 +606,7 @@ fileprivate final class TitleView : Control {
             }
         }
         
-        let hasStatus = state.peer?.peer.isPremium ?? false && state.mode == .plain && source != .contacts
+        let hasStatus = state.peer.flatMap { $0.peer.isPremium && ($0.peer.showsPremiumStar || $0.peer.emojiStatus != nil) } ?? false && state.mode == .plain && source != .contacts
 
         if hasStatus, let peer = state.peer?.peer {
             
@@ -2031,7 +2031,7 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
         default:
             self.topics = nil
         }
-        if mode.isPlain && !isContacts {
+        if mode.isPlain && !isContacts && context.account.supportContext == nil {
             self.storyList = combineLatest(context.engine.messages.storySubscriptions(isHidden: mode.groupId == .archive), HiddenChatsContext.context(for: context.account).visibility) |> map { stories, visibility in
                 return visibility.apply(to: stories)
             }

@@ -17,9 +17,10 @@ enum GeneralSettingsLoomLibrary {
         "spellAuto": "AutomaticSpellingCorrectionEnabled" + "TGGrowingTextView",
     ]
 
-    static func record(base: BaseApplicationSettings, additional: AdditionalSettings, showAssistant: Bool) -> Value {
+    static func record(base: BaseApplicationSettings, additional: AdditionalSettings, showAssistant: Bool, supportMode: Bool) -> Value {
         var fields: [String: Value] = [
             "ready": .bool(true),
+            "supportMode": .bool(supportMode),
             "liteMode": .bool(base.liteMode.enabled),
             "emojiReplacements": .bool(FastSettings.isPossibleReplaceEmojies),
             "predictEmoji": .bool(base.predictEmoji),
@@ -60,7 +61,7 @@ enum GeneralSettingsLoomLibrary {
             let base: Signal<BaseApplicationSettings, NoError> = .single(context.sharedContext.baseSettings) |> then(baseAppSettings(accountManager: accountManager))
             let signal = combineLatest(base, additionalSettings(accountManager: accountManager), SettingsHooks.shared.assistantTabVisibility(), revision.get())
             let disposable = (signal |> deliverOnMainQueue).start(next: { base, additional, showAssistant, _ in
-                update(record(base: base, additional: additional, showAssistant: showAssistant))
+                update(record(base: base, additional: additional, showAssistant: showAssistant, supportMode: context.account.supportContext != nil))
             })
             return { disposable.dispose() }
         }

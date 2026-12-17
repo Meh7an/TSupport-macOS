@@ -31,7 +31,7 @@ final class NotificationPreferencesFlowTests: XCTestCase {
         _ = runtime.flush()
     }
 
-    private func preferences(denied: Bool = false, accounts: Bool = false, badge: Bool = true, session: Bool = true, privateExceptions: Int = 0, storiesMute: String = "default", reactions: Bool = true, inFocus: Bool = true, allAccounts: Bool = true) -> Value {
+    private func preferences(denied: Bool = false, accounts: Bool = false, badge: Bool = true, session: Bool = true, privateExceptions: Int = 0, storiesMute: String = "default", reactions: Bool = true, inFocus: Bool = true, allAccounts: Bool = true, supportMode: Bool = false) -> Value {
         let exception = Value.record(["kind": "user", "mute": "unmuted", "sound": "default", "storyMute": "default", "storyHideSender": "default"])
         return .record([
             "loaded": true, "authorization": denied ? "denied" : "authorized", "accountCount": accounts ? 2 : 1, "allAccounts": .bool(allAccounts),
@@ -40,6 +40,7 @@ final class NotificationPreferencesFlowTests: XCTestCase {
             "contactsJoined": true, "session": session ? .record(["acceptsSecretChats": true, "acceptsIncomingCalls": false]) : .null,
             "privateChatsEnabled": true, "groupChatsEnabled": false, "channelsEnabled": true, "storiesMute": .string(storiesMute),
             "reactionMessages": reactions ? "contacts" : "nobody", "exceptions": .list(Array(repeating: exception, count: privateExceptions)),
+            "supportMode": .bool(supportMode),
         ])
     }
 
@@ -151,6 +152,19 @@ final class NotificationPreferencesFlowTests: XCTestCase {
         try tap(runtime, "reset")
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         XCTAssertEqual(calls, ["confirm:Reset notifications|This action can't be undone", "reset"])
+    }
+
+    func testSupportModeHidesNewContactsJoined() throws {
+        let (runtime, push) = try make { _ in }
+        push(preferences(supportMode: true))
+        XCTAssertNil(element(runtime, "joinedNotifications"))
+        XCTAssertFalse(texts(runtime).contains("NotificationSettings.ContactJoinedInfo"))
+        XCTAssertNotNil(element(runtime, "secretChats"))
+        XCTAssertNotNil(element(runtime, "reset"))
+
+        push(preferences(supportMode: false))
+        XCTAssertNotNil(element(runtime, "joinedNotifications"))
+        XCTAssertTrue(texts(runtime).contains("NotificationSettings.ContactJoinedInfo"))
     }
 
     func testSettingsSearchRevealsTheRow() throws {

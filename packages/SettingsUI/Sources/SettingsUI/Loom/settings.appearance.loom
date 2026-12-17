@@ -266,14 +266,16 @@ SettingsScreen {
             RowSeparator()
             LinkRow(title: l10n("GeneralSettings.ChatBackground"), id: "theme_wallpaper")
         }
-        RowSeparator()
-        Row(id: "name_color") {
-            RowTitle(text: l10n("Appearance.YourNameColor"))
-            Spacer()
-            if data.nameColor != "" {
-                Image(data.nameColor).frame(width: data.nameColorWidth, height: 24).margin(leading: 6)
-            } else {
-                ShimmerBlock(radius: 6).frame(width: 44, height: 20).margin(leading: 6)
+        if !data.supportMode {
+            RowSeparator()
+            Row(id: "name_color") {
+                RowTitle(text: l10n("Appearance.YourNameColor"))
+                Spacer()
+                if data.nameColor != "" {
+                    Image(data.nameColor).frame(width: data.nameColorWidth, height: 24).margin(leading: 6)
+                } else {
+                    ShimmerBlock(radius: 6).frame(width: 44, height: 20).margin(leading: 6)
+                }
             }
         }
         if isMonochrome(data.parent) {

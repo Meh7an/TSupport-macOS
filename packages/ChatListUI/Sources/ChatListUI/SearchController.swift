@@ -1279,7 +1279,7 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                        
                         var entries:[ChatListSearchEntry] = []
                         
-                        if let storySearchState, !storySearchState.items.isEmpty, globalTags.publicPosts || query.hasPrefix("#") || query.hasPrefix("$") {
+                        if let storySearchState, !storySearchState.items.isEmpty, context.account.supportContext == nil, globalTags.publicPosts || query.hasPrefix("#") || query.hasPrefix("$") {
                             entries.append(.foundStories(storySearchState, index: 0, query: query))
                         }
                         

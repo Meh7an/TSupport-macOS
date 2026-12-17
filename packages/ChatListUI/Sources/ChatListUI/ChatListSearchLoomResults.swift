@@ -593,7 +593,7 @@ final class ChatListSearchLoomResults {
         if peer.isVerified { return .string("icon.peerVerified") }
         if peer.isScam { return .string("icon.peerScam") }
         if peer.isFake { return .string("icon.peerFake") }
-        if peer.isPremium { return .string("icon.peerPremium") }
+        if peer.showsPremiumStar { return .string("icon.peerPremium") }
         return nil
     }
 
@@ -614,7 +614,7 @@ final class ChatListSearchLoomResults {
                 set("avatar", peer.id == context.peerId ? ChatListLoomLibrary.savedAvatar : LoomPeerAvatars.name(peer.id))
                 set("status", status ?? "")
                 set("titleColor", secret ? "accent" : "text")
-                if let stats, stats.totalCount > 0 {
+                if let stats, stats.totalCount > 0, context.account.supportContext == nil {
                     set("ring", "chatlist-ring:\(stats.totalCount):\(stats.unseenCount):\(stats.hasUnseenCloseFriends ? 1 : 0)\(TelegramUtilsHooks.shared.peerIsForum(peer) ? "f" : "")")
                 }
                 let count: Int32

@@ -204,7 +204,7 @@ final class PremiumStatusRenderer {
         }
         host.statusHostLayer?.opacity = color != nil && peer.emojiStatus != nil ? 0.4 : 1
 
-        if (peer.isFake || peer.isScam || peer.isPremium || peer.isVerified) && !left, ((peer.isPremium && peer.emojiStatus == nil) || !peer.isPremium || peer.isFake || peer.isScam || peer.isVerified) && !left  {
+        if (peer.isFake || peer.isScam || peer.showsPremiumStar || peer.isVerified) && !left, ((peer.showsPremiumStar && peer.emojiStatus == nil) || !peer.showsPremiumStar || peer.isFake || peer.isScam || peer.isVerified) && !left  {
 
             let current: SimpleLayer
             if let layer = self.imageLayer {
@@ -223,7 +223,7 @@ final class PremiumStatusRenderer {
                 image = isSelected ? theme.icons.scamActive : theme.icons.scam
             } else if peer.isFake {
                 image = isSelected ? theme.icons.fakeActive : theme.icons.fake
-            } else if peer.isPremium {
+            } else if peer.showsPremiumStar {
                 if isBig {
                     let color = color ?? theme.colors.accent
                     if isSelected {
@@ -485,7 +485,7 @@ public final class PremiumStatusControl : Control, PremiumStatusRenderHost {
         if peer.emojiStatus != nil {
             return L.voiceOver.commonEmojiStatus
         }
-        if peer.isPremium {
+        if peer.showsPremiumStar {
             return L.voiceOver.commonPremium
         }
         return nil
@@ -526,7 +526,7 @@ public final class PremiumStatusControl : Control, PremiumStatusRenderHost {
     
     public static func control(_ peer: Peer, account: Account, inlinePacksContext: InlineStickersContext?, left: Bool, isSelected: Bool, isBig: Bool = false, playTwice: Bool = false, color: NSColor? = nil, cached: PremiumStatusControl?, animated: Bool, autoupdate: Bool = true) -> PremiumStatusControl? {
         var current: PremiumStatusControl? = nil
-        if (peer.isVerified || peer.isScam || peer.isFake || peer.isPremium || peer.emojiStatus != nil) && !left || (left && peer.verificationIconFileId != nil) {
+        if (peer.isVerified || peer.isScam || peer.isFake || peer.showsPremiumStar || peer.emojiStatus != nil) && !left || (left && peer.verificationIconFileId != nil) {
             current = cached ?? PremiumStatusControl(frame: .zero)
         }
                 
@@ -535,7 +535,7 @@ public final class PremiumStatusControl : Control, PremiumStatusRenderHost {
     }
     
     public static func hasControl(_ peer: Peer, left: Bool) -> Bool {
-        return (peer.isVerified || peer.isScam || peer.isFake || peer.isPremium || peer.emojiStatus != nil) && !left || (left && peer.verificationIconFileId != nil)
+        return (peer.isVerified || peer.isScam || peer.isFake || peer.showsPremiumStar || peer.emojiStatus != nil) && !left || (left && peer.verificationIconFileId != nil)
     }
     public static func controlSize(_ peer: Peer, _ isBig: Bool, left: Bool) -> NSSize? {
         if hasControl(peer, left: left) {

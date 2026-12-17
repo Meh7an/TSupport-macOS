@@ -633,7 +633,7 @@ enum ChatInputAccessoryResolver {
             let hasRichText = state.interfaceState.forwardMessages.contains(where: { message in
                 message.attributes.contains(where: { $0 is RichTextMessageAttribute })
             })
-            let lockHideSender = hasRichText && !context.isPremium
+            let lockHideSender = hasRichText && !context.isRichTextUnlocked
             if lockHideSender, state.interfaceState.hideSendersName {
                 Queue.mainQueue().justDispatch { [weak chatInteraction] in
                     chatInteraction?.update {

@@ -20,8 +20,9 @@ on accountTimeoutPicked(seconds) { privacySecurity.setAccountTimeout(seconds) }
 
 func onOff(on) = on ? l10n("PrivacyAndSecurity.Item.On") : l10n("PrivacyAndSecurity.Item.Off")
 func twoStepValue() = data.twoStepSet == nil ? "" : onOff(data.twoStepSet)
-func showPasskeys() = data.loaded && data.appStore && data.passkeyOptions.settingsDisplayPasskeys
+func showPasskeys() = data.loaded && data.appStore && !data.supportMode && data.passkeyOptions.settingsDisplayPasskeys
     && (data.passkeyOptions.iosDisplayPasskeys || data.passkeyOptions.dev == 1)
+func showSensitive() = !data.appStore && data.canAdjustSensitiveContent
 func showEmail() = data.emailPattern != nil || data.phonePrefix == "7" || data.languageCode == "ru" || data.debug
 func hasEmail() = data.emailPattern != nil && !contains(data.emailPattern, " ")
 func sensitiveOn() = data.sensitiveOverride ?? data.sensitiveContentEnabled ?? false
@@ -73,8 +74,10 @@ component ValueRow(id, title, value, loading = false, shimmerWidth = 72) {
 }
 
 component GiftsPrivacyRow(loading) {
-    RowSeparator()
-    ValueRow(id: "gifts", title: l10n("PrivacySettings.Gifts"), value: privacyText(data.privacy.gifts), loading: loading, shimmerWidth: 66).onTap { privacySecurity.openPrivacy("gifts") }
+    if !data.supportMode {
+        RowSeparator()
+        ValueRow(id: "gifts", title: l10n("PrivacySettings.Gifts"), value: privacyText(data.privacy.gifts), loading: loading, shimmerWidth: 66).onTap { privacySecurity.openPrivacy("gifts") }
+    }
 }
 
 component SecurityCard() {
@@ -164,12 +167,16 @@ component AccountCard() {
 }
 
 component ChatsCards() {
-    if !data.appStore && data.canAdjustSensitiveContent {
+    if showSensitive() {
         Header(text: l10n("PrivacyAndSecurity.SensitiveHeader"), tight: true)
         Card { SwitchRow(title: l10n("PrivacyAndSecurity.SensitiveText"), on: sensitiveOn(), id: "sensitive").onTap { privacySecurity.setSensitive(!sensitiveOn()) } }
         Footer(text: l10n("PrivacyAndSecurity.SensitiveDesc"), tight: true)
-        SectionGap()
+        if !data.supportMode { SectionGap() }
     }
+    if !data.supportMode { ContactsAndDraftsCards() }
+}
+
+component ContactsAndDraftsCards() {
     Card {
         SwitchRow(title: l10n("Suggest.Frequent.Contacts"), on: data.suggestions, id: "topPeers", enabled: data.loaded).onTap {
             if data.loaded {
@@ -224,8 +231,10 @@ SettingsScreen {
     SectionGap()
     AccountCard()
     SectionGap()
-    ChatsCards()
-    SectionGap()
+    if !data.supportMode || showSensitive() {
+        ChatsCards()
+        SectionGap()
+    }
     WebCards()
     SectionGap()
     LockdownCard()

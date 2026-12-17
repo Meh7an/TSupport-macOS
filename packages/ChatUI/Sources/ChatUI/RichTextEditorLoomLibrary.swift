@@ -559,6 +559,7 @@ public enum RichTextEditorLoomLibrary {
             "isEditing": .bool(isEditing),
             "isSecretChat": .bool(isSecretChat),
             "isPremium": .bool(context.isPremium),
+            "supportMode": .bool(context.account.supportContext != nil),
             "hasSendMenu": .bool(sendMenuItems != nil),
             "modalWidth": .int(560),
             "status": session.currentStatusValue(),

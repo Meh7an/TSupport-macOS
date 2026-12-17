@@ -369,7 +369,7 @@ final class AccountContext {
     }
     #if !SHARE
     var premiumIsBlocked: Bool {
-        return self.premiumLimits.premium_purchase_blocked
+        return supportBlocksPremium(serverBlocked: self.premiumLimits.premium_purchase_blocked, isSupportMode: self.account.supportContext != nil)
     }
     #endif
     

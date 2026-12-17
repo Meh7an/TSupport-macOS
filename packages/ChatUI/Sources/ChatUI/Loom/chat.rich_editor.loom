@@ -12,10 +12,13 @@ import ui
 state isEditing = false
 state isSecretChat = false
 state isPremium = true
+state supportMode = false
 state hasSendMenu = false
 state modalWidth = 560
 state status = ["contentHeight": 0, "needsPremium": false] from richTextEditor.status()
 state pendingSend = nil
+
+func richTextUnlocked() = isPremium || supportMode
 
 component ToolButton(id, icon, label, starred = false) {
     Button {
@@ -106,7 +109,7 @@ on confirmPremiumSend(stripFormatting) {
 }
 
 ZStack(alignment: .topLeading) {
-    let showToast = !isPremium && !isSecretChat && status.needsPremium
+    let showToast = !richTextUnlocked() &&!isSecretChat && status.needsPremium
     let toastGap = showToast ? richTextEditor.toastReserve(modalWidth, isEditing) : 0
     let clipTop = 62 + toastGap
 
@@ -141,9 +144,9 @@ ZStack(alignment: .topLeading) {
 
         HStack(spacing: 2) {
             ToolButton(id: "format", icon: "richEditorIcon:format", label: l10n("RichTextEditor.Format")).onTap { richTextEditor.showMenu("format") }
-            ToolButton(id: "list", icon: "richEditorIcon:list", label: l10n("VoiceOver.RichEditor.List"), starred: !isPremium).onTap { richTextEditor.showMenu("list") }
+            ToolButton(id: "list", icon: "richEditorIcon:list", label: l10n("VoiceOver.RichEditor.List"), starred: !richTextUnlocked()).onTap { richTextEditor.showMenu("list") }
             ToolButton(id: "quote", icon: "richEditorIcon:quote", label: l10n("TextView.Transform.Quote")).onTap { richTextEditor.showMenu("quote") }
-            ToolButton(id: "table", icon: "richEditorIcon:table", label: l10n("RichTextEditor.InsertTable"), starred: !isPremium).onTap { richTextEditor.showMenu("table") }
+            ToolButton(id: "table", icon: "richEditorIcon:table", label: l10n("RichTextEditor.InsertTable"), starred: !richTextUnlocked()).onTap { richTextEditor.showMenu("table") }
             if !isSecretChat {
                 ToolButton(id: "attach", icon: "richEditorIcon:attach", label: l10n("TouchBar.Attach")).onTap { richTextEditor.showMenu("attach") }
             }

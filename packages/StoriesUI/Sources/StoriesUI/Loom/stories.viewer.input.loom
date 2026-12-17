@@ -46,6 +46,7 @@ state bar = [
         "forwardCount": nil,
         "decimalSeparator": ".",
         "sharable": false,
+        "repostable": true,
         "hasOwnReaction": false,
         "hasReaction": false,
         "wideInput": false,
@@ -166,11 +167,13 @@ component StoryInputChannel(c, reactionIcons) {
                 .accessibility(l10n("VoiceOver.Common.Share"), role: "button")
                 .margin(trailing: 10)
                 .id("channel.share")
-            StoryInputIconButton(icon: c.repost)
-                .onTap { emit("repost") }
-                .accessibility(l10n("VoiceOver.Common.Repost"), role: "button")
-                .margin(trailing: shareCount != "" ? 5 : 0)
-                .id("channel.repost")
+            if c.repostable != false {
+                StoryInputIconButton(icon: c.repost)
+                    .onTap { emit("repost") }
+                    .accessibility(l10n("VoiceOver.Common.Repost"), role: "button")
+                    .margin(trailing: shareCount != "" ? 5 : 0)
+                    .id("channel.repost")
+            }
             if shareCount != "" {
                 Text(shareCount).font(size: 15).color("#ffffff").lineLimit(1).monospaced("digits").counter()
                     .accessibility(role: "staticText")

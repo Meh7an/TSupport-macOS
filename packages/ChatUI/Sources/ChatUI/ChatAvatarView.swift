@@ -126,7 +126,7 @@ public final class ChatAvatarView : Control {
         
         let animated: Bool = self.peer != nil
         
-        if let storyStats = storyStats, peer.id != item.context.peerId, message?.id.peerId.namespace == Namespaces.Peer.CloudChannel || message?.id.peerId.namespace == Namespaces.Peer.CloudGroup {
+        if let storyStats = storyStats, peer.id != item.context.peerId, item.context.account.supportContext == nil, message?.id.peerId.namespace == Namespaces.Peer.CloudChannel || message?.id.peerId.namespace == Namespaces.Peer.CloudGroup {
             self.storyComponent = .init(stats: storyStats, presentation: theme)
         } else {
             self.storyComponent = nil

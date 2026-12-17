@@ -359,12 +359,13 @@ public enum AppAppearanceLoomLibrary {
                 "dock": .list(dock),
                 "dockSelection": snapshot.dock.iconSelected.map(Value.string) ?? .null,
                 "premium": .bool(context.isPremium),
+                "supportMode": .bool(context.account.supportContext != nil),
             ])
         }
 
         func initialRecord() -> Value {
             let presentation = theme
-            return state(presentation, active: presentation, fields: ["ready": false, "nameColor": ""])
+            return state(presentation, active: presentation, fields: ["ready": false, "nameColor": "", "supportMode": .bool(context.account.supportContext != nil)])
         }
 
         libraries.implementSource("appearance.state") { _, _, emit in

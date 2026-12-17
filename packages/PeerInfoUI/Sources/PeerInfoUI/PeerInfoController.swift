@@ -1215,7 +1215,7 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
         self.initialState = initialState
         self.starGiftsProfile = starGiftsProfile ?? ProfileGiftsContext(account: context.account, peerId: peerId)
         
-        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel {
+        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel, context.account.supportContext == nil {
             self.stories = stories ?? .init(account: context.account, peerId: peerId)
         } else {
             self.stories = nil

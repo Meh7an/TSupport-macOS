@@ -151,6 +151,17 @@ final class SessionModalFlowTests: XCTestCase {
         flow.assertClosed(details: .null)
     }
 
+    func testSupportModeHidesSecretChatsAndKeepsCalls() throws {
+        let flow = try Flow(current: false)
+        try flow.publish(["supportMode": .bool(true)])
+        XCTAssertNil(flow.element("secret"))
+        XCTAssertNotNil(flow.element("calls"))
+        try flow.tap("calls")
+        XCTAssertEqual(flow.calls.last, Call("session.setAcceptance", .string("acceptanceUpdated"), .string("calls"), .bool(false)))
+        try flow.publish(["supportMode": .bool(false)])
+        XCTAssertNotNil(flow.element("secret"))
+    }
+
     func testSwitchesUseLiveValuesAndRecoverFromFailedAndCancelledUpdates() throws {
         let flow = try Flow(current: false)
         try flow.publish()

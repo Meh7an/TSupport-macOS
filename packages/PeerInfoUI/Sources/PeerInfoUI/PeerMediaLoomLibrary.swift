@@ -173,7 +173,7 @@ final class PeerMediaLoomLibrary<Context: AccountContextProtocol> {
         } else {
             self.storyListContext = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: false, folderId: nil)
         }
-        if peerMediaProfileHasArchive(isProfileIntended: isProfileIntended, isOwnPeer: peerId == context.peerId, isThread: threadInfo != nil) {
+        if peerMediaProfileHasArchive(isProfileIntended: isProfileIntended, isOwnPeer: peerId == context.peerId, isThread: threadInfo != nil), context.account.supportContext == nil {
             self.archiveStoryListContext = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: true, folderId: nil)
         } else {
             self.archiveStoryListContext = nil

@@ -17,6 +17,7 @@ import LoomTelegram
 // 12. FAQ, Ask a Question, Dictator (when it reports a status) and the version line (tap copies it).
 // 13. The row of the open section is highlighted (accent pill, no value, no arrow): Loom and legacy sections alike (fix a18e7afe2b).
 // 14. Every row tap goes through settingsRoot.open(id), which SettingsUI resolves to a SettingsRootAction and performs directly.
+// 15. A support account (supportMode) hides the Edit button, the profile card's arrow and taps, emoji status, profile color, My Profile, the wallet, attach-menu bots and Ask a Question; it adds Add Contact in My Profile's place and a red Log Out at the end, which asks first and then logs out (support mode).
 final class SettingsRootFlowTests: XCTestCase {
     private final class Localization: LoomEnvironment {
         func localized(_ key: String) -> String {
@@ -67,11 +68,12 @@ final class SettingsRootFlowTests: XCTestCase {
         ])
     }
 
-    private func make(_ value: Value, destination: ((@escaping (Value) -> Void) -> Void)? = nil, calls: @escaping (String, [Value]) -> Void = { _, _ in }) throws -> LoomRuntime {
+    private func make(_ value: Value, destination: ((@escaping (Value) -> Void) -> Void)? = nil, configure: (LoomLibraries) -> Void = { _ in }, calls: @escaping (String, [Value]) -> Void = { _, _ in }) throws -> LoomRuntime {
         var directory = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { directory.deleteLastPathComponent() }
         let source = try String(contentsOf: directory.appendingPathComponent("SettingsUI/Sources/SettingsUI/Loom/settings.root.loom"), encoding: .utf8)
         let libraries = LoomTelegramLibraries.registry()
+        configure(libraries)
         libraries.implementSource("settingsRoot.state") { _, _, update in update(value); return {} }
         libraries.implementSource("settingsRoot.destination") { _, _, update in destination?(update); return {} }
         for name in ["open", "menu"] {
@@ -105,6 +107,40 @@ final class SettingsRootFlowTests: XCTestCase {
         let e = try XCTUnwrap(element(runtime, id), "no tappable \(id)")
         runtime.perform(action: try XCTUnwrap(e.style.onTap), on: e)
         _ = runtime.flush()
+    }
+
+    func testSupportModeTrimsRowsAndAddsAddContactAndLogOut() throws {
+        var log: [String] = []
+        let runtime = try make(data([
+            "supportMode": .bool(true), "isPremium": .bool(true), "wallet": .bool(true), "showsPremium": .bool(false),
+            "header": header(premium: true, mark: "status"),
+            "bots": .list([.record(["id": .string("bot:7"), "title": .string("Bot"), "icon": .string("bot:7")])]),
+        ]), configure: { libraries in
+            libraries.implementAction("ui.confirm") { args, call in
+                log.append("confirm:" + (args[1] == .null ? "<app>" : args[1].text) + "|" + args[2].text)
+                call.send(args[0].text, [])
+            }
+            libraries.implementAction("account.logout") { _, _ in log.append("logout") }
+        }) { name, args in log.append(name + ":" + args.map(\.text).joined(separator: ",")) }
+        XCTAssertEqual(ids(runtime), ["info", "info-avatar-button", "addAccount", "addContact", "general", "notifications", "privacy", "data", "supportSettings", "sessions", "appearance", "language", "stickers", "filters", "faq", "about", "logOut"])
+        XCTAssertFalse(elements(runtime.root).contains { $0.style.id == "account-edit" })
+        XCTAssertFalse(elements(runtime.root).contains { $0.style.id == "info-status" && $0.style.onTap != nil })
+        XCTAssertEqual(elements(runtime.root).first { $0.style.id == "info" }?.style.accessibilityRole, "staticText")
+        XCTAssertFalse(elements(runtime.root).contains { $0.style.image.hasSuffix("headerNext") })
+
+        try tap(runtime, "info")
+        try tap(runtime, "info-avatar-button")
+        XCTAssertEqual(log, [])
+        try tap(runtime, "addContact")
+        try tap(runtime, "logOut")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        _ = runtime.flush()
+        XCTAssertEqual(log, ["open:addContact", "confirm:<app>|Account.Confirm.LogoutText", "logout"])
+        XCTAssertTrue(texts(try XCTUnwrap(element(runtime, "logOut"))).contains("EditAccount.Logout"))
+
+        let normal = try make(data(["supportMode": .bool(false)]))
+        for id in ["addContact", "logOut", "supportSettings"] { XCTAssertFalse(ids(normal).contains(id), id) }
+        XCTAssertTrue(elements(normal.root).contains { $0.style.id == "account-edit" })
     }
 
     func testDefaultOrderMatchesLegacy() throws {

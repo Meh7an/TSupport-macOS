@@ -5,6 +5,7 @@ meta acceptsFocus = false
 meta ready = "data"
 
 import ui
+import account
 import settingsRoot
 import settingsSearch
 import tonFunding
@@ -149,7 +150,14 @@ on change(name) {
     }
 }
 
-on open(id) { settingsRoot.open(id) }
+on open(id) {
+    if id == "logOut" {
+        ui.confirm("logOutConfirmed", nil, l10n("Account.Confirm.LogoutText"))
+    } else if !data.supportMode || (id != "info" && id != "info-avatar" && id != "info-status") {
+        settingsRoot.open(id)
+    }
+}
+on logOutConfirmed() { account.logout() }
 on menu(id) { settingsRoot.menu(id) }
 
 component Gap(height) { Spacer().frame(height: height) }
@@ -231,7 +239,7 @@ component AccountHeader(header) {
                     if mark {
                         let image = active ? header.mark + ":selected" : header.mark
                         let trailing = 45 - 3 - header.markWidth
-                        if header.premium {
+                        if header.premium && !data.supportMode {
                             Media(image).frame(width: header.markWidth, height: 20).margin(leading: 3, trailing: trailing, top: 3).pressOpacity(1)
                                 .onTap { emit("open", "info-status") }.accessibility(statusSet() ? l10n("AccountSettings.ChangeStatus") : l10n("AccountSettings.UpdateStatus"), role: "button").id("info-status")
                         } else {
@@ -243,7 +251,7 @@ component AccountHeader(header) {
             }.fillWidth()
             Spacer().frame(width: hasStory ? 34 : 31)
         }
-        if !active {
+        if !active && !data.supportMode {
             Image(icon("headerNext")).alignSelf(.trailing).margin(trailing: 15).accessibility(role: "none")
         }
         ZStack {
@@ -261,11 +269,11 @@ component AccountHeader(header) {
                           liveColors: muted == nil ? nil : ["accent", "accent"])
                     .frame(width: 60, height: 60).transition(.bounce).id("info-story-ring")
             }
-        }.frame(width: 60, height: 60).margin(leading: 16).pressScale(1.03).pressOpacity(1)
+        }.frame(width: 60, height: 60).margin(leading: 16).pressScale(data.supportMode ? 1 : 1.03).pressOpacity(1)
             .onTap { emit("open", "info-avatar") }.onMenu { if hasStory { emit("menu", "info-avatar") } }
-            .accessibility(l10n("VoiceOver.Common.PhotoOf", title), role: "button").id("info-avatar-button")
+            .accessibility(l10n("VoiceOver.Common.PhotoOf", title), role: data.supportMode ? "image" : "button").id("info-avatar-button")
     }.frame(height: 90).fillWidth().background(active ? "accentSelect" : "card").cornerRadius(data.rounded ? 20 : 0)
-        .pressOpacity(1).onTap { emit("open", "info") }.accessibility(title, role: "button", value: details, selected: active).id("info").margin(h: 12)
+        .pressOpacity(1).onTap { emit("open", "info") }.accessibility(title, role: data.supportMode ? "staticText" : "button", value: details, selected: active).id("info").margin(h: 12)
 }
 
 component EditButton() {
@@ -291,7 +299,9 @@ component SettingsHeader() {
         ZStack(alignment: .top) {
             Text(l10n("AccountViewController.Title")).font(size: 14, weight: .medium).color(.text).lineLimit(1).smoothFonts(backingScale == 1).margin(top: 14).id("title")
         }.frame(height: 40).fillWidth()
-        ZStack(alignment: .bottomTrailing) { EditButton() }.padding(trailing: 10).frame(height: 40).fillWidth()
+        if !data.supportMode {
+            ZStack(alignment: .bottomTrailing) { EditButton() }.padding(trailing: 10).frame(height: 40).fillWidth()
+        }
         HStack(spacing: 0) {
             if !sidebar { QrButton().margin(leading: 10) }
             ZStack {
@@ -385,7 +395,7 @@ ScrollView {
             AccountHeader(header: data.header)
         }
         VStack(spacing: 0) {
-        if data.header != nil {
+        if data.header != nil && !data.supportMode {
             if data.isPremium {
                 SectionRow(id: "setStatus", title: statusSet() ? l10n("AccountSettings.ChangeStatus") : l10n("AccountSettings.UpdateStatus"), image: statusSet() ? "account_change_status" : "account_set_status", next: false, color: "accentIcon", imageColumn: 35)
             }
@@ -418,13 +428,19 @@ ScrollView {
             }
         }
         Gap(height: 10)
-        SectionRow(id: "stories", title: l10n("AccountSettings.MyProfile"), image: "settingsStories", active: "settingsStoriesActive")
-        if data.wallet {
-            SectionRow(id: "wallet", title: l10n("Account.ViewController.Money"), image: "money", value: data.walletBalance > 10000000 ? walletAmount(data.walletAmount, data.decimalSeparator) : "", after: true)
+        if data.supportMode {
+            SectionRow(id: "addContact", title: l10n("Contacts.AddContact"), image: "settingsProfile", next: false)
+        } else {
+            SectionRow(id: "stories", title: l10n("AccountSettings.MyProfile"), image: "settingsStories", active: "settingsStoriesActive")
+            if data.wallet {
+                SectionRow(id: "wallet", title: l10n("Account.ViewController.Money"), image: "money", value: data.walletBalance > 10000000 ? walletAmount(data.walletAmount, data.decimalSeparator) : "", after: true)
+            }
         }
         Gap(height: 10)
-        for b in data.bots key b.id {
-            SectionRow(id: b.id, title: b.title, image: b.icon, active: b.icon, isNew: b.notActivated || b.disclaimer, iconSize: 24)
+        if !data.supportMode {
+            for b in data.bots key b.id {
+                SectionRow(id: b.id, title: b.title, image: b.icon, active: b.icon, isNew: b.notActivated || b.disclaimer, iconSize: 24)
+            }
         }
         if data.proxy != nil {
             Gap(height: 10)
@@ -470,7 +486,9 @@ ScrollView {
             Gap(height: 20)
         }
         SectionRow(id: "faq", title: l10n("AccountSettings.FAQ"), image: "settingsFaq", active: "settingsFaqActive")
-        SectionRow(id: "ask", title: l10n("AccountSettings.AskQuestion"), image: "settingsAskQuestion", active: "settingsAskQuestionActive")
+        if !data.supportMode {
+            SectionRow(id: "ask", title: l10n("AccountSettings.AskQuestion"), image: "settingsAskQuestion", active: "settingsAskQuestionActive")
+        }
         Gap(height: 20)
         if data.dictator != nil {
             SectionRow(id: "dictator", title: l10n("AccountViewController.Dictator"), image: "dictator", value: dictatorText(data.dictator))
@@ -481,6 +499,10 @@ ScrollView {
             Spacer()
         }.padding(h: rowInset).fillWidth().pressOpacity(1).onTap { emit("open", "about") }.accessibility(data.version, role: "button").id("about")
         Gap(height: 20)
+        if data.supportMode {
+            SectionRow(id: "logOut", title: l10n("EditAccount.Logout"), image: "", next: false, color: "red")
+            Gap(height: 20)
+        }
         }.padding(h: 12).fillWidth()
         }
     }.fillWidth()

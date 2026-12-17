@@ -337,7 +337,7 @@ final class EditorSession {
     }
 
     func contentNeedsPremium() -> Bool {
-        guard !isSecretChat, let context, !context.isPremium else { return false }
+        guard !isSecretChat, let context, !context.isRichTextUnlocked else { return false }
         let outgoing = editor.outgoingBlocks()
         guard richTextOutgoingHasContent(outgoing) else { return false }
         if case .rich = composeRichMessage(from: outgoing, media: mediaFileCache.media) {
@@ -545,7 +545,7 @@ final class EditorSession {
             let id = storeSnapshot(SendSnapshot(outgoing: outgoing, composed: composed, silent: silent, schedule: schedule))
             return (id, "secretFallback")
         }
-        if case .rich = composed, !context.isPremium {
+        if case .rich = composed, !context.isRichTextUnlocked {
             let id = storeSnapshot(SendSnapshot(outgoing: outgoing, composed: composed, silent: silent, schedule: schedule))
             return (id, "needsPremium")
         }
@@ -725,7 +725,7 @@ final class EditorSession {
             let handler = formatAction { editor.setParagraphStyle(name) }
             let state: NSControl.StateValue? = ps == name ? .on : nil
             let image = RichTextEditorCoordinator.menuIcon(icon)
-            let locked = premium && !context.isPremium
+            let locked = premium && !context.isRichTextUnlocked
             let item: ContextMenuItem
             if let titleFont {
                 let attr = NSAttributedString.initialize(string: title, color: presentation.colors.text, font: titleFont)
@@ -760,7 +760,7 @@ final class EditorSession {
                 let item = ContextMenuItem(L.richTextEditor.formula, handler: { [weak editor, weak context] in
                     guard let editor, let context else { return }
                     RichTextEditorCoordinator.presentLatexPrompt(editor, context: context)
-                }, itemImage: RichTextEditorCoordinator.menuIcon(.menuFormula), locked: !context.isPremium)
+                }, itemImage: RichTextEditorCoordinator.menuIcon(.menuFormula), locked: !context.isRichTextUnlocked)
                 if item.locked { item.lockImage = TelegramThemeHooks.shared.image(.iconMenuStar) }
                 return item
             }(),
@@ -769,7 +769,7 @@ final class EditorSession {
                 let item = ContextMenuItem(L.richTextEditor.menuInlineButton, handler: { [weak editor, weak context] in
                     guard let editor, let context else { return }
                     RichTextEditorCoordinator.presentNewButtonSheet(editor, isBlockPill: false, context: context)
-                }, itemImage: RichTextEditorCoordinator.menuIcon(.menuAddButton), locked: !context.isPremium)
+                }, itemImage: RichTextEditorCoordinator.menuIcon(.menuAddButton), locked: !context.isRichTextUnlocked)
                 if item.locked { item.lockImage = TelegramThemeHooks.shared.image(.iconMenuStar) }
                 item.isEnabled = editor.canInsertInlineButton && !editor.hasStructuralTableSelection
                 return item
@@ -778,7 +778,7 @@ final class EditorSession {
                 let item = ContextMenuItem(L.richTextEditor.menuButtonRow, handler: { [weak editor, weak context] in
                     guard let editor, let context else { return }
                     RichTextEditorCoordinator.presentNewButtonSheet(editor, isBlockPill: true, context: context)
-                }, itemImage: RichTextEditorCoordinator.menuIcon(.menuButtonRow), locked: !context.isPremium)
+                }, itemImage: RichTextEditorCoordinator.menuIcon(.menuButtonRow), locked: !context.isRichTextUnlocked)
                 if item.locked { item.lockImage = TelegramThemeHooks.shared.image(.iconMenuStar) }
                 item.isEnabled = editor.canInsertButtonRow
                 return item
@@ -796,7 +796,7 @@ final class EditorSession {
             item.isEnabled = !inTable
             return item
         }
-        let locked = !context.isPremium
+        let locked = !context.isRichTextUnlocked
         return [
             { () -> ContextMenuItem in
                 let item = ContextMenuItem(L.richTextEditor.listNone, handler: formatAction { editor.setList(nil) }, state: list == .none ? .on : nil, itemImage: icon(.menuNone))
@@ -856,7 +856,7 @@ final class EditorSession {
     private func tableMenuItems(context: any AccountContextProtocol) -> [ContextMenuItem] {
         let editor = self.editor
         func item(_ title: String, _ icon: TelegramThemeImage, mode: AppMenu.ItemMode = .normal, premium: Bool = false, _ apply: @escaping () -> Void) -> ContextMenuItem {
-            let item = ContextMenuItem(title, handler: formatAction(apply), itemMode: mode, itemImage: RichTextEditorCoordinator.menuIcon(icon), locked: premium && !context.isPremium)
+            let item = ContextMenuItem(title, handler: formatAction(apply), itemMode: mode, itemImage: RichTextEditorCoordinator.menuIcon(icon), locked: premium && !context.isRichTextUnlocked)
             if item.locked { item.lockImage = TelegramThemeHooks.shared.image(.iconMenuStar) }
             return item
         }
@@ -898,7 +898,7 @@ final class EditorSession {
             item.isEnabled = !editor.isCaretInTable
             return item
         }
-        let locked = !context.isPremium
+        let locked = !context.isRichTextUnlocked
         return [
             premium(ContextMenuItem(L.inputAttach.popoverPhotoOrVideo, handler: { [weak editor, weak context] in
                 guard let editor, let context else { return }

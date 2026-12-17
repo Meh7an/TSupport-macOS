@@ -158,7 +158,7 @@ final class StoryInputBar: NSView, StoryInput {
                 arguments.share(story)
             }
         case "repost":
-            if story.sharable {
+            if story.sharable, arguments.context.account.supportContext == nil {
                 arguments.repost(story)
             }
         case "like":
@@ -264,6 +264,7 @@ final class StoryInputBar: NSView, StoryInput {
         }
         let state = state ?? arguments.interaction.presentation
         likeView.update(story, state: state, context: arguments.context, animated: animated)
+        model.channel.repostable = arguments.context.account.supportContext == nil
         model.channel.hasReaction = likeView.hasReaction
         model.channel.wideInput = state.wideInput
         model.channel.emojiState = Int(state.emojiState.rawValue)

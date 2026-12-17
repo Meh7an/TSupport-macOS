@@ -2819,7 +2819,8 @@ public enum StarGiftNftLoomLibrary {
             if !onchainSale, !StarsHooks.shared.restrictGiftResaleToStars, (AppActions.perform(.starsGiftMoveToGiftsAction, context, (context.window, uniqueGift)) ?? nil) != nil {
                 items.append(item(id: "moveToGifts", title: L.gift.transferMoveToGifts, icon: "menu_replace"))
             }
-            if !StarsHooks.shared.restrictGiftResaleToStars, AppActions.perform(.starsCanMakeOnchainGiftOffer, context, uniqueGift) == true {
+            if context.account.supportContext != nil {
+            } else if !StarsHooks.shared.restrictGiftResaleToStars, AppActions.perform(.starsCanMakeOnchainGiftOffer, context, uniqueGift) == true {
                 items.append(item(id: "makeOffer", title: L.starGift.nftOfferToBuy, icon: "menu_paid"))
             } else if !uniqueGift.isMySale, !state.canManage, state.owner != nil {
                 items.append(item(id: "makeOffer", title: L.starGift.nftOfferToBuy, icon: "menu_paid"))

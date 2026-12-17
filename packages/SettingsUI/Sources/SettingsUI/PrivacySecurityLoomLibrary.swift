@@ -334,6 +334,7 @@ private final class PrivacySecurityStore {
             "phonePrefix": (context.myPeer as? TelegramUser)?.phone?.first.map { .string(String($0)) } ?? .null,
             "languageCode": .string(appAppearance.languageCode),
             "debug": .bool(context.debug),
+            "supportMode": .bool(context.account.supportContext != nil),
             "privacy": privacy.map(privacyRecord) ?? .null,
             "canAdjustSensitiveContent": content.map { .bool($0.canAdjustSensitiveContent) } ?? .null,
             "sensitiveContentEnabled": content.map { .bool($0.sensitiveContentEnabled) } ?? .null,

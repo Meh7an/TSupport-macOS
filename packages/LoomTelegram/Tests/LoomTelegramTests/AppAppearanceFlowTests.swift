@@ -21,6 +21,7 @@ import LoomTelegram
 // - auto-night row -> push AutoNightSettingsController, value system/scheduled/disabled
 // - dock icons: tap on an unselected icon -> updateDockSettings (premium without Premium -> Premium boarding); selected icon does nothing
 // - more menu (not on the system theme): New Theme, Export Theme, Share (cloud theme only), Reset (cloud theme or non-basic accent)
+// - a support account has no Your Name Color row, also before the settings arrive (support mode)
 
 final class AppAppearanceFlowTests: XCTestCase {
     private var calls: [String] = []
@@ -173,6 +174,25 @@ final class AppAppearanceFlowTests: XCTestCase {
         XCTAssertTrue(runtime.handle("select", [.string("theme_font_family")]))
         XCTAssertTrue(runtime.handle("pickFont", [.string("serif")]))
         XCTAssertEqual(calls, ["toggleDark:false", "bubbles:true", "nameColor", "autoNight", "fontSize:15", "menu:pickFont:system,serif", "fontFamily:serif"])
+    }
+
+    func testSupportModeHidesYourNameColor() throws {
+        record = base()
+        record["supportMode"] = true
+        record["ready"] = false
+        let runtime = try makeRuntime()
+        XCTAssertNil(find(runtime, "name_color"))
+        record["ready"] = true
+        try XCTUnwrap(publish)(.record(record))
+        _ = runtime.flush()
+        XCTAssertNil(find(runtime, "name_color"))
+        for id in ["theme_night_mode", "theme_chat_mode", "theme_text_size", "theme_auto_night"] {
+            XCTAssertNotNil(find(runtime, id), id)
+        }
+        record["supportMode"] = false
+        try XCTUnwrap(publish)(.record(record))
+        _ = runtime.flush()
+        XCTAssertNotNil(find(runtime, "name_color"))
     }
 
     func testBubbledMonochromeAndDock() throws {

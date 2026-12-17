@@ -2894,7 +2894,7 @@ func userInfoEntries<Context: AccountContextProtocol>(view: PeerView, arguments:
                 
                 if let cachedUserData = view.cachedData as? CachedUserData {
                     if let birthday = cachedUserData.birthday {
-                        infoBlock.append(.birthday(sectionId: sectionId, text: birthday.formattedYears, birthday.isEligble, viewType: .singleItem))
+                        infoBlock.append(.birthday(sectionId: sectionId, text: birthday.formattedYears, birthday.isEligble && arguments.context.account.supportContext == nil, viewType: .singleItem))
                     }
                 }
                 if let cachedUserData = view.cachedData as? CachedUserData {

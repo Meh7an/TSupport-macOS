@@ -717,8 +717,9 @@ enum ChatListLoomRows {
         }
         let isTopic = thread != nil
         var ring = ""
-        let live = !isTopic && item.storyStats?.hasLiveItems == true && peer.id != context.peerId
-        if !isTopic, let stats = item.storyStats, stats.totalCount > 0, peer.id != context.peerId {
+        let showsStories = context.account.supportContext == nil
+        let live = !isTopic && showsStories && item.storyStats?.hasLiveItems == true && peer.id != context.peerId
+        if !isTopic, showsStories, let stats = item.storyStats, stats.totalCount > 0, peer.id != context.peerId {
             ring = "chatlist-ring:\(stats.totalCount):\(stats.unseenCount):\(stats.hasUnseenCloseFriends ? 1 : 0)\(TelegramUtilsHooks.shared.peerIsForum(peer) ? "f" : "")\(live ? "l" : "")"
         }
         let messages = item.messages.map { $0._asMessage() }
