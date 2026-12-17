@@ -27,8 +27,8 @@ final class GeneralSettingsFlowTests: XCTestCase {
         runtime.perform(action: try XCTUnwrap(row.style.onTap), on: row)
     }
 
-    private static func state(predict: Bool = true, assistant: Bool = false, forceTouch: Int = 1, sending: String = "enter") -> Value {
-        var fields: [String: Value] = ["ready": .bool(true), "predictEmoji": .bool(predict), "showAssistant": .bool(assistant), "forceTouch": .int(forceTouch), "sending": .string(sending), "liteMode": .bool(true), "plugins": .bool(true)]
+    private static func state(predict: Bool = true, assistant: Bool = false, forceTouch: Int = 1, sending: String = "enter", supportMode: Bool = false) -> Value {
+        var fields: [String: Value] = ["ready": .bool(true), "predictEmoji": .bool(predict), "showAssistant": .bool(assistant), "forceTouch": .int(forceTouch), "sending": .string(sending), "liteMode": .bool(true), "plugins": .bool(true), "supportMode": .bool(supportMode)]
         for key in ["spellWhileTyping", "spellGrammar", "spellAuto", "emojiReplacements", "bigEmoji", "contactsTab", "callsTab", "statusBar", "previewChats", "rtf", "largePhotos", "profileId"] {
             fields[key] = .bool(false)
         }
@@ -81,6 +81,20 @@ final class GeneralSettingsFlowTests: XCTestCase {
         let all = ids(runtime)
         XCTAssertTrue(all.contains("predictEmoji"))
         XCTAssertFalse(all.contains("contactsTab"))
+    }
+
+    func testSupportModeHidesTheTabSwitches() throws {
+        let h = Harness()
+        let runtime = try runtime(h)
+        h.push?(Self.state(supportMode: true))
+        let all = ids(runtime)
+        XCTAssertFalse(all.contains("contactsTab"))
+        XCTAssertFalse(all.contains("callsTab"))
+        XCTAssertTrue(all.contains("statusBar"))
+        XCTAssertTrue(all.contains("previewChats"))
+        h.push?(Self.state(supportMode: false))
+        XCTAssertTrue(ids(runtime).contains("contactsTab"))
+        XCTAssertTrue(ids(runtime).contains("callsTab"))
     }
 
     func testActions() throws {

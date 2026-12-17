@@ -181,8 +181,10 @@ Screen {
         SectionGap()
         Header(text: l10n("SessionPreview.AcceptHeader"))
         Card {
-            SwitchRow(title: l10n("SessionPreview.Accept.Secret"), on: details.secret, id: "secret")
-            RowSeparator()
+            if !details.supportMode {
+                SwitchRow(title: l10n("SessionPreview.Accept.Secret"), on: details.secret, id: "secret")
+                RowSeparator()
+            }
             SwitchRow(title: l10n("SessionPreview.Accept.Calls"), on: details.calls, id: "calls")
         }
     }

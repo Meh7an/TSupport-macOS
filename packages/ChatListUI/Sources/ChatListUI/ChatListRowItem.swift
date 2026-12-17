@@ -792,7 +792,7 @@ public class ChatListRowItem: ChatListRow {
         self.isMuted = isMuted
         self.readState = readState
         
-        if let story = story, peer?.id != context.peerId {
+        if let story = story, peer?.id != context.peerId, context.account.supportContext == nil {
             self.avatarStoryIndicator = .init(stats: story, presentation: theme, isRoundedRect: peer.map { TelegramUtilsHooks.shared.peerIsForum($0) } == true)
         } else {
             self.avatarStoryIndicator = nil

@@ -183,7 +183,7 @@ final class StoryInputFlowTests: XCTestCase {
 
     private func channel(
         sharable: Bool = true, seenCount: Int = 1200, likeCount: Int = 0, shareCount: Int = 0,
-        hasReaction: Bool = false, decimalSeparator: String = "."
+        hasReaction: Bool = false, decimalSeparator: String = ".", repostable: Bool = true
     ) -> Value {
         return .record([
             "kind": .string("channel"),
@@ -194,6 +194,7 @@ final class StoryInputFlowTests: XCTestCase {
                 "seenCount": .int(seenCount),
                 "decimalSeparator": .string(decimalSeparator),
                 "sharable": .bool(sharable),
+                "repostable": .bool(repostable),
                 "reactedCount": .int(likeCount),
                 "forwardCount": .int(shareCount),
                 "hasReaction": .bool(hasReaction),
@@ -241,6 +242,16 @@ final class StoryInputFlowTests: XCTestCase {
         }
         XCTAssertNil(element("channel.likeCount", in: root))
         XCTAssertNil(element("channel.shareCount", in: root))
+    }
+
+    func testSupportModeHidesRepostAndKeepsShare() throws {
+        let (root, runtime) = try layoutChannel(channel(repostable: false))
+        XCTAssertNil(element("channel.repost", in: root))
+        let share = try XCTUnwrap(element("channel.share", in: root))
+        XCTAssertNotNil(share.style.onTap)
+        _ = runtime.handle("update", [channel(repostable: true)])
+        _ = runtime.flush()
+        XCTAssertNotNil(element("channel.repost", in: try XCTUnwrap(runtime.root)))
     }
 
     func testChannelBarCountsOverlapTheLikeByFive() throws {

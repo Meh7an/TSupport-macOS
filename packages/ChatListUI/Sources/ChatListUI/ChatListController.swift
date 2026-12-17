@@ -894,7 +894,13 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
                 self.preloadStoryResourceDisposables.removeAll()
             }
         }
-        self.preloadStorySubscriptionsDisposable = (self.context.engine.messages.preloadStorySubscriptions(isHidden: self.mode.groupId == .archive, preferHighQuality: preferHighQualityStories)
+        let preloadStorySubscriptions: Signal<[EngineMedia.Id: StoryPreloadInfo], NoError>
+        if self.context.account.supportContext != nil {
+            preloadStorySubscriptions = .single([:])
+        } else {
+            preloadStorySubscriptions = self.context.engine.messages.preloadStorySubscriptions(isHidden: self.mode.groupId == .archive, preferHighQuality: preferHighQualityStories)
+        }
+        self.preloadStorySubscriptionsDisposable = (preloadStorySubscriptions
                    |> deliverOnMainQueue).start(next: { [weak self] resources in
                        guard let `self` = self else {
                            return
@@ -1116,7 +1122,7 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
 
         
         let storyState: Signal<EngineStorySubscriptions?, NoError>
-        if self.mode.groupId == .root {
+        if self.mode.groupId == .root, context.account.supportContext == nil {
             storyState = combineLatest(context.engine.messages.storySubscriptions(isHidden: true), HiddenChatsContext.context(for: context.account).visibility) |> map { stories, visibility in
                 return Optional(visibility.apply(to: stories))
             }
@@ -1345,7 +1351,7 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
             if state.mode == .plain, !update.list.hasLater, state.splitState != .minimisize, state.filterData.filter == .allChats, state.forumPeer == nil {
                 if suggestions.contains(.setupBirthday), myBirthday == nil {
                     additionItems.append(.birthdays([]))
-                } else {
+                } else if context.account.supportContext == nil {
                     if !birthdays.isEmpty {
                         additionItems.append(.birthdays(birthdays))
                     }

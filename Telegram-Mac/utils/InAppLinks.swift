@@ -1043,6 +1043,15 @@ func executeTrackedFeedMessageLink(_ value: Any, report: @escaping (EngineFeedAc
     }
 }
 
+private func supportRefusesPremiumOfferLink(context: AccountContext, afterComplete: (Bool) -> Void) -> Bool {
+    guard context.account.supportContext != nil else {
+        return false
+    }
+    showModalText(for: context.window, text: L.premium.boardingPaymentNotAvailalbe)
+    afterComplete(true)
+    return true
+}
+
 func execute(inapp:inAppLink, window: Window? = nil, isExternal: Bool = false, afterComplete: @escaping(Bool)->Void = { _ in }) {
     execute(inapp: inapp, window: window, isExternal: isExternal, afterComplete: afterComplete, analyticsContext: nil)
 }
@@ -1946,6 +1955,9 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
             afterComplete(true)
             return
         case let .send_gift(subSection):
+            if supportRefusesPremiumOfferLink(context: context, afterComplete: afterComplete) {
+                return
+            }
             switch subSection {
             case .none:
                 multigift(context: context)
@@ -1993,6 +2005,9 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
             afterComplete(true)
             return
         case let .business(subSection):
+            if supportRefusesPremiumOfferLink(context: context, afterComplete: afterComplete) {
+                return
+            }
             switch subSection {
             case .none:
                 if let controller = PremiumBoardingController(context: context, source: .business_standalone, focusOnItemTag: nil) {
@@ -2006,6 +2021,9 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
             afterComplete(true)
             return
         case let .stars(subSection):
+            if supportRefusesPremiumOfferLink(context: context, afterComplete: afterComplete) {
+                return
+            }
             switch subSection {
             case .none:
                 if let controller = Star_ListScreen(context: context, source: .account) {
@@ -2029,6 +2047,9 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
             afterComplete(true)
             return
         case .premium:
+            if supportRefusesPremiumOfferLink(context: context, afterComplete: afterComplete) {
+                return
+            }
             if let controller = PremiumBoardingController(context: context, source: .settings) as? ModalViewController {
                 showModal(with: controller, for: getWindow(context))
             }
@@ -2405,6 +2426,9 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
         })
         afterComplete(true)
     case let .multigift(_, context):
+        if supportRefusesPremiumOfferLink(context: context, afterComplete: afterComplete) {
+            return
+        }
         let behaviour = SelectContactsBehavior.init(settings: [.contacts, .remote, .excludeBots], excludePeerIds: [], limit: 10)
         
         _ = selectModalPeers(window: getWindow(context), context: context, title: L.premium.giftTitle, behavior: behaviour).start(next: { peerIds in
@@ -2440,6 +2464,9 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
         BrowserStateContext.get(context).open(tab: .tonsite(url: link), analyticsContext: analyticsContext, scope: .baseline)
         afterComplete(true)
     case let .starsTopup(_, amount, purpose, context):
+        if supportRefusesPremiumOfferLink(context: context, afterComplete: afterComplete) {
+            return
+        }
         let balanceRaw: Signal<StarsAmount?, NoError> = context.starsContext.state |> map { $0?.balance }
         let balanceFirst: Signal<StarsAmount?, NoError> = balanceRaw |> take(1)
         let balance: Signal<StarsAmount?, NoError> = balanceFirst |> deliverOnMainQueue
@@ -2488,6 +2515,9 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
         })
         afterComplete(true)
     case let .starsInfo(_, context, isTon):
+        if supportRefusesPremiumOfferLink(context: context, afterComplete: afterComplete) {
+            return
+        }
         if let controller = Star_ListScreen(context: context, currency: isTon ? .ton : .stars, source: .account) {
             showModal(with: controller, for: getWindow(context))
         }

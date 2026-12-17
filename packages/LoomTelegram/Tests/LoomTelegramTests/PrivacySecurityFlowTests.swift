@@ -21,6 +21,7 @@ import LoomTelegram
 // 15. Lockdown Mode opens Lockdown settings
 // 16. the 2FA state is fetched again on every appearance; a settings search focus is revealed on appear
 // 17. app trust only
+// 24. a support account hides Passkey, Gifts, Suggest Frequent Contacts and Delete All Cloud Drafts and keeps the rest (support mode)
 // Implemented in SettingsUI PrivacySecurityLoomLibrary (needs TelegramCore, so not asserted here):
 // 18. the screen keeps its own privacy settings (the caller's initial value, then the server's) and every page folds its result back: the kind's setting and the global settings for all, voiceCallsP2P for calls, bio, birthday, voice messages, gifts and saved music, phoneDiscoveryEnabled for the phone number, noPaidMessages and the global settings for Messages
 // 19. If Away For and Auto-Delete show the picked value at once, call updateAccountRemovalTimeout / updateGlobalMessageRemovalTimeout (0 sends nil) and then fold it into the settings
@@ -67,7 +68,7 @@ final class PrivacySecurityFlowTests: XCTestCase {
 
     private static let kinds = ["phoneNumber", "presence", "groupInvitations", "voiceCalls", "profilePhoto", "bio", "gifts", "birthday", "savedMusic", "forwards", "voiceMessages", "messages"]
 
-    private func state(twoStep: String = "on", passkeys: Bool = true, passkeysOn: Bool = false, passcode: Bool = true, blocked: Int = 3, loginEmail: Bool = true, hasEmail: Bool = true, privacyLoaded: Bool = true, sensitive: Bool = true, sensitiveOn: Bool = false, suggestions: Bool = true, webSessions: Bool = true, secretPreview: Bool = true, secretPreviewOn: Bool = true) -> Value {
+    private func state(twoStep: String = "on", passkeys: Bool = true, passkeysOn: Bool = false, passcode: Bool = true, blocked: Int = 3, loginEmail: Bool = true, hasEmail: Bool = true, privacyLoaded: Bool = true, sensitive: Bool = true, sensitiveOn: Bool = false, suggestions: Bool = true, webSessions: Bool = true, secretPreview: Bool = true, secretPreviewOn: Bool = true, supportMode: Bool = false) -> Value {
         var privacy: [String: Value] = ["messageAutoremoveTimeout": 604800, "accountRemovalTimeout": 15552000]
         for (index, kind) in Self.kinds.enumerated() {
             privacy[kind] = kind == "messages" ? .record(["mode": "paid", "price": .int(index)]) : .record(["mode": "everybody", "denied": .int(index)])
@@ -80,6 +81,7 @@ final class PrivacySecurityFlowTests: XCTestCase {
             "privacy": privacyLoaded ? .record(privacy) : .null, "canAdjustSensitiveContent": .bool(sensitive),
             "sensitiveOverride": .bool(sensitiveOn), "suggestions": .bool(suggestions), "webSessions": .bool(webSessions),
             "secretPreview": secretPreview ? .bool(secretPreviewOn) : .null,
+            "supportMode": .bool(supportMode),
         ])
     }
 
@@ -298,6 +300,32 @@ final class PrivacySecurityFlowTests: XCTestCase {
         XCTAssertTrue(runtime.handle("reappear"))
         XCTAssertTrue(runtime.handle("reappear"))
         XCTAssertEqual(calls.list, ["refreshTwoStep", "reveal:lockdown", "refreshTwoStep", "refreshTwoStep"])
+    }
+
+    func testSupportModeHidesNormalAccountRows() throws {
+        let (runtime, _, push) = try make()
+        push(state(supportMode: true))
+        for id in ["passkeys", "gifts", "topPeers", "cloudDraft"] {
+            XCTAssertNil(element(runtime, id), id)
+        }
+        for id in ["twoStep", "passcode", "phoneNumber", "birthday", "accountTimeout", "webSessions", "secretPreview", "lockdown"] {
+            XCTAssertNotNil(element(runtime, id), id)
+        }
+        XCTAssertFalse(texts(runtime).contains("PrivacyAndSecurity.ClearCloudDraftsHeader"))
+
+        push(state(passkeys: false, supportMode: true))
+        XCTAssertNotNil(element(runtime, "sensitive"))
+        XCTAssertNil(element(runtime, "topPeers"))
+        XCTAssertNil(element(runtime, "cloudDraft"))
+
+        push(state(passkeys: false, sensitive: false, supportMode: true))
+        XCTAssertNil(element(runtime, "sensitive"))
+        XCTAssertNotNil(element(runtime, "webSessions"))
+
+        push(state(supportMode: false))
+        for id in ["passkeys", "gifts", "topPeers", "cloudDraft"] {
+            XCTAssertNotNil(element(runtime, id), id)
+        }
     }
 
     func testNoFocusRevealsNothing() throws {

@@ -77,7 +77,7 @@ func peerMediaAvailableTabs(context: any AccountContextProtocol, peerId: PeerId,
             }
         }
 
-        if threadInfo == nil, peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel {
+        if threadInfo == nil, peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel, peerId != context.peerId || context.account.supportContext == nil {
             storiesTab = storyListContext.state |> filter { $0.isCacheRead } |> map { state -> (exist: Bool, loaded: Bool) in
                 return (exist: state.totalCount > 0, loaded: true)
             } |> map { data -> (tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool) in

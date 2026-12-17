@@ -22,6 +22,7 @@ import AlertsUI
 import LocalAnimations
 import TelegramTheme
 import TelegramUtils
+import SupportUI
 
 typealias AccountViewController = SettingsUI.AccountViewController<AccountContext>
 
@@ -320,7 +321,7 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
         }))
                 
         showsAIAssistantTab = AIAssistantService.shared.isAssistantTabVisible
-        let showsContactsSlot = showsAIAssistantTab || context.sharedContext.baseSettings.showContactsTab
+        let showsContactsSlot = showsAIAssistantTab || supportShowsOptionalTab(context.sharedContext.baseSettings.showContactsTab, isSupportMode: context.account.supportContext != nil)
         tabController.didChangeTabs = { [weak self] in
             self?.updateTabAccessibility()
         }
@@ -562,8 +563,9 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
         let assistantShown = AIAssistantService.shared.assistantTabVisibility
         prefDisposable.set((combineLatest(settings, assistantShown) |> deliverOnMainQueue).start(next: { [weak self] settings, showAssistant in
             guard let self else { return }
-            self.updateContactsTab(showAssistant: showAssistant, showContacts: settings.showContactsTab)
-            self.tabSlots.setVisible(.calls, settings.showCallsTab)
+            let isSupportMode = self.context.account.supportContext != nil
+            self.updateContactsTab(showAssistant: showAssistant, showContacts: supportShowsOptionalTab(settings.showContactsTab, isSupportMode: isSupportMode))
+            self.tabSlots.setVisible(.calls, supportShowsOptionalTab(settings.showCallsTab, isSupportMode: isSupportMode))
         }))
 
         newsTabDisposable.set((newsFeedEnabled(context: context) |> deliverOnMainQueue).start(next: { [weak self] show in

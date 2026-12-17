@@ -170,7 +170,7 @@ private func settingsRootSource<Context: AccountContextProtocol>(peerView:PeerVi
 
     return SettingsRootSource(
         user: user,
-        story: user != nil ? storyStats?.accountItem : nil,
+        story: user != nil && context.account.supportContext == nil ? storyStats?.accountItem : nil,
         peer: mainPeer,
         isPremium: context.isPremium,
         twoStep: twoStepConfiguration,

@@ -232,6 +232,10 @@ enum L {
         static var delete: String { Localization.translate(key: "Confirm.Delete", hash: 0xd9604f619aeb5782) }
     }
 
+    enum contacts {
+        static var addContact: String { Localization.translate(key: "Contacts.AddContact", hash: 0xe7b5b7f0d8ab5f67) }
+    }
+
     enum context {
         static var alertCopied: String { Localization.translate(key: "Context.Alert.Copied", hash: 0x62453beeeb0a5baf) }
         static var remove: String { Localization.translate(key: "Context.Remove", hash: 0xe402cd838d4d7b96) }

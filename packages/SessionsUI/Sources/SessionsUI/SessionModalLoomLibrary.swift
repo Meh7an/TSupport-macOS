@@ -40,6 +40,7 @@ enum SessionModalLoomLibrary {
         libraries.implementSource("session.details") { [weak context] _, _, update in
             guard let context else { return {} }
             let title = SessionTitlePresentation()
+            let supportMode = context.account.supportContext != nil
             var hasInitialDeviceName = false
             let deviceName = renamedDeviceModel.get()
                 |> deliverOnMainQueue
@@ -55,6 +56,7 @@ enum SessionModalLoomLibrary {
                 let latest = state.sessions.first(where: { $0.hash == session.hash }) ?? session
                 var record = details(latest, renamedDevice: session.isCurrent ? renamedDevice : nil)
                 record["renamedWhileOpen"] = .bool(renamedWhileOpen)
+                record["supportMode"] = .bool(supportMode)
                 guard session.isCurrent else {
                     update(.record(record))
                     return

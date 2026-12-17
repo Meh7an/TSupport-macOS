@@ -367,6 +367,7 @@ enum L {
     }
 
     enum premium {
+        static var boardingPaymentNotAvailalbe: String { Localization.translate(key: "Premium.Boarding.Payment.NotAvailalbe", hash: 0x687701322bb47948) }
         static var giftTitle: String { Localization.translate(key: "Premium.Gift.Title", hash: 0x8547bdc056edb93f) }
         static var offsetAlreadyHave: String { Localization.translate(key: "Premium.Offset.AlreadyHave", hash: 0xa9eed116177fd7d2) }
     }

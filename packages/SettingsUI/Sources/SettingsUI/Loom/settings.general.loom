@@ -59,12 +59,14 @@ SettingsScreen {
         SectionGap().frame(height: 16)
         TableHeader(text: l10n("GeneralSettings.InterfaceHeader"))
         Card {
-            if !data.showAssistant {
-                SwitchRow(title: l10n("GeneralSettings.ShowContactsTab"), on: data.contactsTab, id: "contactsTab")
+            if !data.supportMode {
+                if !data.showAssistant {
+                    SwitchRow(title: l10n("GeneralSettings.ShowContactsTab"), on: data.contactsTab, id: "contactsTab")
+                    RowSeparator()
+                }
+                SwitchRow(title: l10n("GeneralSettings.ShowCallsTab"), on: data.callsTab, id: "callsTab")
                 RowSeparator()
             }
-            SwitchRow(title: l10n("GeneralSettings.ShowCallsTab"), on: data.callsTab, id: "callsTab")
-            RowSeparator()
             SwitchRow(title: l10n("GeneralSettings.StatusBarItem"), on: data.statusBar, id: "statusBar")
             RowSeparator()
             SwitchRow(title: l10n("GeneralSettings.PreviewChats.Text"), on: data.previewChats, id: "previewChats")

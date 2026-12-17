@@ -14,6 +14,7 @@ import LoomTelegram
 // - Close/Escape/click outside: non-premium content needing premium asks Discard Changes (header/text/OK); confirming discards the draft (.empty); otherwise cancel hands the draft back to the composer; asserted
 // - Premium toast under the toolbar for non-premium users when content needs premium (send vs edit wording, reserve pushes the canvas); its link opens premium boarding; hidden for premium users and secret chats; asserted
 // - Send lock badge while content needs premium; app side status source
+// - A support account (supportMode) has rich text unlocked like Premium: no toast, no star badges on list/table; AI stays Premium-only; asserted
 // - AI: non-premium shows AiPremiumRequired with Learn More -> premium boarding; premium opens the AI modal (selection -> translate/style, none -> compose); asserted
 // - Send: empty -> EmptyMessage notice; empty while editing -> delete the message and close; secret chat + rich -> fallback confirm (SendFormattedText / SecretChatFormattedTextInfo / Send) or SecretChatEmptyDraft info; non-premium rich -> Send/Edit Without Formatting confirm with Remove Formatting checked: checked strips formatting, unchecked opens premium; otherwise direct delivery; asserted
 // - Each confirmation commits only once (pending snapshot is cleared); asserted
@@ -264,6 +265,31 @@ final class RichTextEditorFlowTests: XCTestCase {
         secretCalls.statusUpdate?(.record(["contentHeight": .int(100), "needsPremium": .bool(true)]))
         XCTAssertNil(element("premiumToast", in: secret))
         XCTAssertEqual(element("editor", in: secret)?.style.image, "richTextEditor.canvas:62")
+    }
+
+    func testSupportModeUnlocksRichTextButKeepsAIPremium() throws {
+        let calls = EditorCalls()
+        let runtime = try editorScreen(calls, state: ["isPremium": .bool(false), "supportMode": .bool(true), "isSecretChat": .bool(false)])
+        calls.statusUpdate?(.record(["contentHeight": .int(400), "needsPremium": .bool(true)]))
+        XCTAssertNil(element("premiumToast", in: runtime))
+        XCTAssertEqual(element("editor", in: runtime)?.style.image, "richTextEditor.canvas:62")
+        for id in ["list", "table"] {
+            let button = try XCTUnwrap(element(id, in: runtime), id)
+            var images: [String] = []
+            func visit(_ e: Element) { if e.kind == .image { images.append(e.style.image) }; e.children.forEach(visit) }
+            visit(button)
+            XCTAssertFalse(images.contains("richEditorIcon:starBadge"), id)
+        }
+        try tap("ai", in: runtime)
+        XCTAssertEqual(calls.openedAI, 0)
+        XCTAssertEqual(calls.alerts.first?.0, "RichTextEditorWindow.AiPremiumRequired")
+
+        let normal = try editorScreen(EditorCalls(), state: ["isPremium": .bool(false), "supportMode": .bool(false)])
+        let list = try XCTUnwrap(element("list", in: normal))
+        var images: [String] = []
+        func visit(_ e: Element) { if e.kind == .image { images.append(e.style.image) }; e.children.forEach(visit) }
+        visit(list)
+        XCTAssertTrue(images.contains("richEditorIcon:starBadge"))
     }
 
     func testEditorSendPathsAndNonPremiumAI() throws {

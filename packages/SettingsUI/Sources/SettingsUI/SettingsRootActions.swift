@@ -27,6 +27,7 @@ enum SettingsRootAction {
     case set2Fa(TwoStepVeriticationAccessConfiguration?)
     case account(AccountWithInfo)
     case addAccount([AccountWithInfo])
+    case addContact
     case stories
     case wallet
     case bot(AttachMenuBot)
@@ -62,6 +63,7 @@ enum SettingsRootAction {
         case .set2Fa: return "set2Fa"
         case let .account(info): return "account:\(info.account.id.int64)"
         case .addAccount: return "addAccount"
+        case .addContact: return "addContact"
         case .stories: return "stories"
         case .wallet: return "wallet"
         case let .bot(bot): return "bot:\(bot.peer.id.toInt64())"
@@ -98,6 +100,7 @@ enum SettingsRootAction {
         case "setProfileColor": return source.peer.map { SettingsRootAction.setProfileColor($0) }
         case "set2Fa": return source.protectsAccount ? .set2Fa(source.twoStep) : nil
         case "addAccount": return source.addAccountTargets.map { SettingsRootAction.addAccount($0) }
+        case "addContact": return source.supportMode ? .addContact : nil
         case "stories": return .stories
         case "wallet": return source.showsWallet ? .wallet : nil
         case "proxy": return source.proxyStatus != nil ? .proxy : nil
@@ -273,6 +276,8 @@ extension SettingsRootLoom {
             }
         case let .addAccount(accounts):
             addAccount(accounts)
+        case .addContact:
+            LoomScreens.open("contacts.add", context: context, presentation: .modal)
         case .stories:
             AppActions.perform(.settingsPushPeerInfo, context, (context.bindings.rootNavigation(), context.peerId, false))
         case .wallet:

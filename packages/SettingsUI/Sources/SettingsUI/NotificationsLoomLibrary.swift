@@ -189,11 +189,13 @@ private final class NotificationPreferencesStore {
         let accounts = context.sharedContext.activeAccountsWithInfo |> map { $0.accounts.count } |> distinctUntilChanged
         let authorization = (AppActions.perform(.notificationAuthorizationStatus, context) ?? .single(.authorized)) |> distinctUntilChanged
         let base = combineLatest(queue: .mainQueue(), appNotificationSettings(accountManager: accountManager), context.engine.notificationPreferences(), exceptions.exceptions, accounts, authorization, context.engine.peers.notificationSoundList())
+        let supportMode = context.account.supportContext != nil
         return combineLatest(queue: .mainQueue(), base, session.get(), inAppSounds.get()) |> map { base, session, inAppSounds in
             let (settings, global, exceptions, accountCount, authorization, soundList) = base
             return Self.preferencesRecord(
                 settings: settings, global: global, exceptions: exceptions, accountCount: accountCount,
-                authorization: authorization, soundList: soundList, session: session, inAppSounds: inAppSounds
+                authorization: authorization, soundList: soundList, session: session, inAppSounds: inAppSounds,
+                supportMode: supportMode
             )
         }
     }
@@ -201,7 +203,7 @@ private final class NotificationPreferencesStore {
     private static func preferencesRecord(
         settings: InAppNotificationSettings, global: GlobalNotificationSettingsSet, exceptions: [NotificationException],
         accountCount: Int, authorization: NotificationAuthorizationStatus, soundList: NotificationSoundList?,
-        session: Session, inAppSounds: Bool
+        session: Session, inAppSounds: Bool, supportMode: Bool
     ) -> Value {
         let unreadTags = settings.totalUnreadCountIncludeTags.compactMap { tag -> Value? in
             switch tag {
@@ -232,6 +234,7 @@ private final class NotificationPreferencesStore {
             "unreadTags": .list(unreadTags),
             "unreadCountCategory": .string(String(describing: settings.totalUnreadCountDisplayCategory)),
             "contactsJoined": .bool(global.contactsJoined),
+            "supportMode": .bool(supportMode),
             "session": currentSession ?? .null,
             "privateChatsEnabled": .bool(global.privateChats.enabled),
             "groupChatsEnabled": .bool(global.groupChats.enabled),

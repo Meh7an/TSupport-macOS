@@ -706,10 +706,17 @@ func settingsSearchableItems<Context: AccountContextProtocol>(context: Context, 
                 })
             })
             allItems.append(faq)
-            
-            return allItems
+
+            guard context.account.supportContext != nil else {
+                return allItems
+            }
+            return allItems.filter { !supportHiddenSearchItems.contains($0.id) }
     }
 }
+
+private let supportHiddenSearchItems: Set<SettingsSearchableItemId> = [
+    .profile(0), .profile(1), .profile(2), .profile(3), .notifications(21), .privacy(14), .privacy(15), .support(0),
+]
 
 
 

@@ -757,10 +757,12 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
         
 
         
-        window.set(handler: { [weak self] _ -> KeyHandlerResult in
-            self?.rightController.push(ChatController(context: context, chatLocation: .peer(context.peerId)))
-            return .invoked
-        }, with: self, for: .Zero, priority: .low, modifierFlags: [.command])
+        if context.account.supportContext == nil {
+            window.set(handler: { [weak self] _ -> KeyHandlerResult in
+                self?.rightController.push(ChatController(context: context, chatLocation: .peer(context.peerId)))
+                return .invoked
+            }, with: self, for: .Zero, priority: .low, modifierFlags: [.command])
+        }
         
         
         window.set(handler: { [weak self] _ -> KeyHandlerResult in

@@ -148,7 +148,7 @@ extension ChatController {
             translateSignal = .single(nil)
         }
 
-        if chatLocation().peerId.namespace == Namespaces.Peer.CloudUser || chatLocation().peerId.namespace == Namespaces.Peer.CloudChannel, chatLocation().peerId != context.peerId, mode == .history {
+        if chatLocation().peerId.namespace == Namespaces.Peer.CloudUser || chatLocation().peerId.namespace == Namespaces.Peer.CloudChannel, chatLocation().peerId != context.peerId, mode == .history, context.account.supportContext == nil {
             self.stories = PeerExpiringStoryListContext(account: context.account, peerId: peerId)
         } else {
             self.stories = nil
