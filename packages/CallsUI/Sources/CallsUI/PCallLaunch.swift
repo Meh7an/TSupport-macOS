@@ -25,7 +25,9 @@ public func phoneCall(context: any AccountContextProtocol, peerId:PeerId, ignore
 }
 
 public func phoneCall(account: Account, sharedContext: any SharedAccountContextProtocol, window: Window?, peerId:PeerId, ignoreSame:Bool = false, isVideo: Bool = false) -> Signal<PCallResult, NoError> {
-    
+    if account.supportContext != nil {
+        return .complete()
+    }
     let alertWindow = window ?? CallsCoreHooks.shared.activeWindow()
     
     let signal: Signal<(Bool, Bool?), NoError>

@@ -296,7 +296,7 @@ public final class NotificationListener {
                         }
 
                         if message.author?.id != account.peerId || message.wasScheduled {
-                            if !self.shouldPresent(accountId: account.id, wasScheduled: message.wasScheduled) {
+                            if !self.shouldPresent(account: account, wasScheduled: message.wasScheduled) {
                                 alreadyNotified.record(source.key(for: message))
                                 continue
                             }
@@ -590,7 +590,7 @@ public final class NotificationListener {
             if !primary, !inAppSettings.notifyAllAccounts {
                 return
             }
-            if !self.shouldPresent(accountId: account.id, wasScheduled: false) {
+            if !self.shouldPresent(account: account, wasScheduled: false) {
                 return
             }
             for story in notifications {
@@ -625,7 +625,12 @@ public final class NotificationListener {
         }), forKey: account.id)
     }
 
-    private func shouldPresent(accountId: AccountRecordId, wasScheduled: Bool) -> Bool {
+    private func shouldPresent(account: Account, wasScheduled: Bool) -> Bool {
+        if let supportContext = account.supportContext, !supportContext.currentInAppNotifications {
+            let appInFocus = self.activeAccounts.primary.flatMap { hooks.isKeyWindow($0.id) } ?? false
+            return wasScheduled || !appInFocus
+        }
+        let accountId = account.id
         if accountId != self.activeAccounts.primary?.id {
             return true
         }

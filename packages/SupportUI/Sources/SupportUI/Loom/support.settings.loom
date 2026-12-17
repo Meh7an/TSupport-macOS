@@ -111,6 +111,15 @@ Screen {
         }
         Footer(text: l10n("Support.HideOutgoingOnly.Info"))
         SectionGap()
+        Card {
+            SwitchRow(title: l10n("Support.Quiet.AutoDownload"), on: isOn("automaticMediaDownload"), id: "automaticMediaDownload")
+            RowSeparator()
+            SwitchRow(title: l10n("Support.Quiet.HideProfilePhotos"), on: isOn("hideProfilePhotos"), id: "hideProfilePhotos")
+            RowSeparator()
+            SwitchRow(title: l10n("Support.Quiet.InAppNotifications"), on: isOn("inAppNotifications"), id: "inAppNotifications")
+        }
+        Footer(text: l10n("Support.Quiet.Info"))
+        SectionGap()
         Header(text: l10n("Support.ChatLoading.Header"))
         Card {
             PeriodRow(period: 86400)

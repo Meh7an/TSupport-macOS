@@ -111,6 +111,9 @@ extension ChatController {
         }
 
         chatInteraction.joinGroupCall = { [weak self] activeCall, joinHash in
+            if context.account.supportContext != nil {
+                return
+            }
             let groupCall = self?.chatInteraction.presentation.groupCall
             var currentActiveCall = groupCall?.activeCall
             var activeCall: CachedChannelData.ActiveCall? = activeCall

@@ -233,7 +233,11 @@ private final class PeerMediaListSource {
             chatHistoryViewForLocation(.Initial(count: count, scrollPosition: nil), context: context, chatLocation: .peer(peerId), fixedCombinedReadStates: nil, tag: .tag(tags), chatLocationInput: location)
         }
         let timeDifference = context.timeDifference
-        return combineLatest(history, automaticDownloadSettings(postbox: context.account.postbox)) |> map { view, settings -> (PeerMediaUpdate, [PeerMediaSharedEntry]?) in
+        let supportForcesOff: Signal<Bool, NoError> = context.account.supportContext.map { $0.automaticMediaDownload |> map { !$0 } } ?? .single(false)
+        let downloadSettings = combineLatest(automaticDownloadSettings(postbox: context.account.postbox), supportForcesOff) |> map { settings, forcesOff in
+            return forcesOff ? settings.withUpdatedAutomaticDownload(false) : settings
+        }
+        return combineLatest(history, downloadSettings) |> map { view, settings -> (PeerMediaUpdate, [PeerMediaSharedEntry]?) in
             switch view {
             case .Loading:
                 return (PeerMediaUpdate(searchState: state, contentSettings: context.contentSettings), nil)

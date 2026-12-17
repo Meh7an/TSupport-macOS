@@ -8,6 +8,7 @@
 // 7. Held chats show Load more, which loads from the held time; while loading the row is disabled; with everything loaded there is no row (load more).
 // 8. The chatLoadPeriod focus reveals the checked period once the settings arrive (period focus).
 // 9. AFTER SENDING checks the stored switchBehavior; another choice stores it through supportSettings.setSwitchBehavior, the checked one does nothing, and the switchBehavior focus reveals the checked row (after sending).
+// 10. Auto-download media, Hide profile photos and In-app notifications switches show and store automaticMediaDownload, hideProfilePhotos and inAppNotifications, off when not stored (quiet switches).
 import XCTest
 @testable import LoomCore
 import LoomCompiler
@@ -129,6 +130,27 @@ final class SupportSettingsFlowTests: XCTestCase {
         try tap(runtime, "fixChatsOrder")
         try tap(runtime, "hideChatsWithoutIncomingMessages")
         XCTAssertEqual(calls, ["set:fixChatsOrder:off", "set:hideChatsWithoutIncomingMessages:on", "set:fixChatsOrder:on", "set:hideChatsWithoutIncomingMessages:off"])
+    }
+
+    func testQuietSwitchesStoreTheirKeys() throws {
+        let runtime = try makeRuntime(settings: Self.settings())
+        try tap(runtime, "automaticMediaDownload")
+        try tap(runtime, "hideProfilePhotos")
+        try tap(runtime, "inAppNotifications")
+        XCTAssertEqual(calls, ["set:automaticMediaDownload:on", "set:hideProfilePhotos:on", "set:inAppNotifications:on"])
+        update?(.record([
+            "automaticMediaDownload": .bool(true),
+            "hideProfilePhotos": .bool(true),
+            "inAppNotifications": .bool(true),
+            "chatLoadPeriod": .int(604800),
+            "switchBehavior": .int(1),
+        ]))
+        _ = runtime.flush()
+        calls = []
+        try tap(runtime, "automaticMediaDownload")
+        try tap(runtime, "hideProfilePhotos")
+        try tap(runtime, "inAppNotifications")
+        XCTAssertEqual(calls, ["set:automaticMediaDownload:off", "set:hideProfilePhotos:off", "set:inAppNotifications:off"])
     }
 
     func testShortPeriodsApplyAtOnceAndTheCheckedOneDoesNothing() throws {

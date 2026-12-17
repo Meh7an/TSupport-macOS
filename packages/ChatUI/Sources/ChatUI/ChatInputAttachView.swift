@@ -195,7 +195,7 @@ enum ChatInputAttachMenu {
             let isAssistant = chatInteraction.mode.customChatContents?.kind.isAIAssistant == true
 
             if !isAssistant, let peer = chatInteraction.presentation.mainPeer {
-                if context.premiumLimits.show_premium_gift_in_attach_menu, !peer.isPremium, peer.isUser {
+                if context.premiumLimits.show_premium_gift_in_attach_menu, !peer.isPremium, peer.isUser, context.account.supportContext == nil {
                     items.append(ContextMenuItem(L.inputAttach.popoverGift, handler: {
                         if let gifting = AppActions.perform(.featureMakeGiftingModal, context, (peerId, false)) ?? nil {
                             showModal(with: gifting, for: context.window, morphSource: anchor)
@@ -204,7 +204,7 @@ enum ChatInputAttachMenu {
                 }
             }
 
-            if #available(macOS 10.15, *), !isAssistant, context.appConfiguration.getBoolValue("wallet_available", orElse: false), chatMode != .scheduled, let user = peer as? TelegramUser,
+            if #available(macOS 10.15, *), !isAssistant, context.appConfiguration.getBoolValue("wallet_available", orElse: false), context.account.supportContext == nil, chatMode != .scheduled, let user = peer as? TelegramUser,
                user.canBeDirectRecipient(accountPeerId: context.peerId) {
                 items.append(ContextMenuItem(L.chatInput.attachViewMoney, handler: {
                     showWalletSendMoney(chatInteraction: chatInteraction, user: user, flyIntoChat: true, morphSource: anchor)

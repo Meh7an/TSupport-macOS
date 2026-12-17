@@ -228,7 +228,7 @@ public final class LoomPeerAvatars: LoomImageSource, LoomPeerLookup {
         let update = load.update
         let main = !roundsForumAvatars && peer.isMonoForum ? (peer as? TelegramChannel)?.linkedMonoforumId.flatMap { peers[$0] } : nil
         let font = load.font ?? placeholderFont(load.size)
-        if let cached = LoomPeerAvatars.cachedImage(peer, main: main, size: load.size, scale: load.scale, font: font, roundsForumAvatars: roundsForumAvatars) {
+        if account.supportContext?.currentHideProfilePhotos != true, let cached = LoomPeerAvatars.cachedImage(peer, main: main, size: load.size, scale: load.scale, font: font, roundsForumAvatars: roundsForumAvatars) {
             load.disposable.set(nil)
             update(cached, false)
             return

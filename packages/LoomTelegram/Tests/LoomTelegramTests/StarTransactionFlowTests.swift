@@ -12,7 +12,7 @@ final class StarTransactionFlowTests: XCTestCase {
         "previewMedia, openApps, openStars, openAffiliate (closes first): testPaidMediaPreviewAffiliateAndDescLinks",
         "convertStars: the convert quote, the confirmation, the too-late notice and the converted toast: testStarGiftConvertProfileToggleUpgradeAuthorAndDelete",
         "displayOnMyPage: show/hide on the profile with its toast: testStarGiftConvertProfileToggleUpgradeAuthorAndDelete",
-        "sendGift: the Send Gift badge on the sender row: testStarGiftConvertProfileToggleUpgradeAuthorAndDelete",
+        "sendGift: the Send Gift badge on the sender row: testStarGiftConvertProfileToggleUpgradeAuthorAndDelete; none on support accounts: testSupportModeHidesTheSendGiftBadge",
         "upgrade and giftUpgrade (prepaid upgrade hash): testStarGiftConvertProfileToggleUpgradeAuthorAndDelete, testUniqueGiftActionsPrepaidGiftUpgradeAndDisplayButton",
         "the gift author's context menu opens the picked peer: testStarGiftConvertProfileToggleUpgradeAuthorAndDelete (openAuthorMenu)",
         "deleteGift: the delete confirmation, deletion, close and toast: testStarGiftConvertProfileToggleUpgradeAuthorAndDelete",
@@ -325,6 +325,25 @@ final class StarTransactionFlowTests: XCTestCase {
             "closeModals",
             "changeFee",
         ])
+    }
+
+    func testSupportModeHidesTheSendGiftBadge() throws {
+        let flow = Flow()
+        let runtime = try makeRuntime(flow)
+        let fields: [String: Value] = [
+            "purpose": "starGift", "hasStarGift": true, "hasReference": true, "author": ["address": "gifts"],
+            "peer": ["id": "200", "compact": "Alice", "user": true], "ownerPeer": ["channel": false],
+            "convertDeadline": 100, "now": 50,
+            "gift": ["title": "Red Rose", "generic": ["price": 50], "saved": true, "convertStars": 42, "canUpgrade": true]
+        ]
+        try XCTUnwrap(flow.publish)(transaction(fields))
+        _ = runtime.flush()
+        XCTAssertNotNil(find(runtime.root, id: "badge.peer"))
+
+        try XCTUnwrap(flow.publish)(transaction(fields.merging(["supportMode": true]) { $1 }))
+        _ = runtime.flush()
+        XCTAssertNil(find(runtime.root, id: "badge.peer"))
+        XCTAssertNotNil(find(runtime.root, id: "giftSticker"))
     }
 
     func testStarGiftConvertProfileToggleUpgradeAuthorAndDelete() throws {

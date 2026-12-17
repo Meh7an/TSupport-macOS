@@ -136,6 +136,10 @@ enum L {
         static var title: String { Localization.translate(key: "ProxySettings.Title", hash: 0x699d400e91372131) }
     }
 
+    enum support {
+        static var loginCountryName: String { Localization.translate(key: "Support.Login.CountryName", hash: 0x3095fc7875b620db) }
+    }
+
     enum termsOfService {
         static var acceptConfirmAge: String { Localization.translate(key: "TermsOfService.Accept.ConfirmAge", hash: 0x33e7608cfddfbdd3) }
         static func confirmAge(_ p1: String) -> String { Localization.translate(key: "TermsOfService.ConfirmAge", hash: 0xd2c6ee82ed0cb619, [p1]) }

@@ -480,6 +480,12 @@ private func supportSettingsSearchableItems<Context: AccountContextProtocol>(con
         SettingsSearchableItem(id: .support(7), title: L.support.switchingSearch, alternate: synonyms(L.support.switchingSearchSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
             presentSupportSettings(context, present, "switchBehavior")
         }),
+        SettingsSearchableItem(id: .support(11), title: L.support.quietAutoDownload, alternate: synonyms(L.support.quietAutoDownloadSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "automaticMediaDownload")
+        }),
+        SettingsSearchableItem(id: .support(12), title: L.support.quietInAppNotifications, alternate: synonyms(L.support.quietInAppNotificationsSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "inAppNotifications")
+        }),
     ]
 }
 
@@ -716,6 +722,7 @@ func settingsSearchableItems<Context: AccountContextProtocol>(context: Context, 
 
 private let supportHiddenSearchItems: Set<SettingsSearchableItemId> = [
     .profile(0), .profile(1), .profile(2), .profile(3), .notifications(21), .privacy(14), .privacy(15), .support(0),
+    .data(7),
 ]
 
 

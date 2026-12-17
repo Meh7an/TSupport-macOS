@@ -1052,6 +1052,14 @@ private func supportRefusesPremiumOfferLink(context: AccountContext, afterComple
     return true
 }
 
+private func supportRefusesWalletLink(context: AccountContext) -> Bool {
+    guard context.account.supportContext != nil else {
+        return false
+    }
+    showModalText(for: context.window, text: L.inAppLinks.walletUnavailable)
+    return true
+}
+
 func execute(inapp:inAppLink, window: Window? = nil, isExternal: Bool = false, afterComplete: @escaping(Bool)->Void = { _ in }) {
     execute(inapp: inapp, window: window, isExternal: isExternal, afterComplete: afterComplete, analyticsContext: nil)
 }
@@ -1685,7 +1693,7 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
         })
         afterComplete(true)
     case let .tonTransfer(link, context, _):
-        if #available(macOS 10.15, *) {
+        if !supportRefusesWalletLink(context: context), #available(macOS 10.15, *) {
             context.withWalletAvailability { [weak context] available in
                 guard let context else { return }
                 guard available else {
@@ -1701,7 +1709,7 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
         }
         afterComplete(true)
     case let .sendGrams(_, context, data):
-        if #available(macOS 10.15, *) {
+        if !supportRefusesWalletLink(context: context), #available(macOS 10.15, *) {
             let open: (Bool) -> Void = { [weak context] available in
                 guard let context else { return }
                 guard available else {
@@ -2075,7 +2083,7 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
             }
             controller = language
         case .ton:
-            if let controller = Star_ListScreen(context: context, currency: .ton, source: .account) {
+            if !supportRefusesWalletLink(context: context), let controller = Star_ListScreen(context: context, currency: .ton, source: .account) {
                 showModal(with: controller, for: getWindow(context))
             }
             afterComplete(true)
@@ -2801,6 +2809,9 @@ func inApp(for url:NSString, context: AccountContext? = nil, peerId:PeerId? = ni
     let source = normalizedTelegramLinkQuery(url as String)
     if #available(macOS 10.15, *), let context, let walletContext = context.walletContext, WalletContext.isTonConnectUrl(source) {
         return .callback(source, { link in
+            if supportRefusesWalletLink(context: context) {
+                return
+            }
             context.withWalletAvailability { [weak context, weak walletContext] available in
                 guard let context, let walletContext else { return }
                 guard available else {

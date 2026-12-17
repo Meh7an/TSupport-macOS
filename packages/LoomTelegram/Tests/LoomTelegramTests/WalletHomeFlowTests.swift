@@ -140,8 +140,9 @@ final class WalletHomeFlowTests: XCTestCase {
         ])
     }
 
-    private func home(hasBalances: Bool = false, hasAddress: Bool = true, resolving: Bool = false, twoStep: Bool? = nil, phase: String = "wallet", tab: String = "transactions", moreCollectibles: Bool = false, refreshing: Bool = false, grid: Bool = false, hasGift: Bool = false, transactions: [Value] = [], hasPendingEffects: Bool = false, canLoadMore: Bool = false, loadingMore: Bool = false) -> Value {
+    private func home(hasBalances: Bool = false, hasAddress: Bool = true, resolving: Bool = false, twoStep: Bool? = nil, phase: String = "wallet", tab: String = "transactions", moreCollectibles: Bool = false, refreshing: Bool = false, grid: Bool = false, hasGift: Bool = false, transactions: [Value] = [], hasPendingEffects: Bool = false, canLoadMore: Bool = false, loadingMore: Bool = false, supportMode: Bool = false) -> Value {
         .record([
+            "supportMode": .bool(supportMode),
             "ready": true, "phase": .string(phase), "balanceText": "12.5", "fiatText": "$40",
             "waltHasBalance": .bool(hasBalances), "earnings": .int(hasBalances ? 12_500_000_000 : 0), "earningsText": "12.5",
             "previousBalance": .int(hasBalances ? 3_000_000_000 : 0), "previousBalanceText": "3",
@@ -264,6 +265,15 @@ final class WalletHomeFlowTests: XCTestCase {
             XCTAssertTrue(rt.handle("menuPicked", [.string(id)]))
         }
         XCTAssertEqual(h.calls, ["menu menuPicked", "setCurrency EUR", "openPasscode", "openSettings", "openConnectedApps", "openInfo"])
+    }
+
+    func testSupportModeHidesSend() throws {
+        let h = Harness(home(supportMode: true))
+        let rt = try runtime(h)
+        XCTAssertNil(element(rt, "actionSend"))
+        XCTAssertEqual(element(rt, "actionReceive")?.style.disabled, false)
+        h.push?(home())
+        XCTAssertNotNil(element(rt, "actionSend"))
     }
 
     func testBannersActionsProtectAndSettingUp() throws {

@@ -14,6 +14,9 @@ import Localization
 import BasicAlerts
 
 public func getGroupCallPanelData(context: any AccountContextProtocol, peerId: PeerId) -> Signal<GroupCallPanelData?, NoError> {
+    if context.account.supportContext != nil {
+        return .single(nil)
+    }
     let account = context.account
     let availableGroupCall: Signal<GroupCallPanelData?, NoError>
     if peerId.namespace == Namespaces.Peer.CloudChannel || peerId.namespace == Namespaces.Peer.CloudGroup {
@@ -77,6 +80,9 @@ public func getGroupCallPanelData(context: any AccountContextProtocol, peerId: P
 }
 
 public func requestOrJoinGroupCall(context: any AccountContextProtocol, peerId: PeerId?, joinAs: PeerId, initialCall: CachedChannelData.ActiveCall?, initialInfo: GroupCallInfo? = nil, joinHash: String? = nil, conferenceFromCallId: CallId? = nil, isConference: Bool = false, reference: InternalGroupCallReference?) -> Signal<RequestOrJoinGroupCallResult, NoError> {
+    if context.account.supportContext != nil {
+        return .complete()
+    }
     let sharedContext = context.sharedContext
     let accounts = context.sharedContext.activeAccounts |> take(1)
     let account = context.account
@@ -106,6 +112,9 @@ public func requestOrJoinGroupCall(context: any AccountContextProtocol, peerId: 
 }
 
 public func requestOrJoinConferenceCall(context: any AccountContextProtocol, initialInfo: GroupCallInfo, reference: InternalGroupCallReference) -> Signal<RequestOrJoinGroupCallResult, NoError> {
+    if context.account.supportContext != nil {
+        return .complete()
+    }
     let sharedContext = context.sharedContext
     let accounts = context.sharedContext.activeAccounts |> take(1)
     let account = context.account
@@ -173,6 +182,9 @@ private func startGroupCall(context: any AccountContextProtocol, peerId: PeerId?
 }
 
 public func createVoiceChat(context: any AccountContextProtocol, peerId: PeerId, displayAsList: [FoundPeer]? = nil, canBeScheduled: Bool = false) {
+    if context.account.supportContext != nil {
+        return
+    }
     let confirmation = combineLatest(queue: .mainQueue(), GroupCallScreenUIHooks.shared.makeNewVoiceChatConfirmation(context, peerId), context.account.postbox.loadedPeerWithId(peerId)) |> mapToSignalPromotingError { _, peer in
         return Signal<(GroupCallInfo?, PeerId), CreateGroupCallError> { subscriber in
 

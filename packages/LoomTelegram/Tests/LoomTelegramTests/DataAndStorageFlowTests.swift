@@ -27,11 +27,11 @@ final class DataAndStorageFlowTests: XCTestCase {
         runtime.perform(action: try XCTUnwrap(row.style.onTap), on: row)
     }
 
-    private static func state(autoDownload: Bool = true, reset: Bool = true, sensitive: Bool? = nil) -> Value {
+    private static func state(autoDownload: Bool = true, reset: Bool = true, sensitive: Bool? = nil, supportMode: Bool = false) -> Value {
         func category(_ enabled: Bool, size: String = "") -> Value {
             .record(["privateChats": .bool(enabled), "groups": .bool(enabled), "channels": .bool(enabled), "size": .string(size)])
         }
-        return .record(["ready": .bool(true), "storage": .string("2 GB"), "network": .string(""), "autoDownload": .bool(autoDownload), "photo": category(true), "video": category(true, size: "10 MB"), "file": category(false), "resetEnabled": .bool(reset), "folder": .string("~/Downloads"), "autoplayGifs": .bool(true), "autoplayVideos": .bool(false), "proxy": .string("disabled"), "canSensitive": .bool(sensitive != nil), "sensitive": .bool(sensitive ?? false), "exportTitle": .string("Export"), "exportInfo": .string("Info")])
+        return .record(["ready": .bool(true), "storage": .string("2 GB"), "network": .string(""), "autoDownload": .bool(autoDownload), "photo": category(true), "video": category(true, size: "10 MB"), "file": category(false), "resetEnabled": .bool(reset), "folder": .string("~/Downloads"), "autoplayGifs": .bool(true), "autoplayVideos": .bool(false), "proxy": .string("disabled"), "canSensitive": .bool(sensitive != nil), "sensitive": .bool(sensitive ?? false), "exportTitle": .string("Export"), "exportInfo": .string("Info"), "supportMode": .bool(supportMode)])
     }
 
     private final class Harness {
@@ -80,6 +80,17 @@ final class DataAndStorageFlowTests: XCTestCase {
     private func pump(_ runtime: LoomRuntime) {
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         _ = runtime.flush()
+    }
+
+    func testSupportModeHidesTheAutoDownloadBlock() throws {
+        let h = Harness()
+        let runtime = try runtime(h)
+        h.push?(Self.state(supportMode: true))
+        pump(runtime)
+        XCTAssertEqual(ids(runtime), ["storage", "network", "folder", "autoplayGifs", "autoplayVideos", "proxy", "export"])
+        h.push?(Self.state(supportMode: false))
+        pump(runtime)
+        XCTAssertEqual(ids(runtime), ["storage", "network", "autoDownload", "photo", "video", "file", "reset", "folder", "autoplayGifs", "autoplayVideos", "proxy", "export"])
     }
 
     func testCompilesOnlyForApps() throws {

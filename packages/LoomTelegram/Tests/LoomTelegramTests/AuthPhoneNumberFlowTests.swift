@@ -14,6 +14,7 @@ final class AuthPhoneNumberFlowTests: XCTestCase {
         "the country list and a phone entry state (country code, number) fill the phone fields; set(number:) from later steps refills them",
         "header: the app name and Login.New.PhoneNumber under the login_airplane animation",
         "server calls (the confirmation alert, sendCode, the passkey login) stay in AuthController's unchanged closures",
+        "the anonymous numbers code (YL) reads Support.Login.CountryName after its flag while the typed number is a support number (424...); other countries and numbers keep their names",
     ]
 
     private var calls: [String] = []
@@ -21,8 +22,8 @@ final class AuthPhoneNumberFlowTests: XCTestCase {
     private var menu: Value?
     private var pick: ((Value) -> Void)?
 
-    private func state(locked: Bool = false, error: String? = nil, qr: Bool = false, passkey: Bool = false, typed: Bool = false, codeWidth: Double = 24, country: Value? = nil, countries: [Value] = []) -> Value {
-        .record(["ready": .bool(true), "locked": .bool(locked), "error": .string(error ?? ""), "qrEnabled": .bool(qr), "passkeyAvailable": .bool(passkey), "appName": .string("Telegram"), "typed": .bool(typed), "codeWidth": .double(codeWidth), "country": country ?? .null, "countryResolved": .bool(country != nil), "countries": .list(countries)])
+    private func state(locked: Bool = false, error: String? = nil, qr: Bool = false, passkey: Bool = false, typed: Bool = false, codeWidth: Double = 24, country: Value? = nil, countries: [Value] = [], supportPhone: Bool = false) -> Value {
+        .record(["ready": .bool(true), "locked": .bool(locked), "error": .string(error ?? ""), "qrEnabled": .bool(qr), "passkeyAvailable": .bool(passkey), "appName": .string("Telegram"), "typed": .bool(typed), "codeWidth": .double(codeWidth), "country": country ?? .null, "countryResolved": .bool(country != nil), "countries": .list(countries), "supportPhone": .bool(supportPhone)])
     }
 
     private func makeRuntime(_ initial: Value) throws -> LoomRuntime {
@@ -155,6 +156,19 @@ final class AuthPhoneNumberFlowTests: XCTestCase {
         let runtime = try makeRuntime(state())
         XCTAssertTrue(texts(runtime).contains("Telegram"))
         XCTAssertTrue(texts(runtime).contains("Login.New.PhoneNumber"))
+    }
+
+    func testTheAnonymousCodeReadsSupportOnlyForASupportNumber() throws {
+        let anonymous: Value = ["id": "YL", "name": "Anonymous Numbers", "flag": "G", "dialingCodes": ["888"], "hidden": true]
+        let us: Value = ["id": "US", "name": "United States", "flag": "U", "dialingCodes": ["1"], "hidden": false]
+        let runtime = try makeRuntime(state(country: anonymous, countries: [anonymous]))
+        XCTAssertTrue(texts(runtime).contains("G Anonymous Numbers"))
+        update?(state(country: anonymous, countries: [anonymous], supportPhone: true))
+        _ = runtime.flush()
+        XCTAssertTrue(texts(runtime).contains("G Support.Login.CountryName"))
+        update?(state(country: us, countries: [us], supportPhone: true))
+        _ = runtime.flush()
+        XCTAssertTrue(texts(runtime).contains("U United States"))
     }
 
     func testCountryPickerUsesTheLatestChoicesAndReportsTheSelection() throws {

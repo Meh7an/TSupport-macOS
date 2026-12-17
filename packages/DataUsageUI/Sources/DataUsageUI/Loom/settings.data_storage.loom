@@ -104,22 +104,24 @@ SettingsScreen {
             IconLink(id: "network", icon: "icon.dataNetworkUsage", title: l10n("DataAndStorage.NetworkUsage"), value: data.network).onTap { dataStorage.open("network") }
         }
         SectionGap().frame(height: 16)
-        TableHeader(text: l10n("DataAndStorage.AutomaticDownload.Header"))
-        Card {
-            SwitchRow(title: l10n("DataAndStorage.AutomaticDownload"), on: data.autoDownload, id: "autoDownload").onTap { dataStorage.setAutoDownload(!data.autoDownload) }
-            RowSeparator()
-            CategoryRow(id: "photo", title: l10n("DataAndStorage.AutomaticDownload.Photo"), desc: categorySummary(data.photo), enabled: data.autoDownload).onTap { if data.autoDownload { dataStorage.openCategory("photo") } }
-            RowSeparator()
-            CategoryRow(id: "video", title: l10n("DataAndStorage.AutomaticDownload.Video"), desc: categorySummary(data.video), enabled: data.autoDownload).onTap { if data.autoDownload { dataStorage.openCategory("video") } }
-            RowSeparator()
-            CategoryRow(id: "file", title: l10n("DataAndStorage.AutomaticDownload.Files"), desc: categorySummary(data.file), enabled: data.autoDownload).onTap { if data.autoDownload { dataStorage.openCategory("file") } }
-            RowSeparator()
-            Row(id: "reset", enabled: data.resetEnabled) {
-                RowTitle(text: l10n("DataAndStorage.AutomaticDownload.Reset"), color: "accent", enabled: data.resetEnabled)
-                Spacer()
-            }.onTap { if data.resetEnabled { ui.confirm("resetConfirmed", nil, l10n("DataAndStorage.Confirm.ResetSettings"), l10n("Modal.OK")) } }
+        if !data.supportMode {
+            TableHeader(text: l10n("DataAndStorage.AutomaticDownload.Header"))
+            Card {
+                SwitchRow(title: l10n("DataAndStorage.AutomaticDownload"), on: data.autoDownload, id: "autoDownload").onTap { dataStorage.setAutoDownload(!data.autoDownload) }
+                RowSeparator()
+                CategoryRow(id: "photo", title: l10n("DataAndStorage.AutomaticDownload.Photo"), desc: categorySummary(data.photo), enabled: data.autoDownload).onTap { if data.autoDownload { dataStorage.openCategory("photo") } }
+                RowSeparator()
+                CategoryRow(id: "video", title: l10n("DataAndStorage.AutomaticDownload.Video"), desc: categorySummary(data.video), enabled: data.autoDownload).onTap { if data.autoDownload { dataStorage.openCategory("video") } }
+                RowSeparator()
+                CategoryRow(id: "file", title: l10n("DataAndStorage.AutomaticDownload.Files"), desc: categorySummary(data.file), enabled: data.autoDownload).onTap { if data.autoDownload { dataStorage.openCategory("file") } }
+                RowSeparator()
+                Row(id: "reset", enabled: data.resetEnabled) {
+                    RowTitle(text: l10n("DataAndStorage.AutomaticDownload.Reset"), color: "accent", enabled: data.resetEnabled)
+                    Spacer()
+                }.onTap { if data.resetEnabled { ui.confirm("resetConfirmed", nil, l10n("DataAndStorage.Confirm.ResetSettings"), l10n("Modal.OK")) } }
+            }
+            SectionGap()
         }
-        SectionGap()
         Card {
             Row(id: "folder") {
                 RowTitle(text: l10n("DataAndStorage.DownloadFolder"))

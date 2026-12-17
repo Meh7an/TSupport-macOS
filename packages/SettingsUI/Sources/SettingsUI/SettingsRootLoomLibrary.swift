@@ -495,7 +495,7 @@ final class SettingsRootLoom<Context: AccountContextProtocol>: InteractionConten
 
     private func watchHeaderVideo() {
         headerVideo = nil
-        guard let peer = headerPeer else {
+        guard let peer = headerPeer, context.account.supportContext?.currentHideProfilePhotos != true else {
             peerPhotosDisposable.set(nil)
             return
         }

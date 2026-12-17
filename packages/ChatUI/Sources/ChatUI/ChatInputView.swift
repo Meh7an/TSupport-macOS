@@ -1750,8 +1750,22 @@ public class ChatInputView: View {
         }
     }
 
+    private func supportTrimmedChatState(_ state: ChatState) -> ChatState {
+        guard chatInteraction.context.account.supportContext != nil else {
+            return state
+        }
+        switch state {
+        case let .action(text, action, right, left, accent) where right?.icon == .channel_gift:
+            return .action(text, action, right: nil, left: left, accent: accent)
+        case let .newsChannel(data, right, left) where right?.icon == .channel_gift:
+            return .newsChannel(data, right: nil, left: left)
+        default:
+            return state
+        }
+    }
+
     public func needUpdateChatState(with state:ChatState, _ animated:Bool) -> Void {
-        let state = setupState(newsFeatureState(state))
+        let state = setupState(newsFeatureState(supportTrimmedChatState(state)))
         CATransaction.begin()
 
         let startsDictation: Bool

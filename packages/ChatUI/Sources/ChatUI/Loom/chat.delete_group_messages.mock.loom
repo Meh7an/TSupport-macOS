@@ -201,3 +201,10 @@ scenario "community" {
         ]
     ])
 }
+
+scenario "commonGroups" {
+    library("groupMessageModeration.commonGroups", [
+        ["id": "701", "title": "Support Group One"],
+        ["id": "702", "title": "Support Group Two"]
+    ])
+}

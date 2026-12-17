@@ -16,7 +16,21 @@ final class SupportSettingsSwitchesTests: XCTestCase {
     }
 
     func testDefaultsKeepTheOrderAndShowEveryChat() {
-        XCTAssertEqual(supportSettingsSwitchValues(.default), [.sendAllSilently: false, .fixChatsOrder: true, .hideChatsWithoutIncomingMessages: false])
+        XCTAssertEqual(supportSettingsSwitchValues(.default), [.sendAllSilently: false, .fixChatsOrder: true, .hideChatsWithoutIncomingMessages: false, .automaticMediaDownload: false, .hideProfilePhotos: false, .inAppNotifications: false])
+    }
+
+    func testQuietSwitchesAreOffByDefaultAndChangeOnlyTheirKeys() {
+        var expectedDownload = SupportSettings.default
+        expectedDownload.automaticMediaDownload = true
+        XCTAssertEqual(supportSettingsSetting(.automaticMediaDownload, to: true, in: .default), expectedDownload)
+
+        var expectedPhotos = SupportSettings.default
+        expectedPhotos.hideProfilePhotos = true
+        XCTAssertEqual(supportSettingsSetting(.hideProfilePhotos, to: true, in: .default), expectedPhotos)
+
+        var expectedNotifications = SupportSettings.default
+        expectedNotifications.inAppNotifications = true
+        XCTAssertEqual(supportSettingsSetting(.inAppNotifications, to: true, in: .default), expectedNotifications)
     }
 
     func testEachSwitchReadsItsStoredKey() {

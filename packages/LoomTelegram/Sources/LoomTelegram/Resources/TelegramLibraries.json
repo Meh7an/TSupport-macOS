@@ -2524,8 +2524,9 @@
     "functions": [
       {"name": "options","kind": "source","access": "app","summary": "Source: selected message count, optional reaction author ID, raw group title, target IDs, resolved peers with full and compact titles, and channel permissions. Rights carry IDs, title keys and dependency masks. The default ban mask is nil when unavailable."},
       {"name": "community","kind": "source","access": "app","summary": "Source: linked community ban permission, created and joined chat IDs, and resolved creator chats keyed by ID with titles and optional member counts."},
+      {"name": "commonGroups","kind": "source","access": "app","summary": "Source: on support accounts moderating one user in a group with ban rights, the other supergroups shared with that user where the account can ban, in server order, as records id and title. Sends nothing otherwise."},
       {"name": "authorize","parameters": ["event","title","text","button"],"kind": "action","access": "app","summary": "Checks Lockdown Mode for destructive group moderation. Presents its drag confirmation when required and replies to event with allowed, cancelled or blocked."},
-      {"name": "apply","parameters": ["event","selection"],"kind": "action","access": "app","summary": "Applies the confirmed selection of message or reaction deletion, author history and reaction cleanup, spam reporting, bans or partial restrictions, and an optional community ban. Rechecks Lockdown Mode before any mutation and replies to event with applied, cancelled or blocked."}
+      {"name": "apply","parameters": ["event","selection"],"kind": "action","access": "app","summary": "Applies the confirmed selection of message or reaction deletion, author history and reaction cleanup, spam reporting, bans or partial restrictions, bans in the checked commonGroups IDs (support accounts, one user), and an optional community ban. Rechecks Lockdown Mode before any mutation and replies to event with applied, cancelled or blocked."}
     ]
   },
   {

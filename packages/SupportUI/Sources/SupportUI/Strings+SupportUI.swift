@@ -28,6 +28,10 @@ enum L {
         static var modeLostRestart: String { Localization.translate(key: "Support.Mode.LostRestart", hash: 0x5a95bff479d8832e) }
         static var modeLostText: String { Localization.translate(key: "Support.Mode.LostText", hash: 0xa99c675d0b92f75e) }
         static var modeLostTitle: String { Localization.translate(key: "Support.Mode.LostTitle", hash: 0x6f122d5d654537c7) }
+        static var quietAutoDownload: String { Localization.translate(key: "Support.Quiet.AutoDownload", hash: 0x0516d9483db21be9) }
+        static var quietHideProfilePhotos: String { Localization.translate(key: "Support.Quiet.HideProfilePhotos", hash: 0x0b1f4fbe75e4f03d) }
+        static var quietInAppNotifications: String { Localization.translate(key: "Support.Quiet.InAppNotifications", hash: 0xd8907a57aca61e5e) }
+        static var quietInfo: String { Localization.translate(key: "Support.Quiet.Info", hash: 0x807448235aa801b7) }
         static var settingsSendSilently: String { Localization.translate(key: "Support.Settings.SendSilently", hash: 0x9a21cc02048f9e30) }
         static var settingsTitle: String { Localization.translate(key: "Support.Settings.Title", hash: 0xf399cc36318cebab) }
         static var switchingHeader: String { Localization.translate(key: "Support.Switching.Header", hash: 0xdcda1e4a1f361e21) }

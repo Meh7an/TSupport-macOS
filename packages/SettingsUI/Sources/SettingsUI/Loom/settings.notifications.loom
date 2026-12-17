@@ -98,10 +98,12 @@ SettingsScreen {
         }
         Footer(text: l10n("NotificationSettings.ThisDevice.Info"))
         SectionGap()
-        Header(text: l10n("NotificationSettings.SnoofHeader"))
-        Card { SwitchRow(title: l10n("NotificationSettings.Snoof"), on: inFocus, id: "snoof").onTap { notifications.toggle("inFocus") } }
-        Footer(text: inFocus ? l10n("NotificationSettings.Snoof.On") : l10n("NotificationSettings.Snoof.Off"))
-        SectionGap()
+        if !prefs.supportMode {
+            Header(text: l10n("NotificationSettings.SnoofHeader"))
+            Card { SwitchRow(title: l10n("NotificationSettings.Snoof"), on: inFocus, id: "snoof").onTap { notifications.toggle("inFocus") } }
+            Footer(text: inFocus ? l10n("NotificationSettings.Snoof.On") : l10n("NotificationSettings.Snoof.Off"))
+            SectionGap()
+        }
         if prefs.session != nil {
             Header(text: l10n("SessionPreview.AcceptHeader"))
             Card {

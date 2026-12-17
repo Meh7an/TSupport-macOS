@@ -9,9 +9,11 @@ meta ready = "candidate"
 meta analytics = "contacts.add_known_user"
 
 import contacts
+import navigate
 import ui
 
 state peerId = ""
+state opensChat = false
 state candidate = nil from contacts.candidate(peerId)
 state initialized = false
 state firstName = ""
@@ -61,7 +63,10 @@ on primary() {
 
 on contactAdded(status) {
     saving = false
-    if status == "saved" { ui.done() }
+    if status == "saved" {
+        if opensChat { navigate.chat(peerId) }
+        ui.done()
+    }
     if status == "failed" { ui.info(l10n("Error.AnError")) }
 }
 

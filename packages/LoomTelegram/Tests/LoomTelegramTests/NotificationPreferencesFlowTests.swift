@@ -167,6 +167,18 @@ final class NotificationPreferencesFlowTests: XCTestCase {
         XCTAssertTrue(texts(runtime).contains("NotificationSettings.ContactJoinedInfo"))
     }
 
+    func testSupportModeHidesTheInFocusSection() throws {
+        let (runtime, push) = try make { _ in }
+        push(preferences(supportMode: true))
+        XCTAssertNil(element(runtime, "snoof"))
+        XCTAssertFalse(texts(runtime).contains("snoof on"))
+        XCTAssertNotNil(element(runtime, "bounce"))
+
+        push(preferences(supportMode: false))
+        XCTAssertNotNil(element(runtime, "snoof"))
+        XCTAssertTrue(texts(runtime).contains("snoof on"))
+    }
+
     func testSettingsSearchRevealsTheRow() throws {
         var calls: [String] = []
         let (runtime, push) = try make(focus: "includeChannels") { calls.append($0) }

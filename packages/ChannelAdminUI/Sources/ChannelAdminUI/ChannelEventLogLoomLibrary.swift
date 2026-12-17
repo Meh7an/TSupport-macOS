@@ -295,6 +295,8 @@ enum ChannelEventLogLoomLibrary {
     }
 
     static func makeRows(_ entries: [ChannelAdminEventLogEntry], reveals: Reveals, isGroup: Bool, interaction: ChatEventLogInteractionHandle, query: String, compact: Bool) -> [ChatEventLogRow] {
+        let supportForcesOff = interaction.interactionContext.account.supportContext.map { !$0.currentAutomaticMediaDownload } ?? false
+        let automaticDownload = MessageEntryAdditionalData.AutoDownloadProjection(supportForcesOff ? AutomaticMediaDownloadSettings.defaultSettings.withUpdatedAutomaticDownload(false) : .defaultSettings)
         var groups: [[ChannelAdminEventLogEntry]] = []
         var deleting: [ChannelAdminEventLogEntry] = []
         for entry in entries.reversed() {
@@ -333,7 +335,7 @@ enum ChannelEventLogLoomLibrary {
             }))
             for current in group.reversed() {
                 guard let message = displayMessage(current, deletionID: deletionID, count: group.count, expanded: expanded) else { continue }
-                let additional = MessageEntryAdditionalData(highlightFoundText: .init(query: query, isMessage: true), eventLog: current.event, isRevealed: reveals.media.contains(messageKey(message.id)))
+                let additional = MessageEntryAdditionalData(highlightFoundText: .init(query: query, isMessage: true), eventLog: current.event, isRevealed: reveals.media.contains(messageKey(message.id)), automaticDownload: automaticDownload)
                 let history = ChatHistoryEntry.MessageEntry(message, MessageIndex(message), true, theme.bubbled ? .bubble : .list, .Full(rank: nil, rankType: .none, header: .normal), nil, ChatHistoryEntryData(nil, additional, AutoplayMediaPreferences.defaultSettings))
                 let collapsedCount = deletionID != nil && !expanded ? group.count - 1 : 0
                 rows.append(.message(history, identity: RowID.message(current.event.id), revision: collapsedCount))

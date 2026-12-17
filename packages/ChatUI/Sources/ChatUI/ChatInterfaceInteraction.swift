@@ -1111,10 +1111,13 @@ public final class ChatInteraction: NSObject {
     
     
     public func call(isVideo: Bool = false) {
-        
-        
+
+
         guard !context.isFrozen else {
             AppActions.perform(.chatInterfaceFreezeAlert, context)
+            return
+        }
+        guard context.account.supportContext == nil else {
             return
         }
         

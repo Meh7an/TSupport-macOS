@@ -13,6 +13,9 @@ import ui
 
 state options = ["ready": false] from groupMessageModeration.options()
 state community = ["canBan": false, "joinedIds": [], "creatorIds": [], "chats": [:]] from groupMessageModeration.community()
+state commonGroups = [] from groupMessageModeration.commonGroups()
+state commonBans = []
+state submittedCommonBans = 0
 state modalTitle = ""
 state button = ["enabled": false]
 state deleteSelected = true
@@ -55,6 +58,8 @@ func buttonKey() = spam && count(banned) == 0 && !deletes() ? "Supergroup.Delete
 func deleteLabel() = options.reactionAuthor != nil ? l10n("DeleteGroupMessages.DeleteReaction") : (options.messageCount == 1 ? l10n("Supergroup.DeleteRestriction.DeleteMessage") : l10n("Supergroup.DeleteRestriction.DeleteMessage.Multi"))
 func historyLabel() = subOptions() && authorName() != nil ? l10n("DeleteGroupMessages.DeleteAllFromPeer", authorName()) : (singlePeer() ? l10n("Supergroup.DeleteRestriction.DeleteAllMessages") : l10n("Supergroup.DeleteRestriction.DeleteAllMessages.Multi"))
 func banLabel() = banFully ? (singlePeer() ? l10n("Supergroup.DeleteRestriction.BanUser") : l10n("Supergroup.DeleteRestriction.BanUser.Multi")) : (singlePeer() ? l10n("Supergroup.DeleteRestriction.RestrictUser") : l10n("Supergroup.DeleteRestriction.RestrictUser.Multi"))
+func showsCommonGroups() = count(banned) > 0 && count(commonGroups) > 0
+func commonBanTargets() = showsCommonGroups() ? filter(map(commonGroups, group => group.id), id => contains(commonBans, id)) : []
 func warningLine(chat) = chat.members > 0 ? chat.title + " · " + l10n("DeleteGroupMessages.MemberCount_other", chat.members) : chat.title
 
 func warningRoster() {
@@ -93,7 +98,7 @@ on pickOption(id) {
 }
 
 on pickPeer(section, id) {
-    if section == "ban" { banned = flip(banned, id) } else { history = flip(history, id) }
+    if section == "ban" { banned = flip(banned, id) } else if section == "commonGroup" { commonBans = flip(commonBans, id) } else { history = flip(history, id) }
     emit("edited")
 }
 
@@ -126,7 +131,8 @@ on primary() {
         pending = [
             "delete": deleteSelected, "spam": spam, "history": history, "reactions": reactions,
             "ban": banned, "banFully": banFully, "rights": rights(),
-            "community": communityBan, "creatorIds": community.creatorIds
+            "community": communityBan, "creatorIds": community.creatorIds,
+            "commonGroups": commonBanTargets()
         ]
         authorizing = true
         emit("edited")
@@ -162,6 +168,7 @@ on commit() {
         let selection = pending
         pending = nil
         submitting = true
+        submittedCommonBans = count(selection.commonGroups)
         emit("edited")
         groupMessageModeration.apply("applied", selection)
     } else {
@@ -172,6 +179,9 @@ on commit() {
 on applied(result) {
     if submitting {
         if result == "applied" {
+            if submittedCommonBans > 0 {
+                ui.toast(l10nPlural("Support.Moderation.AlsoBannedFrom", submittedCommonBans))
+            }
             ui.done()
         } else {
             submitting = false
@@ -282,6 +292,17 @@ Screen {
                     AuthorRows(section: "history", selection: history, last: true)
                 }.background(.card).cornerRadius(bottomLeading: 20, bottomTrailing: 20).clip().fillWidth()
             }.padding(h: pageInset)
+        }
+        if showsCommonGroups() {
+            SectionGap()
+            Header(text: l10n("Support.Moderation.AlsoBanHeader"))
+            Card {
+                for group, i in commonGroups key group.id {
+                    if i > 0 { RowSeparator(inset: 96) }
+                    PeerRow(id: "commonGroup." + group.id, avatar: "peer:" + group.id, title: group.title, height: 40, photo: 26, select: "left", picked: contains(commonBans, group.id))
+                        .onTap { emit("pickPeer", "commonGroup", group.id) }
+                }
+            }
         }
         if communityAvailable() {
             SectionGap()

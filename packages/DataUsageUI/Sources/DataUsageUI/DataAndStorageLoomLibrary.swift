@@ -72,10 +72,11 @@ enum DataAndStorageLoomLibrary {
         }
     }
 
-    static func record(storage: Int64?, network: Int64?, settings: AutomaticMediaDownloadSettings, autoplay: AutoplayMediaPreferences, proxy: ProxySettings, content: ContentSettingsConfiguration?) -> Value {
+    static func record(storage: Int64?, network: Int64?, settings: AutomaticMediaDownloadSettings, autoplay: AutoplayMediaPreferences, proxy: ProxySettings, content: ContentSettingsConfiguration?, supportMode: Bool = false) -> Value {
         let categories = settings.categories
         return .record([
             "ready": .bool(true),
+            "supportMode": .bool(supportMode),
             "storage": .string(usage(storage)),
             "network": .string(usage(network)),
             "autoDownload": .bool(settings.automaticDownload),
@@ -151,7 +152,7 @@ enum DataAndStorageLoomLibrary {
                 if usage.0 != nil || usage.1 != nil {
                     lastUsage = usage
                 }
-                update(record(storage: lastUsage.0, network: lastUsage.1, settings: settings, autoplay: autoplay, proxy: proxy, content: content))
+                update(record(storage: lastUsage.0, network: lastUsage.1, settings: settings, autoplay: autoplay, proxy: proxy, content: content, supportMode: context.account.supportContext != nil))
             })
             return {
                 disposable.dispose()

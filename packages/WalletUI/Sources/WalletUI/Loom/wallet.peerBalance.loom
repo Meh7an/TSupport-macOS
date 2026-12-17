@@ -74,6 +74,9 @@ on dim(track) {
 }
 
 on action() {
+    if data != nil && data.supportMode {
+        return
+    }
     if isOwnWallet(data) {
         if data.walletAvailable {
             walletPeerBalance.openWallet()
@@ -120,12 +123,14 @@ ZStack {
 
         Media("walletPeerBalance:card").frame(width: cardWidth).id("card").onChange { emit("receive") }
 
-        VStack(spacing: 0) {
-            TextButton(title: actionTitle, size: 13, weight: "medium", color: "#ffffff", background: "accent", radius: 20, width: cardWidth, height: 40, scale: 1.03)
-                .onTap { emit("action") }
-        }.padding(top: 12)
-            .opacity(buttonShown ? 1 : 0)
-            .keyframes(y: buttonTrack.y, opacity: buttonTrack.opacity, times: buttonTrack.times, duration: buttonTrack.duration, curve: "linear", since: buttonTrack.since)
-            .id("action")
+        if !data.supportMode {
+            VStack(spacing: 0) {
+                TextButton(title: actionTitle, size: 13, weight: "medium", color: "#ffffff", background: "accent", radius: 20, width: cardWidth, height: 40, scale: 1.03)
+                    .onTap { emit("action") }
+            }.padding(top: 12)
+                .opacity(buttonShown ? 1 : 0)
+                .keyframes(y: buttonTrack.y, opacity: buttonTrack.opacity, times: buttonTrack.times, duration: buttonTrack.duration, curve: "linear", since: buttonTrack.since)
+                .id("action")
+        }
     }.fillWidth().fillHeight().justify(.center).onTap { ui.done() }
 }.fillWidth().fillHeight()

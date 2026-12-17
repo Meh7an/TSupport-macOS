@@ -543,7 +543,7 @@ class UserInfoArguments<Context: AccountContextProtocol> : PeerInfoArguments<Con
         let morphSource = rowMorphSource(139)
         let peerView = getPeerView(peerId: peerId, postbox: context.account.postbox) |> take(1) |> deliverOnMainQueue
         _ = peerView.start(next: { peer in
-            if let peer = peer, let modal = LoomScreens.modal("chat.newcontact", context: context, state: ["peerId": .string(String(peer.id.toInt64()))]) {
+            if let peer = peer, let modal = LoomScreens.modal("chat.newcontact", context: context, state: ["peerId": .string(String(peer.id.toInt64())), "opensChat": .bool(context.account.supportContext != nil)]) {
                 showModal(with: modal, for: context.window, morphSource: morphSource)
             }
         })

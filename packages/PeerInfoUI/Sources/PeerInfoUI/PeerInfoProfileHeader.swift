@@ -24,6 +24,7 @@ import AppAnalytics
 import InputDataUI
 import LoomUI
 import LoomCore
+import SupportMode
 
 private func profileButtonColor(over background: NSColor, isDark: Bool) -> NSColor {
     let base = background.usingColorSpace(.sRGB) ?? background
@@ -47,6 +48,7 @@ enum PeerInfoHeaderTranslateAction {
 private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileHeader<Context>, width: CGFloat, theme: TelegramPresentationTheme) -> [PeerInfoHeaderAction] {
     
     var items: [PeerInfoHeaderAction] = []
+    let isSupportAccount = item.context.account.supportContext != nil
     let usesTopicLayout = !item.usesProfileLayout
     func makeAction(text: String, color: NSColor, image: CGImage, animation: LocalAnimatedSticker, destruct: Bool = false,
                     action: @escaping () -> Void, subItems: [SubActionItem]? = nil) -> PeerInfoHeaderAction {
@@ -80,7 +82,7 @@ private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileH
         if !(item.peerView.peers[item.peerView.peerId] is TelegramSecretChat), !item.arguments.openedFromChat {
             items.append(makeAction(text: L.peerInfo.actionMessage, color: item.accentColor, image: theme.icons.profile_message, animation: .menu_show_message, action: arguments.sendMessage))
         }
-        if peer.canCall, !isServicePeer(peer) && !peer.rawDisplayTitle.isEmpty {
+        if peer.canCall, !isServicePeer(peer) && !peer.rawDisplayTitle.isEmpty, !isSupportAccount {
             if let cachedData = item.peerView.cachedData as? CachedUserData, cachedData.voiceCallsAvailable {
                 items.append(makeAction(text: L.peerInfo.actionCall, color: item.accentColor, image: theme.icons.profile_call, animation: .menu_call, action: {
                     arguments.call(false)
@@ -103,7 +105,7 @@ private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileH
         
         
         
-        if peer.canCall && peer.id != item.context.peerId, !isServicePeer(peer) && !peer.rawDisplayTitle.isEmpty, isVideoPossible {
+        if peer.canCall && peer.id != item.context.peerId, !isServicePeer(peer) && !peer.rawDisplayTitle.isEmpty, isVideoPossible, !isSupportAccount {
             if let cachedData = item.peerView.cachedData as? CachedUserData, cachedData.videoCallsAvailable {
                 items.append(makeAction(text: L.peerInfo.actionVideoCall, color: item.accentColor, image: theme.icons.profile_video_call, animation: .menu_video_call, action: {
                     arguments.call(true)
@@ -134,14 +136,14 @@ private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileH
                 markAnalytics(.share)
             }
             if peer.id != item.context.peerId, !peer.isDeleted, let cachedData = item.peerView.cachedData as? CachedUserData {
-                if cachedData.disallowedGifts != .All {
+                if cachedData.disallowedGifts != .All, !isSupportAccount {
                     items.append(makeAction(text: L.peerInfo.actionSendGift, color: item.accentColor, image: theme.icons.profile_share, animation: .menu_gift, action: {
                         arguments.giftPremium(cachedData.birthday?.isEligble == true)
                     }))
                 }
             }
             if #available(macOS 10.15, *), item.context.appConfiguration.getBoolValue("wallet_available", orElse: false), item.peerView.peerId.namespace == Namespaces.Peer.CloudUser,
-               peer.id != item.context.peerId, !peer.isDeleted, peer.botInfo == nil, !peer.flags.contains(.isSupport) {
+               peer.id != item.context.peerId, !peer.isDeleted, peer.botInfo == nil, !peer.flags.contains(.isSupport), !isSupportAccount {
                 let context = item.context
                 items.append(makeAction(text: L.peerInfo.headItemSendMoney, color: item.accentColor, image: theme.icons.profile_share, animation: .menu_gram, action: {
                     guard AppActions.perform(.peerInfoHasWallet, context) == true else {
@@ -259,14 +261,14 @@ private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileH
         
         
         if let cachedData = item.peerView.cachedData as? CachedChannelData, let peer = peer as? TelegramChannel {
-            if peer.groupAccess.canMakeVoiceChat {
+            if peer.groupAccess.canMakeVoiceChat, !isSupportAccount {
                 let isLiveStream = peer.isChannel || peer.flags.contains(.isGigagroup)
                 items.append(makeAction(text: isLiveStream ? L.peerInfo.actionLiveStream : L.peerInfo.actionVoiceChat, color: item.accentColor, image: theme.icons.profile_voice_chat, animation: .menu_video_chat, action: {
                     arguments.makeVoiceChat(cachedData.activeCall, callJoinPeerId: cachedData.callJoinPeerId)
                 }))
             }
         } else if let cachedData = item.peerView.cachedData as? CachedGroupData {
-            if peer.groupAccess.canMakeVoiceChat {
+            if peer.groupAccess.canMakeVoiceChat, !isSupportAccount {
                 items.append(makeAction(text: L.peerInfo.actionVoiceChat, color: item.accentColor, image: theme.icons.profile_voice_chat, animation: .menu_call, action: {
                     arguments.makeVoiceChat(cachedData.activeCall, callJoinPeerId: cachedData.callJoinPeerId)
                 }))
@@ -347,7 +349,7 @@ private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileH
         
         if let cachedData = item.peerView.cachedData as? CachedChannelData {
                         
-            if cachedData.flags.contains(.starGiftsAvailable) {
+            if cachedData.flags.contains(.starGiftsAvailable), !isSupportAccount {
                 items.append(makeAction(text: L.peerInfo.actionSendGift, color: item.accentColor, image: theme.icons.profile_share, animation: .menu_gift, action: arguments.giftPremium))
             }
             
@@ -370,7 +372,7 @@ private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileH
             }
         }
         if let cachedData = item.peerView.cachedData as? CachedChannelData {
-            if peer.groupAccess.canMakeVoiceChat {
+            if peer.groupAccess.canMakeVoiceChat, !isSupportAccount {
                 let isLiveStream = peer.isChannel || peer.flags.contains(.isGigagroup)
                 items.append(makeAction(text: isLiveStream ? L.peerInfo.actionLiveStream : L.peerInfo.actionVoiceChat, color: item.accentColor, image: theme.icons.profile_voice_chat, animation: .menu_video_chat, action: {
                     arguments.makeVoiceChat(cachedData.activeCall, callJoinPeerId: cachedData.callJoinPeerId)
@@ -891,8 +893,12 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
     
     var photos: [TelegramPeerPhoto] = []
 
+    fileprivate var hidesProfilePhotos: Bool {
+        return supportHidesProfilePhotos(supportContext: context.account.supportContext)
+    }
+
     fileprivate var canExpandAvatar: Bool {
-        return !editing && threadId == nil && !isTopic && peer?.largeProfileImage != nil && (stories?.items.isEmpty ?? true)
+        return !editing && threadId == nil && !isTopic && peer?.largeProfileImage != nil && (stories?.items.isEmpty ?? true) && !hidesProfilePhotos
     }
 
     var isAvatarExpanded: Bool {
@@ -1008,7 +1014,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
         
         self.canEditPhoto = canEditPhoto && editing
         
-        if let peer = peer, threadData == nil {
+        if let peer = peer, threadData == nil, !supportHidesProfilePhotos(supportContext: context.account.supportContext) {
             if let peerReference = PeerReference(peer) {
                 if let largeProfileImage = peer.largeProfileImage {
                     fetchPeerAvatar.add(fetchedMediaResource(mediaBox: context.account.postbox.mediaBox, userLocation: .peer(peer.id), userContentType: .avatar, reference: .avatar(peer: peerReference, resource: largeProfileImage.resource)).start())
@@ -1070,7 +1076,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
         }
         
         
-        if let peer = peer, threadData == nil, peer.hasVideo {
+        if let peer = peer, threadData == nil, peer.hasVideo, !hidesProfilePhotos {
             self.photos = syncPeerPhotos(peerId: peer.id).map { $0.value }
             let signal = peerPhotos(context: context, peerId: peer.id) |> deliverOnMainQueue
             var first: Bool = true
@@ -2669,7 +2675,7 @@ private final class PeerInfoProfileMediaView<Context: AccountContextProtocol> : 
             if let item = self?.item as? PeerInfoProfileHeader<Context> {
                 if let stories = item.stories, !stories.items.isEmpty {
                     item.openPeerStory()
-                } else if let peer = item.peer, peer.largeProfileImage != nil, self?.topicPhotoView == nil {
+                } else if let peer = item.peer, peer.largeProfileImage != nil, self?.topicPhotoView == nil, !item.hidesProfilePhotos {
                     PeerInfoUIHooks.shared.showPhotosGallery(item.context, peer.id, item.stableId, item.scrollHost)
                 }
             }
@@ -2680,7 +2686,7 @@ private final class PeerInfoProfileMediaView<Context: AccountContextProtocol> : 
                 let menu = ContextMenu()
                 menu.addItem(ContextMenuItem(L.peerInfo.contextOpenPhoto, handler: { [weak item] in
                     if let item = item {
-                        if let peer = item.peer, let _ = peer.largeProfileImage {
+                        if let peer = item.peer, let _ = peer.largeProfileImage, !item.hidesProfilePhotos {
                             PeerInfoUIHooks.shared.showPhotosGallery(item.context, peer.id, item.stableId, item.scrollHost)
                         }
                     }
