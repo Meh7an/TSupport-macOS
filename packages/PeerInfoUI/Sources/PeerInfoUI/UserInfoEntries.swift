@@ -26,6 +26,7 @@ import TelegramTheme
 import TelegramUtils
 import ChatModeTypes
 import InlineStickerLayer
+import SupportMode
 
 struct UserInfoEditingState: Equatable {
     let editingFirstName: String?
@@ -1493,6 +1494,8 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
     case unofficialWarning(sectionId:Int, text: String, viewType: PeerInfoViewType)
     case phoneNumber(sectionId:Int, index: Int, value: PhoneNumberWithLabel, canCopy: Bool, viewType: PeerInfoViewType)
     case notes(sectionId:Int, index: Int, value: CachedUserData.Note, viewType: PeerInfoViewType)
+    case supportInfo(sectionId: Int, info: SupportUserInfo, viewType: PeerInfoViewType)
+    case supportInfoAdd(sectionId: Int, viewType: PeerInfoViewType)
     case peerId(sectionId:Int, value: String, viewType: PeerInfoViewType)
     case userName(sectionId:Int, value: [UserInfoAddress], viewType: PeerInfoViewType)
     case verifiedInfo(sectionId: Int, value: PeerVerification, viewType: PeerInfoViewType)
@@ -1576,6 +1579,10 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return viewType
         case .notes(_, _, _, let viewType):
             return viewType
+        case .supportInfo(_, _, let viewType):
+            return viewType
+        case .supportInfoAdd(_, let viewType):
+            return viewType
         case .peerId(_, _, let viewType):
             return viewType
         case .userName(_, _, let viewType):
@@ -1658,6 +1665,8 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
         case let .unofficialWarning(sectionId, text, _): return .unofficialWarning(sectionId: sectionId, text: text, viewType: viewType)
         case let .phoneNumber(sectionId, index, value, canCopy, _): return .phoneNumber(sectionId: sectionId, index: index, value: value, canCopy: canCopy, viewType: viewType)
         case let .notes(sectionId, index, value, _): return .notes(sectionId: sectionId, index: index, value: value, viewType: viewType)
+        case let .supportInfo(sectionId, info, _): return .supportInfo(sectionId: sectionId, info: info, viewType: viewType)
+        case let .supportInfoAdd(sectionId, _): return .supportInfoAdd(sectionId: sectionId, viewType: viewType)
         case let .userName(sectionId, value, _): return .userName(sectionId: sectionId, value: value, viewType: viewType)
         case let .verifiedInfo(sectionId, value, _): return .verifiedInfo(sectionId: sectionId, value: value, viewType: viewType)
         case let .peerId(sectionId, value, _): return .peerId(sectionId: sectionId, value: value, viewType: viewType)
@@ -1949,6 +1958,20 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             default:
                 return false
             }
+        case let .supportInfo(sectionId, info, viewType):
+            switch entry {
+            case .supportInfo(sectionId, info, viewType):
+                return true
+            default:
+                return false
+            }
+        case let .supportInfoAdd(sectionId, viewType):
+            switch entry {
+            case .supportInfoAdd(sectionId, viewType):
+                return true
+            default:
+                return false
+            }
         case let .userName(sectionId, value, viewType):
             switch entry {
             case .userName(sectionId, value, viewType):
@@ -2180,6 +2203,10 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return 126
         case .notes:
             return 127
+        case .supportInfo:
+            return 97
+        case .supportInfoAdd:
+            return 98
         case .businessHours:
             return 128
         case .businessLocation:
@@ -2281,6 +2308,10 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return (sectionId * 1000) + 119
         case let .notes(sectionId, _, _, _):
             return (sectionId * 1000) + 125
+        case let .supportInfo(sectionId, _, _):
+            return (sectionId * 1000) + stableIndex
+        case let .supportInfoAdd(sectionId, _):
+            return (sectionId * 1000) + stableIndex
         case let .userName(sectionId, _, _):
             return (sectionId * 1000) + 120
         case let .verifiedInfo(sectionId, _, _):
@@ -2555,6 +2586,30 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
                 description: L.peerInfo.notesDescription,
                 entities: value.entities
             )
+        case let .supportInfo(_, info, viewType):
+            let context = arguments.context
+            let peerId = arguments.peerId
+            let label = supportUserInfoLabel(author: info.author, dateText: stringForFullDate(timestamp: info.date), template: L.support.infoLabel)
+            return TextAndLabelItem(initialSize, stableId: stableId.hashValue, label: label, copyMenuText: L.text.copy, text: info.text, context: context, viewType: viewType, profileStyle: true, detectLinks: true, openInfo: { peerId, toChat, postId, _ in
+                if toChat {
+                    arguments.peerChat(peerId, postId: postId)
+                } else {
+                    arguments.peerInfo(peerId)
+                }
+            }, hashtag: { value in
+                context.bindings.globalSearch(value, nil, nil)
+            }, _copyToClipboard: {
+                copyToClipboard(ChatTextInputState(inputText: info.text, selectionRange: 0 ..< 0, attributes: chatTextAttributes(from: TextEntitiesMessageAttribute(entities: info.entities))))
+                showModalText(for: context.window, text: L.support.infoCopied)
+            }, contextItems: [ContextMenuItem(L.support.infoEditTitle, handler: {
+                openSupportUserInfoEditor(context: context, peerId: peerId)
+            }, itemImage: MenuAnimation.menu_edit.value)], entities: info.entities)
+        case let .supportInfoAdd(_, viewType):
+            let context = arguments.context
+            let peerId = arguments.peerId
+            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.support.infoAddTitle, nameStyle: blueActionButton, type: .none, viewType: viewType, action: {
+                openSupportUserInfoEditor(context: context, peerId: peerId)
+            }, customTheme: actionCardTheme)
         case let .userName(_, value, viewType):
             
             let link = "@\(value[0].username)"
@@ -2698,7 +2753,7 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
 
 
 
-func userInfoEntries<Context: AccountContextProtocol>(view: PeerView, arguments: PeerInfoArguments<Context>, mediaTabsData: PeerMediaTabsData, source: PeerInfoController<Context>.Source, stories: PeerExpiringStoryListContext.State?, personalChannel: UserInfoPersonalChannel?, revenueState: StarsRevenueStatsContextState?, tonRevenueState: StarsRevenueStatsContextState?, webAppLocationAllowed: Bool?, savedMuicProfileState: ProfileSavedMusicContext.State?, mutedByDefault: Bool) -> [PeerInfoEntry] {
+func userInfoEntries<Context: AccountContextProtocol>(view: PeerView, arguments: PeerInfoArguments<Context>, mediaTabsData: PeerMediaTabsData, source: PeerInfoController<Context>.Source, stories: PeerExpiringStoryListContext.State?, personalChannel: UserInfoPersonalChannel?, revenueState: StarsRevenueStatsContextState?, tonRevenueState: StarsRevenueStatsContextState?, webAppLocationAllowed: Bool?, savedMuicProfileState: ProfileSavedMusicContext.State?, mutedByDefault: Bool, supportUserInfo: SupportUserInfo?) -> [PeerInfoEntry] {
     
     if savedMuicProfileState != nil {
         var bp = 0
@@ -2814,6 +2869,13 @@ func userInfoEntries<Context: AccountContextProtocol>(view: PeerView, arguments:
                     infoBlock.append(UserInfoEntry<Context>.scam(sectionId: sectionId, title: L.peerInfo.scam, text: L.peerInfo.scamWarning, viewType: .singleItem))
                 } else if user.isFake {
                     infoBlock.append(UserInfoEntry<Context>.scam(sectionId: sectionId, title: L.peerInfo.fake, text: L.peerInfo.fakeWarning, viewType: .singleItem))
+                }
+                if supportUserInfoAvailable(peerId: view.peerId, accountPeerId: arguments.context.peerId, isSupportMode: arguments.context.account.supportContext != nil) {
+                    if let supportUserInfo {
+                        infoBlock.append(.supportInfo(sectionId: sectionId, info: supportUserInfo, viewType: .singleItem))
+                    } else {
+                        infoBlock.append(.supportInfoAdd(sectionId: sectionId, viewType: .singleItem))
+                    }
                 }
                 if let phoneNumber = user.phone, !phoneNumber.isEmpty {
                     infoBlock.append(.phoneNumber(sectionId: sectionId, index: 0, value: PhoneNumberWithLabel(label: phoneNumber.hasPrefix("888") ? L.peerInfo.anonymousPhone : L.peerInfo.phone, number: phoneNumber), canCopy: true, viewType: .singleItem))

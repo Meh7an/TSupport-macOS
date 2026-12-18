@@ -11,5 +11,8 @@ public enum SupportLoomScreens {
         LoomScreenRegistry.register("support.shortcut", bundle: .module) { context, _ in
             SupportShortcutsLoomLibrary.make(context: context)
         }
+        LoomScreenRegistry.register("support.user_info", bundle: .module) { context, _ in
+            SupportUserInfoLoomLibrary.make(context: context)
+        }
     }
 }

@@ -446,6 +446,19 @@ private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileH
         }
     }
 
+    if item.threadId == nil, supportUserInfoAvailable(peerId: item.peerView.peerId, accountPeerId: item.context.peerId, isSupportMode: isSupportAccount) {
+        let context = item.context
+        let peerId = item.peerView.peerId
+        let action = makeAction(text: L.support.infoEditTitle, color: item.accentColor, image: theme.icons.profile_more, animation: .menu_edit, action: {
+            openSupportUserInfoEditor(context: context, peerId: peerId)
+        })
+        if let index = items.firstIndex(where: { $0.destruct }) {
+            items.insert(action, at: index)
+        } else {
+            items.append(action)
+        }
+    }
+
     var primaryCount = rowItemsCount
     if item.usesProfileLayout, let peer = item.peer, peer.id != item.context.peerId {
         let hasChatSearch = item.arguments.openedFromChat || peer is TelegramGroup || peer is TelegramChannel

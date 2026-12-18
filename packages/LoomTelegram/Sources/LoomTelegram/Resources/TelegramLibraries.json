@@ -1323,6 +1323,15 @@
     ]
   },
   {
+    "name": "supportUserInfo",
+    "summary": "The support note on a user's profile, shared by every agent of the support account. Normal accounts have none.",
+    "functions": [
+      {"name": "load","parameters": ["peerId"],"kind": "action","access": "app","summary": "Reloads the note of the user with this peer id from the server and replies loaded(ok, hasNote, text, entities): ok is false when it could not be loaded; text and entities (rich text records) are the note, empty when there is none."},
+      {"name": "save","parameters": ["peerId","text","entities","confirmed"],"kind": "action","access": "app","summary": "Compares the trimmed text and entities with the loaded note and replies saved(result): closed (unchanged, nothing sent), tooLong (over 16384 UTF-16 units), confirmDelete (the text is empty; call again with confirmed true after asking), saved (the server stored it; an empty text deletes the note) or failed."},
+      {"name": "setTitle","parameters": ["title"],"kind": "action","access": "app","summary": "Sets the note editor modal's title to the supplied literal text."}
+    ]
+  },
+  {
     "name": "appupdate",
     "summary": "The app updater behind Settings > Updates and the Check for Updates menu item.",
     "functions": [

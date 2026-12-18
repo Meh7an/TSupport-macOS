@@ -21,6 +21,7 @@ import LoomCore
 import LoomUI
 import FeatureNavigation
 import InputDataUI
+import SupportMode
 
 extension SearchMessagesLocation {
     public func withUpdatedSouce(_ source: SearchController.MessaagesSourceValue) -> SearchMessagesLocation {
@@ -88,6 +89,7 @@ public final class SearchControllerArguments {
     public let toggleMessageSourceValue:(SearchController.MessaagesSourceValue)->Void
     public let removeAd:(AdPeer, Bool)->Void
     public let approveGlobalSearch:(String, StarsAmount?)->Void
+    public var supportSetAllSearchResults: (Bool)->Void = { _ in }
     public init(context: any AccountContextProtocol, target: SearchController.Target, removeRecentPeerId:@escaping(PeerId)->Void, clearRecent:@escaping()->Void, openTopPeer:@escaping(PopularItemType)->Void, setPeerAsTag: @escaping(Peer)->Void, openStory:@escaping(StoryInitialIndex?)->Void, openStorySearch:@escaping(SearchStoryListContext.State)->Void, toggleMessageSourceValue:@escaping(SearchController.MessaagesSourceValue)->Void, removeAd:@escaping(AdPeer, Bool)->Void, approveGlobalSearch:@escaping(String, StarsAmount?)->Void) {
         self.context = context
         self.target = target
@@ -117,6 +119,8 @@ public enum ChatListSearchEntryStableId: Hashable {
     case emptySearch
     case foundStories
     case disclaimer
+    case supportActiveChat(PeerId, Int)
+    case supportRecentHashtag(String)
     public func hash(into hasher: inout Hasher) {
         switch self {
         case let .localPeerId(peerId):
@@ -158,6 +162,13 @@ public enum ChatListSearchEntryStableId: Hashable {
             hasher.combine("foundStories")
         case .disclaimer:
             hasher.combine("disclaimer")
+        case let .supportActiveChat(peerId, position):
+            hasher.combine("supportActiveChat")
+            hasher.combine(peerId.hashValue)
+            hasher.combine(position)
+        case let .supportRecentHashtag(hashtag):
+            hasher.combine("supportRecentHashtag")
+            hasher.combine(hashtag)
         }
     }
 }
@@ -174,6 +185,9 @@ enum ChatListSearchEntry: Comparable, Identifiable {
     case globalPeer(FoundPeer, UnreadSearchBadge, Int, AdPeer?)
     case savedMessages(Peer)
     case message(Message, String, CombinedPeerReadState?, MessageHistoryThreadData?, Int)
+    case supportMessage(Message, String, EnginePeerReadCounters?, MessageHistoryThreadData?, opensAtEnd: Bool, Int)
+    case supportActiveChat(RenderedPeer, position: Int, UnreadSearchBadge, Int)
+    case supportRecentHashtag(String, index: Int)
     case separator(text: String, index:Int, state:SeparatorBlockState)
     case topPeers(Int, articlesEnabled: Bool, unreadArticles: Int32, selfPeer: Peer, peers: [Peer], unread: [PeerId: UnreadSearchBadge], online: [PeerId : Bool])
     case foundStories(StoryListContext.State, index: Int, query: String)
@@ -194,6 +208,12 @@ enum ChatListSearchEntry: Comparable, Identifiable {
             return .globalPeerId(found.peer.id)
         case let .message(message, _, _, _, _):
             return .messageId(message.id)
+        case let .supportMessage(message, _, _, _, _, _):
+            return .messageId(message.id)
+        case let .supportActiveChat(peer, position, _, _):
+            return .supportActiveChat(peer.peerId, position)
+        case let .supportRecentHashtag(hashtag, _):
+            return .supportRecentHashtag(hashtag)
         case .savedMessages:
             return .savedMessages
         case let .separator(_,index, _):
@@ -227,6 +247,12 @@ enum ChatListSearchEntry: Comparable, Identifiable {
         case let .globalPeer(_, _,index, _):
             return index
         case let .message(_, _, _, _, index):
+            return index
+        case let .supportMessage(_, _, _, _, _, index):
+            return index
+        case let .supportActiveChat(_, _, _, index):
+            return index
+        case let .supportRecentHashtag(_, index):
             return index
         case .savedMessages:
             return -1
@@ -290,6 +316,24 @@ enum ChatListSearchEntry: Comparable, Identifiable {
                 if lhsMessage.stableVersion != rhsMessage.stableVersion {
                     return false
                 }
+                return true
+            } else {
+                return false
+            }
+        case let .supportMessage(lhsMessage, text, readState, threadInfo, opensAtEnd, index):
+            if case .supportMessage(let rhsMessage, text, readState, threadInfo, opensAtEnd, index) = rhs {
+                return lhsMessage.id == rhsMessage.id && lhsMessage.stableVersion == rhsMessage.stableVersion
+            } else {
+                return false
+            }
+        case let .supportActiveChat(lhsPeer, position, badge, index):
+            if case .supportActiveChat(let rhsPeer, position, badge, index) = rhs {
+                return lhsPeer == rhsPeer
+            } else {
+                return false
+            }
+        case let .supportRecentHashtag(hashtag, index):
+            if case .supportRecentHashtag(hashtag, index) = rhs {
                 return true
             } else {
                 return false
@@ -366,6 +410,56 @@ enum ChatListSearchEntry: Comparable, Identifiable {
 }
 
 
+extension ChatListSearchEntry {
+    var supportPeerId: PeerId? {
+        switch self {
+        case let .localPeer(peer, _, secretChat, _, _, _, _):
+            return secretChat?.peerId ?? peer.peerId
+        case let .globalPeer(found, _, _, _):
+            return found.peer.id
+        case let .message(message, _, _, _, _), let .supportMessage(message, _, _, _, _, _):
+            return supportSearchMessagePeerId(message)
+        default:
+            return nil
+        }
+    }
+
+    var isSupportRecentHashtag: Bool {
+        if case .supportRecentHashtag = self {
+            return true
+        }
+        return false
+    }
+
+    var supportSearchRow: SupportSearchRow? {
+        guard let peerId = self.supportPeerId else {
+            return nil
+        }
+        switch self {
+        case .localPeer:
+            return SupportSearchRow(kind: .chat, peerId: peerId)
+        case .globalPeer:
+            return SupportSearchRow(kind: .globalChat, peerId: peerId)
+        case .supportMessage:
+            return SupportSearchRow(kind: .message, peerId: peerId)
+        case .message:
+            return SupportSearchRow(kind: .publicPost, peerId: peerId)
+        default:
+            return nil
+        }
+    }
+}
+
+private func supportSearchMessageEntries(_ entries: [ChatListSearchEntry], decoration: SupportSearchDecoration, shownPeerIds: Set<PeerId>) -> [ChatListSearchEntry] {
+    let rows = decoration.groupsByChat ? supportOneRowPerChat(entries, peerId: { $0.supportPeerId ?? PeerId(0) }, shownPeerIds: shownPeerIds) : entries
+    return rows.map { entry in
+        guard case let .message(message, query, _, threadInfo, index) = entry else {
+            return entry
+        }
+        return .supportMessage(message, query, decoration.readStates[supportSearchMessagePeerId(message)], threadInfo, opensAtEnd: decoration.groupsByChat, index)
+    }
+}
+
 private func peerContextMenuItems(peer: Peer, chatPeerId: PeerId? = nil, arguments: SearchControllerArguments, isRecent: Bool, adPeer: AdPeer? = nil) -> Signal<[ContextMenuItem], NoError> {
     let remove: ContextMenuItem?
     if isRecent {
@@ -417,7 +511,18 @@ func searchMessagePeer(_ message: Message, target: SearchController.Target, acco
 }
 
 func makeSearchMessageRow(_ entry: ChatListSearchEntry, arguments: SearchControllerArguments, initialSize: NSSize) -> ChatListMessageRowItem? {
-    guard case let .message(message, query, combinedState, threadInfo, _) = entry else { return nil }
+    let message: Message
+    let query: String
+    let combinedState: CombinedPeerReadState?
+    let threadInfo: MessageHistoryThreadData?
+    switch entry {
+    case let .message(entryMessage, entryQuery, entryState, entryThreadInfo, _):
+        (message, query, combinedState, threadInfo) = (entryMessage, entryQuery, entryState, entryThreadInfo)
+    case let .supportMessage(entryMessage, entryQuery, _, entryThreadInfo, _, _):
+        (message, query, combinedState, threadInfo) = (entryMessage, entryQuery, nil, entryThreadInfo)
+    default:
+        return nil
+    }
     let (peer, savedSource) = searchMessagePeer(message, target: arguments.target, accountPeerId: arguments.context.peerId)
     let mode: ChatListRowItem.Mode
     let titleMode: ChatListRowItem.TitleMode
@@ -451,6 +556,9 @@ extension ChatListSearchEntry {
             return found.peer._asPeer()
         case let .savedMessages(peer):
             return peer
+        case let .supportActiveChat(rendered, _, _, _):
+            guard rendered.chatOrMonoforumMainPeer != nil else { return nil }
+            return rendered.peer
         default:
             return nil
         }
@@ -471,6 +579,19 @@ func searchEntryMenuItems(_ entry: ChatListSearchEntry, arguments: SearchControl
         return peerContextMenuItems(peer: peer, arguments: arguments, isRecent: false)
     case .message:
         return makeSearchMessageRow(entry, arguments: arguments, initialSize: initialSize)?.menuItems(in: .zero) ?? .single([])
+    case let .supportMessage(_, _, _, _, opensAtEnd, _):
+        let toggle = ContextMenuItem(opensAtEnd ? L.support.searchAllMessages : L.support.searchOnePerChat, handler: {
+            arguments.supportSetAllSearchResults(opensAtEnd)
+        }, itemImage: MenuAnimation.menu_select_messages.value)
+        let rowItems = makeSearchMessageRow(entry, arguments: arguments, initialSize: initialSize)?.menuItems(in: .zero) ?? .single([])
+        return rowItems |> map { items -> [ContextMenuItem] in
+            return items.isEmpty ? [toggle] : [toggle, ContextSeparatorItem()] + items
+        }
+    case let .supportRecentHashtag(hashtag, _):
+        let context = arguments.context
+        return .single([ContextMenuItem(L.chatList.contextDelete, handler: {
+            _ = supportRemoveRecentHashtag(engine: context.engine, hashtag: hashtag).start()
+        }, itemMode: .destruct, itemImage: MenuAnimation.menu_delete.value)])
     case let .separator(_, _, .dropdown(_, items)):
         return .single(items.map { ContextMenuItem($0.title, handler: $0.action, state: $0.selected ? .on : nil) })
     default:
@@ -484,7 +605,7 @@ func openSearchMiniApp(_ entry: ChatListSearchEntry, arguments: SearchController
         guard let peer = entry.searchPeer, peer.botInfo?.flags.contains(.hasWebApp) == true else { return }
         AppActions.perform(.featureOpenMainMiniApp, arguments.context, .init(peer))
         _ = arguments.context.engine.peers.addRecentlySearchedPeer(peerId: peer.id).start()
-    case .message:
+    case .message, .supportMessage:
         guard let item = makeSearchMessageRow(entry, arguments: arguments, initialSize: .zero), item.miniAppCaption != nil else { return }
         item.openWebApp()
     default:
@@ -791,6 +912,19 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
 
     private var isPremium: Bool = false
 
+    public var isSupportQueueList: Bool = false {
+        didSet {
+            supportQueueListValue.set(isSupportQueueList)
+        }
+    }
+    private let supportQueueListValue = ValuePromise<Bool>(false, ignoreRepeated: true)
+    private let supportReadStateRequests = Atomic<SupportSearchReadStateRequests>(value: SupportSearchReadStateRequests())
+    private let supportReadStateFetches = DisposableSet()
+    private var supportResultPeerIds: [PeerId]?
+    private var supportPane: SupportSearchPane {
+        return supportSearchPaneOf(isQueueList: isSupportQueueList, target: target, tags: searchTags)
+    }
+
 
 
     
@@ -892,8 +1026,11 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
             DispatchQueue.main.async { pageDidComplete(request) }
         }
         let viewOnStageSignal: Signal<Bool, NoError> = viewOnStage |> filter { $0 } |> distinctUntilChanged
-        func searchItemsForInput(_ globalTags: SearchTags, _ query: String?, _ approveGlobalPostState: ApprovedGlobalPostQueryState?, _ forumTopicIconId: Int64?, _ messagesSourceValue: Signal<MessaagesSourceValue, NoError>) -> Signal<([ChatListSearchEntry], Bool, Bool, SearchMessagesState?, SearchMessagesResult?, SearchScope?), NoError> {
+        let supportReadStateRequests = self.supportReadStateRequests
+        let supportReadStateFetches = self.supportReadStateFetches
+        func searchItemsForInput(_ globalTags: SearchTags, _ query: String?, _ approveGlobalPostState: ApprovedGlobalPostQueryState?, _ forumTopicIconId: Int64?, _ messagesSourceValue: Signal<MessaagesSourceValue, NoError>, _ isSupportQueueList: Bool) -> Signal<([ChatListSearchEntry], Bool, Bool, SearchMessagesState?, SearchMessagesResult?, SearchScope?), NoError> {
             let query = query ?? ""
+            let supportPane = supportSearchPaneOf(isQueueList: isSupportQueueList, target: target, tags: globalTags)
             if case let .forum(peerId) = target, let forumTopicIconId {
                 guard options.contains(.chats) else {
                     return .single(([.emptySearch], false, false, nil, nil, nil))
@@ -1268,9 +1405,40 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                     hashtagSearch = .single(([], false, nil))
                 }
 
-                let combinedSearch = combineLatest(queue: prepareQueue, foundLocalPeers, foundRemotePeers, foundRemoteMessages, isRevealed, globalStorySearchState, hashtagSearch, messagesSourceValue)
+                let decoratedRemoteMessages: Signal<(([ChatListSearchEntry], Bool, SearchMessagesState?, SearchMessagesResult?, SearchScope?), SupportSearchDecoration?), NoError>
+                if supportPane != .other {
+                    decoratedRemoteMessages = foundRemoteMessages |> mapToSignal { value in
+                        let messages = value.0.compactMap { entry -> Message? in
+                            if case let .message(message, _, _, _, _) = entry {
+                                return message
+                            }
+                            return nil
+                        }
+                        return supportSearchDecoration(context: context, messages: messages, requests: supportReadStateRequests, fetches: supportReadStateFetches)
+                        |> map { decoration in
+                            return (value, decoration)
+                        }
+                    }
+                } else {
+                    decoratedRemoteMessages = foundRemoteMessages |> map { ($0, nil) }
+                }
+
+                let supportRecentHashtagRows: Signal<[String], NoError>
+                if supportPane == .chats, !query.isEmpty {
+                    supportRecentHashtagRows = supportRecentHashtagSearches(engine: context.engine) |> map { hashtags in
+                        return supportRecentHashtags(hashtags, matching: query)
+                    } |> distinctUntilChanged
+                } else {
+                    supportRecentHashtagRows = .single([])
+                }
+
+                let combinedSearch = combineLatest(queue: prepareQueue, foundLocalPeers, foundRemotePeers, decoratedRemoteMessages, isRevealed, globalStorySearchState, hashtagSearch, messagesSourceValue, supportRecentHashtagRows)
                 return combinedSearch
-                    |> map { localPeers, remotePeers, remoteMessages, isRevealed, storySearchState, hashtagSearch, messagesSourceValue -> ([ChatListSearchEntry], Bool, Bool, SearchMessagesState?, SearchMessagesResult?, SearchScope?) in
+                    |> map { localPeers, remotePeers, decoratedRemoteMessages, isRevealed, storySearchState, hashtagSearch, messagesSourceValue, supportRecentHashtagRows -> ([ChatListSearchEntry], Bool, Bool, SearchMessagesState?, SearchMessagesResult?, SearchScope?) in
+                        var remoteMessages = decoratedRemoteMessages.0
+                        if let decoration = decoratedRemoteMessages.1 {
+                            remoteMessages.0 = supportSearchMessageEntries(remoteMessages.0, decoration: decoration, shownPeerIds: Set((localPeers + remotePeers.0).compactMap(\.supportPeerId)))
+                        }
                         
                         assertUniqueSearchEntries(remotePeers.0)
                         assertUniqueSearchEntries(remotePeers.1)
@@ -1357,6 +1525,9 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                         } else if remotePeers.2 || remoteMessages.1 {
                             entries.append(.loadingPlaceholder)
                         }
+                        entries.insert(contentsOf: supportRecentHashtagRows.enumerated().map { index, hashtag in
+                            return .supportRecentHashtag(hashtag, index: -1000 + index)
+                        }, at: 0)
 
                         return (entries, remotePeers.2 || remoteMessages.1, false, remoteMessages.2, remoteMessages.3, remoteMessages.4)
                     }
@@ -1698,8 +1869,18 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                 }
                 let top: Signal<([Peer], [PeerId: UnreadSearchBadge], [PeerId: Bool]), NoError> = topRaw |> deliverOnPrepareQueue
 
-                let combinedRecent = combineLatest(queue: prepareQueue, context.account.postbox.loadedPeerWithId(context.peerId), top, recently, statePromise)
-                return combinedRecent |> map { user, top, recent, state -> ([ChatListSearchEntry], Bool, Bool, SearchMessagesState?, SearchMessagesResult?, SearchScope?) in
+                let supportActive: Signal<([SupportActiveChat], EngineGlobalNotificationSettings?), NoError>
+                if supportPane == .chats {
+                    supportActive = combineLatest(context.engine.peers.supportActiveChats(), context.engine.data.subscribe(TelegramEngine.EngineData.Item.NotificationSettings.Global()))
+                    |> map { chats, global in
+                        return (chats, global)
+                    }
+                } else {
+                    supportActive = .single(([], nil))
+                }
+
+                let combinedRecent = combineLatest(queue: prepareQueue, context.account.postbox.loadedPeerWithId(context.peerId), top, recently, statePromise, supportActive)
+                return combinedRecent |> map { user, top, recent, state, supportActive -> ([ChatListSearchEntry], Bool, Bool, SearchMessagesState?, SearchMessagesResult?, SearchScope?) in
                     var entries:[ChatListSearchEntry] = []
                     var i:Int = 0
                     var ids:[PeerId:PeerId] = [:]
@@ -1708,6 +1889,15 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                     
                     
                     entries.append(ChatListSearchEntry.topPeers(i, articlesEnabled: false, unreadArticles: 0, selfPeer: user, peers: top.0, unread: top.1, online: top.2))
+                    if let global = supportActive.1, !supportActive.0.isEmpty {
+                        i += 1
+                        entries.append(.separator(text: L.support.activeChatsHeader, index: i, state: .none))
+                        for chat in supportActive.0 {
+                            i += 1
+                            entries.append(.supportActiveChat(chat.peer.peer, position: chat.position, supportActiveChatBadge(chat, global: global), i))
+                        }
+                        i += 1
+                    }
                     
                     if recent.0.count > 0 {
                         entries.append(.separator(text: L.search.separatorRecent, index: i, state: .clear))
@@ -1798,8 +1988,8 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
             }
         }
         typealias SearchOutput = ([ChatListSearchEntry], Bool, Bool, SearchMessagesState?, SearchMessagesResult?, SearchScope?)
-        let searchItems: Signal<(SearchOutput, SearchScope, Int), NoError> = combineLatest(viewOnStageSignal, loomInput) |> mapToSignal { _, input in
-            searchItemsForInput(input.scope.tags ?? .init(messageTags: nil, peerTag: nil), input.scope.query, input.scope.approvedGlobalPostQuery, input.forumIcon, .single(input.scope.messagesSource))
+        let searchItems: Signal<(SearchOutput, SearchScope, Int), NoError> = combineLatest(viewOnStageSignal, loomInput, supportQueueListValue.get()) |> mapToSignal { _, input, isSupportQueueList in
+            searchItemsForInput(input.scope.tags ?? .init(messageTags: nil, peerTag: nil), input.scope.query, input.scope.approvedGlobalPostQuery, input.forumIcon, .single(input.scope.messagesSource), isSupportQueueList)
             |> map { ($0, input.scope, input.revision) }
         }
 
@@ -1830,6 +2020,15 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
             let canPage = !self.target.isForum && searchMessagesState != nil && searchMessagesResult?.completed == false
             loomSearch.onNearEnd = canPage ? { [weak self] in self?.pageLoomSearch() } : nil
             loomSearch.apply(update.results, location: location, scrollToTop: self.scrollupOnNextTransition, keepSelection: self.searchTags?.listType != nil)
+            if self.supportPane != .other {
+                if !scope.query.isEmpty {
+                    self.supportResultPeerIds = supportSearchResultPeerIds(update.results.compactMap { $0.entry.supportSearchRow })
+                } else {
+                    self.supportResultPeerIds = nil
+                }
+                self.publishSupportResults()
+                loomSearch.supportSelect(location?.peerId)
+            }
             if !update.results.allSatisfy({ $0.key == "loading" }) {
                 self.awaitingRows = false
                 if self.pendingReturn {
@@ -1887,7 +2086,11 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
     }
 
     private func openKeyboardSelection(_ results: ChatListSearchLoomResults) {
-        guard let placement = results.keyboardSelection(first: !marked) else { return }
+        let placement = results.keyboardSelection(first: !marked)
+        if placement?.entry.isSupportRecentHashtag != true {
+            supportSaveSearchedHashtag()
+        }
+        guard let placement else { return }
         handleLoomResult("open", key: placement.key, token: placement.token, detail: "", forceClose: true)
     }
 
@@ -1963,6 +2166,10 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
         case "approve":
             guard case let .emptyList(.globalPosts, postState, _, query) = row.entry, !query.isEmpty else { return }
             approveLoomSearch(query: query, postState: postState, valid: valid)
+        case "hashtagDelete":
+            if case let .supportRecentHashtag(hashtag, _) = row.entry {
+                _ = supportRemoveRecentHashtag(engine: context.engine, hashtag: hashtag).start()
+            }
         case "disclaimer":
             alert(for: context.window, header: L.bot.grossingDisclaimerAlertHeader, info: L.bot.grossingDisclaimerAlertText, ok: L.bot.grossingDisclaimerAlertOk)
         default: break
@@ -2028,11 +2235,45 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
         loomSearch.onStage = false
         pendingReturn = false
         searchMenu.set(nil)
+        context.account.supportContext?.setSearchResults(peerIds: nil, owner: self)
     }
     
     public override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         loomSearch.onStage = true
+        if supportPane != .other {
+            publishSupportResults()
+        }
+    }
+
+    private func publishSupportResults() {
+        guard let supportContext = context.account.supportContext else {
+            return
+        }
+        let isShown = isLoaded() && view.window != nil
+        supportContext.setSearchResults(peerIds: isShown ? supportResultPeerIds : nil, owner: self)
+    }
+
+    public func supportRevealChat(_ peerId: PeerId) -> Bool {
+        guard supportPane != .other, supportResultPeerIds != nil else {
+            return false
+        }
+        loomSearch.supportSelect(peerId, center: true)
+        return true
+    }
+
+    private func supportSaveSearchedHashtag() {
+        guard isSupportQueueList, let hashtag = supportSearchedHashtag(query ?? "") else {
+            return
+        }
+        _ = supportAddRecentHashtag(engine: context.engine, hashtag: hashtag).start()
+    }
+
+    private func supportApplyRecentHashtag(_ hashtag: String) {
+        loomSearch.clearHighlight()
+        loomSearch.clearSelection()
+        _ = supportAddRecentHashtag(engine: context.engine, hashtag: hashtag).start()
+        owningSearchField?.setString(hashtag)
     }
     
     public func updateHighlightEvents(_ hasChat: Bool) {
@@ -2056,6 +2297,8 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
         globalDisposable.dispose()
         disposable.dispose()
         refreshGlobalPostSearchStateDisposable.dispose()
+        supportReadStateFetches.dispose()
+        context.account.supportContext?.setSearchResults(peerIds: nil, owner: self)
     }
     
     public typealias Target = SearchControllerTarget
@@ -2147,6 +2390,13 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
             
         })
         
+        self.arguments.supportSetAllSearchResults = { allSearchResults in
+            _ = updateSupportSettingsInteractively(engine: context.engine, { settings in
+                var settings = settings
+                settings.allSearchResults = allSearchResults
+                return settings
+            }).start()
+        }
         setPeerAsTag = { [weak self] peer in
             self?.setPeerAsTag?(peer)
         }
@@ -2248,24 +2498,33 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
         var isMessage = false
         var isRecentApp = false
         var adPeer: AdPeer?
+        var opensAtEnd = false
+        var supportActivePosition: Int?
 
         switch entry {
+        case let .supportRecentHashtag(hashtag, _):
+            supportApplyRecentHashtag(hashtag)
+            return
         case let .topic(item, _, _, _, _):
             id = .chatId(item.id, item.renderedPeer.peerId, -1)
             resultKind = .chat
-        case .message:
+        case .message, .supportMessage:
             guard let item = makeSearchMessageRow(entry, arguments: arguments, initialSize: atomicSize.with { $0 }) else { return }
+            if case let .supportMessage(_, _, _, _, atEnd, _) = entry {
+                opensAtEnd = atEnd
+            }
             isMessage = true
             resultKind = self.analyticsMessageResultKind
             peer = item.peer
-            messageId = item.message?.id
+            messageId = opensAtEnd ? nil : item.message?.id
             message = item.message
             peerId = item.peerId
             id = item.entryId
+            supportSaveSearchedHashtag()
             if let message = item.message {
                 context.engine.messages.ensureMessagesAreLocallyAvailable(messages: [.init(message)])
             }
-        case .localPeer, .recentlySearch, .globalPeer, .savedMessages:
+        case .localPeer, .recentlySearch, .globalPeer, .savedMessages, .supportActiveChat:
             switch entry {
             case let .globalPeer(_, _, _, ad):
                 adPeer = ad
@@ -2290,6 +2549,10 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                 case .savedMessages:
                     peerId = context.peerId
                     resultKind = .chat
+                case let .supportActiveChat(pId, position):
+                    peerId = pId
+                    resultKind = .recent
+                    supportActivePosition = position
                 default:
                     break
                 }
@@ -2366,7 +2629,7 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
             storedPeer = .complete()
         }
         
-        if let query = query, let peerId = peerId, messageId == nil {
+        if let query = query, let peerId = peerId, messageId == nil, !opensAtEnd {
             let link = AppActions.perform(.chatListInApp, context, (query, peerId, { _, _, _, _ in })) ?? .other
             switch link {
             case let .followResolvedName(_, _, postId, _, _, _, _):
@@ -2382,7 +2645,7 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
         
         
         let recently: Signal<Void, NoError>
-        if let peerId, !isMessage {
+        if let peerId, !isMessage, supportActivePosition == nil {
             recently = context.engine.peers.addRecentlySearchedPeer(peerId: peerId)
         } else {
             recently = .single(Void())
@@ -2398,7 +2661,7 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
        
         
         let hasScope = searchTags?.listType != nil
-        let close = forceClose || (messageId == nil && !isGlobal && !hasScope)
+        let close = supportSearchClosesOnOpen(pane: supportPane, close: forceClose || (messageId == nil && !isGlobal && !hasScope))
 
         if let message, let tags = self.searchTags, tags.publicPosts || tags.myMessages {
             let query = (self.query ?? "").replacingOccurrences(of: "[#$]", with: "", options: .regularExpression)
@@ -2418,6 +2681,9 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
             context.engine.messages.markAdAction(opaqueId: adPeer.opaqueId, media: false, fullscreen: false)
         }
         
+        if let supportActivePosition, let peerId {
+            context.account.supportContext?.selectChatHistory(position: supportActivePosition, peerId: peerId)
+        }
         if let id = id {
             self.open(id, messageId, close)
         }
@@ -2426,7 +2692,7 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
     private func searchSelectionWillChange(_ entry: ChatListSearchEntry, byClick: Bool) -> Bool {
         var peer: Peer? = nil
         switch entry {
-        case .message:
+        case .message, .supportMessage:
             peer = makeSearchMessageRow(entry, arguments: arguments, initialSize: atomicSize.with { $0 })?.peer
         case let .separator(_, _, state):
             if byClick {
@@ -2542,8 +2808,12 @@ fileprivate func filterHiddenSearchEntries(_ entries: [ChatListSearchEntry], vis
             if visibility.isVisible(peer.id) {
                 filtered.append(entry)
             }
-        case let .message(message, _, _, _, _):
+        case let .message(message, _, _, _, _), let .supportMessage(message, _, _, _, _, _):
             if visibility.isVisible(message) {
+                filtered.append(entry)
+            }
+        case let .supportActiveChat(peer, _, _, _):
+            if visibility.isVisible(peer.peerId) {
                 filtered.append(entry)
             }
         case let .topPeers(index, articlesEnabled, unreadArticles, selfPeer, peers, unread, online):
@@ -2562,7 +2832,7 @@ fileprivate func filterHiddenSearchEntries(_ entries: [ChatListSearchEntry], vis
     let hasContent: ([ChatListSearchEntry]) -> Bool = { entries in
         return entries.contains { entry in
             switch entry {
-            case .localPeer, .topic, .recentlySearch, .globalPeer, .savedMessages, .message, .foundStories:
+            case .localPeer, .topic, .recentlySearch, .globalPeer, .savedMessages, .message, .supportMessage, .supportActiveChat, .foundStories:
                 return true
             default:
                 return false

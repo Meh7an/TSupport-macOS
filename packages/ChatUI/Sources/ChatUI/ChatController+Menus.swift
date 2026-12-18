@@ -11,6 +11,7 @@ import InputDataUI
 import LocalAnimations
 import TelegramContext
 import TelegramUtils
+import SupportMode
 
 extension ChatController {
     func buildChatActionsMenu() -> ContextMenu? {
@@ -99,6 +100,11 @@ extension ChatController {
                     items.append(ContextMenuItem(L.chat.contextInfo, handler: { [weak self] in
                         self?.chatInteraction.openInfo(peerId, false, nil, nil)
                     }, itemImage: MenuAnimation.menu_show_info.value))
+                }
+                if supportUserInfoAvailable(peerId: peerId, accountPeerId: context.peerId, isSupportMode: context.account.supportContext != nil) {
+                    items.append(ContextMenuItem(L.support.infoEditTitle, handler: {
+                        LoomScreens.open("support.user_info", context: context, state: ["peerId": .string(String(peerId.toInt64()))], presentation: .modal)
+                    }, itemImage: MenuAnimation.menu_edit.value))
                 }
 
 

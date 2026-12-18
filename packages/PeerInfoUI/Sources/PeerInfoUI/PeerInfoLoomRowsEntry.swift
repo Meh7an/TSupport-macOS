@@ -70,7 +70,7 @@ struct PeerInfoLoomRowsEntry: PeerInfoEntry {
             }
         }
         switch entry {
-        case .phoneNumber, .userName, .birthday, .scam:
+        case .phoneNumber, .userName, .birthday, .scam, .supportInfo, .supportInfoAdd:
             return true
         case .about:
             return kinds.contains(.about)

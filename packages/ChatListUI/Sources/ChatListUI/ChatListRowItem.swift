@@ -29,6 +29,7 @@ import ChatModeTypes
 import InlineStickerLayer
 import AppAnalytics
 import HiddenChats
+import SupportMode
 import LoomCore
 import LoomUI
 
@@ -1907,6 +1908,11 @@ public class ChatListRowItem: ChatListRow {
                     firstGroup.append(ContextMenuItem(L.chatList.contextHidePromo, handler: {
                         AppActions.perform(.chatListHidePromoItem, context, peerId)
                     }, itemImage: MenuAnimation.menu_archive.value))
+                }
+                if !mode.savedMessages, threadId == nil, supportUserInfoAvailable(peerId: peerId, accountPeerId: context.peerId, isSupportMode: context.account.supportContext != nil) {
+                    firstGroup.append(ContextMenuItem(L.support.infoEditTitle, handler: {
+                        LoomScreens.open("support.user_info", context: context, state: ["peerId": .string(String(peerId.toInt64()))], presentation: .modal)
+                    }, itemImage: MenuAnimation.menu_edit.value))
                 }
                 if let peer = peer._asPeer() as? TelegramGroup, !isAd, !mode.savedMessages {
                     thirdGroup.append(ContextMenuItem(L.chatList.contextClearHistory, handler: {

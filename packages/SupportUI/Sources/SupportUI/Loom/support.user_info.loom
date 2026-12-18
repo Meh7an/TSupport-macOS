@@ -1,0 +1,101 @@
+title "Support.Info.EditTitle"
+meta presentation = "modal"
+meta button = "Modal.Save"
+meta buttonState = "button"
+meta closeButton = true
+meta returnKey = "primary"
+meta width = 400
+meta analytics = "peer_info.support_info"
+
+import supportUserInfo
+import ui
+
+state peerId = ""
+state text = ""
+state entities = []
+state loaded = false
+state saving = false
+state finished = false
+state button = ["enabled": false, "loading": false]
+
+func refresh() {
+    button = ["enabled": loaded && !finished, "loading": saving]
+}
+
+func finish() {
+    if !finished {
+        finished = true
+        refresh()
+        ui.done()
+    }
+}
+
+func save(confirmed) {
+    if loaded && !saving && !finished {
+        saving = true
+        refresh()
+        supportUserInfo.save(peerId, text, entities, confirmed)
+    }
+}
+
+on appear() { supportUserInfo.load(peerId) }
+
+on loaded(ok, hasNote, noteText, noteEntities) {
+    if !ok {
+        ui.toast(l10n("Support.Info.LoadError"))
+        finish()
+    } else {
+        supportUserInfo.setTitle(l10n(hasNote ? "Support.Info.EditTitle" : "Support.Info.AddTitle"))
+        text = noteText
+        entities = noteEntities ?? []
+        loaded = true
+        refresh()
+    }
+}
+
+on input(id, raw, list) {
+    text = raw
+    entities = list ?? []
+}
+
+on primary() { save(false) }
+
+on submit(id) {}
+
+on saved(result) {
+    saving = false
+    refresh()
+    if result == "closed" || result == "saved" {
+        finish()
+    } else if result == "confirmDelete" {
+        ui.confirm("deleteConfirmed", l10n("Support.Info.DeleteTitle"), l10n("Support.Info.DeleteText"), l10n("Modal.Delete"), true)
+    } else if result == "tooLong" {
+        ui.toast(l10n("Support.Info.TooLong"))
+        ui.shake("info")
+    } else {
+        ui.toast(l10n("Support.Info.SaveError"))
+    }
+}
+
+on deleteConfirmed() { save(true) }
+
+Screen {
+    SectionGap().frame(height: 10)
+    Card {
+        if loaded {
+            TextField(l10n("Support.Info.Placeholder"), text: $text)
+                .rich(["entities": entities, "transforms": true, "counter": true, "emoji": true])
+                .limit(16384).lineLimit(12).id("info").fillWidth().padding(h: 14, v: 10)
+                .accessibility(l10n("Support.Info.Placeholder"))
+                .onChange { emit("input", "info", newValue.text ?? text, newValue.entities ?? entities) }
+                .onTap { emit("submit", "info") }
+        } else {
+            Row(id: "loading") {
+                Spacer()
+                RowLoading()
+                Spacer()
+            }
+        }
+    }
+    SectionGap()
+}

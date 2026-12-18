@@ -720,6 +720,10 @@ screens:
     description: "Stars earned by you, a channel or a bot."
   peer_info.stars_balance.withdraw:
     description: "Withdraw Stars."
+  peer_info.support_info:
+    description: "Add, change or delete the support note on a user, shared by support agents."
+    since: 1
+    platforms: [macos, ios, tdesktop]
   peer_info.stats:
     description: "Statistics of a group or channel."
   peer_info.sticker_set:

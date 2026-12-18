@@ -13,6 +13,7 @@ import LoomTelegram
 import LoomUI
 import ShortPeerRow
 import AvatarUI
+import SupportMode
 
 struct ChatListSearchInput: Equatable {
     let revision: Int
@@ -189,8 +190,7 @@ final class ChatListSearchLoomResults {
             guard let self, self.isInteractive, let view else { return nil }
             return view.chatListDropTarget(atWindowPoint: point) { id in
                 guard let entry = self.placements[id]?.entry else { return nil }
-                if case let .message(message, _, _, _, _) = entry,
-                   let chat = message.peers[message.id.peerId] {
+                if let message = entry.searchMessage, let chat = message.peers[message.id.peerId] {
                     return .message(message, chat: chat)
                 }
                 return entry.searchPeer.map(PeerDropTarget.Item.peer)
@@ -326,7 +326,7 @@ final class ChatListSearchLoomResults {
         let adsChanged = nextAds != adPlacements || (!nextAds.isEmpty && records != previousRecords)
         placements = next
         adPlacements = nextAds
-        self.selectable = selectable
+        self.selectable = selectable.filter { next[$0]?.entry.isSupportRecentHashtag != true }
         highlightable = selectable.filter { $0 != "popular" }
         impressions = impressions.filter { adPlacements[$0.key] == $0.value }
         if next[highlighted] == nil { clearHighlight() }
@@ -451,6 +451,21 @@ final class ChatListSearchLoomResults {
 
     func clearSelection() { select("") }
 
+    func supportSelect(_ peerId: PeerId?, center: Bool = false) {
+        let ordered = placements.values.sorted { $0.index < $1.index }
+        let rowPeerIds = ordered.map { $0.selectable ? $0.entry.supportPeerId : nil }
+        let selectedRow = ordered.firstIndex { $0.key == lastSelected }
+        guard let row = supportSearchRowToSelect(openPeerId: peerId, selectedRow: selectedRow, rowPeerIds: rowPeerIds) else {
+            clearSelection()
+            return
+        }
+        let key = ordered[row].key
+        if key != lastSelected || center {
+            select(key)
+            screen?.view.revealWhenReady(id: key, flash: false)
+        }
+    }
+
     func select(_ key: String) {
         lastSelected = key
         screen?.view.publish("selected", .string(key))
@@ -504,13 +519,28 @@ final class ChatListSearchLoomResults {
         case .emptySearch: return "empty"
         case .foundStories: return "stories"
         case .disclaimer: return "disclaimer"
+        case let .supportActiveChat(id, position): return "active.\(position).\(id.toInt64())"
+        case let .supportRecentHashtag(hashtag): return "hashtag." + hashtag
         }
     }
 
     private func messageContent(_ placement: Placement, arguments: SearchControllerArguments, size: CGSize) -> Value {
         autoreleasepool {
             guard let item = makeSearchMessageRow(placement.entry, arguments: arguments, initialSize: size) else { return .null }
-            return Self.messageRecord(item, key: placement.key, token: placement.token, accountPeerId: arguments.context.peerId)
+            let record = Self.messageRecord(item, key: placement.key, token: placement.token, accountPeerId: arguments.context.peerId)
+            guard case let .supportMessage(_, _, readState, _, _, _) = placement.entry, case var .record(fields) = record else { return record }
+            let count: Int32
+            switch supportSearchBadge(readState) {
+            case .none: count = 0
+            case let .muted(value): count = value; fields["muted"] = .bool(true)
+            case let .unmuted(value): count = value
+            }
+            if count > 0 {
+                fields["badge"] = .string(String(count))
+                let label = fields["label"]?.asString ?? ""
+                fields["label"] = .string([label, L.voiceOver.chatUnreadMessages(Int(count))].filter { !$0.isEmpty }.joined(separator: ", "))
+            }
+            return .record(fields)
         }
     }
 
@@ -679,7 +709,19 @@ final class ChatListSearchLoomResults {
                     set("avatar", LoomPeerAvatars.name(peer.id))
                 }
                 fields["divider"] = .bool(border)
-            case let .message(message, _, _, _, _):
+            case let .supportActiveChat(rendered, _, badge, _):
+                guard let peer = rendered.peer else { return nil }
+                peerRow(peer, titlePeer: rendered.chatOrMonoforumMainPeer, badge: badge, secret: rendered.peers[rendered.peerId] is TelegramSecretChat)
+                fields["divider"] = .bool(true)
+                fields["miniApp"] = nil
+            case let .supportRecentHashtag(hashtag, _):
+                set("kind", "hashtag")
+                set("title", hashtag)
+                set("label", L.voiceOver.supportRecentHashtag.replacingOccurrences(of: "{hashtag}", with: hashtag))
+                set("deleteLabel", L.chatList.contextDelete)
+                fields["height"] = .int(40)
+                fields["divider"] = .bool(true)
+            case let .message(message, _, _, _, _), let .supportMessage(message, _, _, _, _, _):
                 let (renderedPeer, _) = searchMessagePeer(message, target: target, accountPeerId: context.peerId)
                 if let peer = EngineRenderedPeer(renderedPeer).chatMainPeer?._asPeer() { peers = [peer] }
                 if let sender = ChatListMessageSender.resolve(message), sender.importedSignature == nil,
@@ -796,13 +838,23 @@ extension ChatListSearchEntry {
             return .localPeer(peer, 0, secret, badge, border, add, stats)
         case let .message(message, query, readState, thread, _):
             return .message(message, query, readState, thread, 0)
+        case let .supportMessage(message, query, readState, thread, opensAtEnd, _):
+            return .supportMessage(message, query, readState, thread, opensAtEnd: opensAtEnd, 0)
         default:
             return self
         }
     }
 
     var isMessage: Bool {
-        if case .message = self { return true }
-        return false
+        return searchMessage != nil
+    }
+
+    var searchMessage: Message? {
+        switch self {
+        case let .message(message, _, _, _, _), let .supportMessage(message, _, _, _, _, _):
+            return message
+        default:
+            return nil
+        }
     }
 }

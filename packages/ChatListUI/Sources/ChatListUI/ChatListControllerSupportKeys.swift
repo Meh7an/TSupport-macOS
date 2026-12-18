@@ -134,7 +134,8 @@ extension ChatListController {
         }
         let context = self.context
         let filter = self.filterValue.filter
-        let source = SupportSwitchListSource(chatListFilter: filter)
+        let searchResultPeerIds = context.account.supportContext?.searchResultPeerIds
+        let source = SupportSwitchListSource(chatListFilter: filter, searchResultPeerIds: searchResultPeerIds)
         let target = communityFilterCategories(account: context.account)
         |> take(1)
         |> mapToSignal { categories -> Signal<EnginePeer?, NoError> in
@@ -149,7 +150,7 @@ extension ChatListController {
                 return
             }
             if let peer {
-                self.open(with: .chatId(.chatList(peer.id), peer.id, -1))
+                self.open(with: .chatId(.chatList(peer.id), peer.id, -1), close: searchResultPeerIds == nil)
             } else {
                 showModalText(for: context.window, text: L.support.switchingNoUnreadChats)
             }
@@ -161,6 +162,9 @@ extension ChatListController {
             return
         }
         self.supportPendingRevealPeerId = nil
+        if let searchController = self.supportSelectedSearchController(), searchController.supportRevealChat(peerId) {
+            return
+        }
         if self.supportRevealOpenChat(peerId) {
             return
         }
