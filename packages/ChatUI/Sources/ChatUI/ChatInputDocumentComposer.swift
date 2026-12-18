@@ -385,6 +385,7 @@ final class ChatInputDocumentComposer: ChatInputComposing {
     var sendRichDraft: (() -> Void)?
     var richDraftHeightChanged: (() -> Void)?
     var richDraftContentChanged: (() -> Void)?
+    var richDraftTextOrSelectionChanged: (() -> Void)?
     var stagedFilesChanged: (() -> Void)?
     var overlay: (() -> (placements: [String: ChatInputDocumentPlacement], order: [String]))?
     var updateRecordingLayout: ((NSRect, ContainedViewLayoutTransition) -> Void)?
@@ -738,6 +739,9 @@ final class ChatInputDocumentComposer: ChatInputComposing {
                 }
                 current.onEditorContentChange = { [weak self] in
                     self?.richDraftContentChanged?()
+                }
+                current.onEditorTextOrSelectionChange = { [weak self] in
+                    self?.richDraftTextOrSelectionChanged?()
                 }
                 current.onEditorHeightChange = { [weak self] in
                     guard let self = self, let preview = self.richDraftPreview else { return }

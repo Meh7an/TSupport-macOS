@@ -55,9 +55,13 @@ public final class RichTextDraftPreviewView: View {
     /// Fired when the inline editor's content height changes (the host re-measures the row).
     public var onEditorHeightChange: (() -> Void)?
     public var onEditorContentChange: (() -> Void)?
+    public var onEditorTextOrSelectionChange: (() -> Void)?
 
     @available(macOS 12, *)
     private var richEditor: RichTextEditorView? { editorView as? RichTextEditorView }
+
+    @available(macOS 12, *)
+    public var inlineRichEditor: RichTextEditorView? { isEditable ? richEditor : nil }
 
     /// The inline editor's current content (media-preserving), or nil when not in editable mode. The host
     /// composes + sends this.
@@ -158,6 +162,7 @@ public final class RichTextDraftPreviewView: View {
             }
             editor.onContentHeightChange = { [weak self] in self?.onEditorHeightChange?() }
             editor.onFormatStateChange = { [weak self] in self?.onEditorContentChange?() }
+            editor.onTextOrSelectionChange = { [weak self] in self?.onEditorTextOrSelectionChange?() }
             // Render custom-emoji atoms as the app's animated inline stickers (same provider as the modal
             // editor) — without this an inline draft's custom emoji draw as blanks.
             if let context = self.chatInteraction?.interactionContext {

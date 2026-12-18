@@ -15,6 +15,7 @@ import LoomTelegram
 // - Premium toast under the toolbar for non-premium users when content needs premium (send vs edit wording, reserve pushes the canvas); its link opens premium boarding; hidden for premium users and secret chats; asserted
 // - Send lock badge while content needs premium; app side status source
 // - A support account (supportMode) has rich text unlocked like Premium: no toast, no star badges on list/table; AI stays Premium-only; asserted
+// - Support templates: a toolbar button (text bubble, a cross while the panel is open, VoiceOver Templates / Close Templates) shows only while the host reports templates; it toggles the panel; asserted
 // - AI: non-premium shows AiPremiumRequired with Learn More -> premium boarding; premium opens the AI modal (selection -> translate/style, none -> compose); asserted
 // - Send: empty -> EmptyMessage notice; empty while editing -> delete the message and close; secret chat + rich -> fallback confirm (SendFormattedText / SecretChatFormattedTextInfo / Send) or SecretChatEmptyDraft info; non-premium rich -> Send/Edit Without Formatting confirm with Remove Formatting checked: checked strips formatting, unchecked opens premium; otherwise direct delivery; asserted
 // - Each confirmation commits only once (pending snapshot is cleared); asserted
@@ -89,6 +90,7 @@ final class RichTextEditorFlowTests: XCTestCase {
         var openedEmoji: [String] = []
         var openedAI = 0
         var openedPremium = 0
+        var templates = 0
         var returned = 0
         var passed = 0
         var cancels: [Bool] = []
@@ -143,6 +145,7 @@ final class RichTextEditorFlowTests: XCTestCase {
         libraries.implementAction("richTextEditor.openEmoji") { args, _ in calls.openedEmoji.append(args[0].text) }
         libraries.implementAction("richTextEditor.openAI") { _, _ in calls.openedAI += 1 }
         libraries.implementAction("richTextEditor.openPremium") { _, _ in calls.openedPremium += 1 }
+        libraries.implementAction("richTextEditor.templates") { _, _ in calls.templates += 1 }
         libraries.implementAction("ui.pass") { _, _ in calls.passed += 1 }
         libraries.implementAction("ui.alert") { args, call in
             calls.lastCall = call
@@ -290,6 +293,25 @@ final class RichTextEditorFlowTests: XCTestCase {
         func visit(_ e: Element) { if e.kind == .image { images.append(e.style.image) }; e.children.forEach(visit) }
         visit(list)
         XCTAssertTrue(images.contains("richEditorIcon:starBadge"))
+    }
+
+    func testSupportTemplatesButtonShowsOnlyWhenTemplatesAreAvailable() throws {
+        let calls = EditorCalls()
+        let runtime = try editorScreen(calls, state: ["supportMode": .bool(true)])
+        XCTAssertNil(element("templates", in: runtime))
+        runtime.set("supportTemplates", .bool(true))
+        drain(runtime)
+        let button = try XCTUnwrap(element("templates", in: runtime))
+        XCTAssertEqual(button.style.accessibilityLabel, "Support.Templates.VoiceOverOpen")
+        try tap("templates", in: runtime)
+        XCTAssertEqual(calls.templates, 1)
+        runtime.set("templatesActive", .bool(true))
+        drain(runtime)
+        XCTAssertEqual(element("templates", in: runtime)?.style.accessibilityLabel, "Support.Templates.VoiceOverClose")
+        var images: [String] = []
+        func visit(_ e: Element) { if e.kind == .image { images.append(e.style.image) }; e.children.forEach(visit) }
+        visit(try XCTUnwrap(element("templates", in: runtime)))
+        XCTAssertTrue(images.contains("richEditorIcon:templatesClose"))
     }
 
     func testEditorSendPathsAndNonPremiumAI() throws {

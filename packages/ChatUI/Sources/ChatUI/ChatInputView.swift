@@ -2407,6 +2407,15 @@ public class ChatInputView: View {
         set { composer?.actions.supportTemplatesPressed = newValue }
     }
 
+    var supportRichDraftChanged: (() -> Void)? {
+        get { composer?.richDraftTextOrSelectionChanged }
+        set { composer?.richDraftTextOrSelectionChanged = newValue }
+    }
+
+    var supportRichDraftPreview: RichTextDraftPreviewView? {
+        return container.richDraftPreview
+    }
+
     func setSupportTemplates(visible: Bool, active: Bool, animated: Bool) {
         if composer?.actions.setSupportTemplates(visible: visible, active: active, animated: animated) == true {
             inputDidUpdateLayout(animated: animated)

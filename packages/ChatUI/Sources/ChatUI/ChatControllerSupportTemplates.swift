@@ -9,6 +9,7 @@ import ChatHistoryModel
 import InputView
 import InputDataUI
 import LoomCore
+import RichTextEditorViews
 import SupportMode
 
 final class SupportTemplatesHandlerOwner: NSObject {
@@ -64,6 +65,50 @@ extension ChatPresentationInterfaceState {
     }
 }
 
+func supportTemplatesContactHost(chatInteraction: ChatInteraction, isEditing: @escaping () -> Bool, send: @escaping (TelegramMediaContact, Bool) -> Void) -> SupportTemplatesContactHost {
+    let context = chatInteraction.interactionContext
+    return SupportTemplatesContactHost(isEditing: isEditing, canSendWithoutSwitching: { [weak chatInteraction] in
+        guard let chatInteraction, chatInteraction.supportSendWithoutSwitching != nil else {
+            return false
+        }
+        return supportShowsSendWithoutSwitching(isSupportChat: true, behavior: chatInteraction.supportSwitchBehavior)
+    }, checkSend: { [weak chatInteraction] contact in
+        guard let chatInteraction, let peer = chatInteraction.peer else {
+            return false
+        }
+        let presentation = chatInteraction.presentation
+        if let text = permissionText(from: peer, for: .banSendText, cachedData: presentation.cachedData) {
+            showModalText(for: context.window, text: text)
+            return false
+        }
+        return peer.canSendMessage(chatInteraction.mode.isThreadMode, media: contact, threadData: presentation.threadInfo, cachedData: presentation.cachedData)
+    }, notice: { text in
+        showModalText(for: context.window, text: text)
+    }, confirm: { template, canSendWithoutSwitching, completion in
+        supportConfirmContactTemplate(context: context, template: template, canSendWithoutSwitching: canSendWithoutSwitching, completion: completion)
+    }, send: send)
+}
+
+@available(macOS 12, *)
+func supportTemplatesEditorTarget(_ editor: RichTextEditorView, contact: SupportTemplatesContactHost?) -> SupportTemplatesInputTarget {
+    return SupportTemplatesInputTarget(caretText: { [weak editor] in
+        guard let caret = editor?.caretText() else {
+            return nil
+        }
+        return (text: caret.text, selection: caret.selection)
+    }, replace: { [weak editor] range, value in
+        guard let editor, let caret = editor.caretText() else {
+            return
+        }
+        editor.replaceCaretText(range ?? caret.selection, of: caret, with: value)
+    }, focus: { [weak editor] in
+        guard let editor else {
+            return
+        }
+        _ = editor.window?.makeFirstResponder(editor.inputResponder)
+    }, contact: contact)
+}
+
 extension ChatController {
     func startSupportTemplates() {
         guard self.isSupportSwitchChat, self.supportTemplatesInput == nil else {
@@ -79,6 +124,16 @@ extension ChatController {
         self.supportTemplatesInput = input
         self.genericView.inputView.supportTemplatesPressed = { [weak input] in
             input?.buttonPressed()
+        }
+        self.genericView.inputView.supportRichDraftChanged = { [weak input] in
+            input?.textChanged()
+        }
+        let context = self.context
+        self.chatInteraction.makeSupportTemplatesInput = {
+            return SupportTemplatesInput(context: context)
+        }
+        self.chatInteraction.supportSendContact = { [weak self] contact, switches in
+            self?.supportSendContactAlone(contact, switches: switches)
         }
         input.stateChanged = { [weak self] isAvailable, isOpen in
             guard let self else {
@@ -109,11 +164,25 @@ extension ChatController {
     }
 
     private var supportComposerIsFocused: Bool {
-        return self.window?.firstResponder === self.genericView.inputView.textView.inputView
+        guard let responder = self.window?.firstResponder else {
+            return false
+        }
+        if #available(macOS 12, *), let editor = self.genericView.inputView.supportRichDraftPreview?.inlineRichEditor {
+            return responder === editor.inputResponder && !editor.isCaretInTable
+        }
+        return responder === self.genericView.inputView.textView.inputView
     }
 
     private func supportTemplatesTarget() -> SupportTemplatesInputTarget {
         let chatInteraction = self.chatInteraction
+        let contact = supportTemplatesContactHost(chatInteraction: chatInteraction, isEditing: { [weak chatInteraction] in
+            return chatInteraction?.presentation.interfaceState.editState != nil
+        }, send: { [weak self] contact, switches in
+            self?.supportSendContact(contact, switches: switches)
+        })
+        if #available(macOS 12, *), let editor = self.genericView.inputView.supportRichDraftPreview?.inlineRichEditor {
+            return supportTemplatesEditorTarget(editor, contact: contact)
+        }
         let textView = self.genericView.inputView.textView
         return SupportTemplatesInputTarget(caretText: {
             let input = chatInteraction.presentation.effectiveInput
@@ -129,36 +198,7 @@ extension ChatController {
                 return
             }
             _ = self.window?.makeFirstResponder(self.genericView.inputView.textView.inputView)
-        }, contact: self.supportTemplatesContactHost())
-    }
-
-    private func supportTemplatesContactHost() -> SupportTemplatesContactHost {
-        let context = self.context
-        let chatInteraction = self.chatInteraction
-        return SupportTemplatesContactHost(isEditing: { [weak chatInteraction] in
-            return chatInteraction?.presentation.interfaceState.editState != nil
-        }, canSendWithoutSwitching: { [weak self] in
-            guard let self, self.chatInteraction.supportSendWithoutSwitching != nil else {
-                return false
-            }
-            return supportShowsSendWithoutSwitching(isSupportChat: self.isSupportSwitchChat, behavior: self.chatInteraction.supportSwitchBehavior)
-        }, checkSend: { [weak self] contact in
-            guard let self, let peer = self.chatInteraction.peer else {
-                return false
-            }
-            let presentation = self.chatInteraction.presentation
-            if let text = permissionText(from: peer, for: .banSendText, cachedData: presentation.cachedData) {
-                showModalText(for: context.window, text: text)
-                return false
-            }
-            return peer.canSendMessage(self.mode.isThreadMode, media: contact, threadData: presentation.threadInfo, cachedData: presentation.cachedData)
-        }, notice: { text in
-            showModalText(for: context.window, text: text)
-        }, confirm: { template, canSendWithoutSwitching, completion in
-            supportConfirmContactTemplate(context: context, template: template, canSendWithoutSwitching: canSendWithoutSwitching, completion: completion)
-        }, send: { [weak self] contact, switches in
-            self?.supportSendContact(contact, switches: switches)
-        })
+        }, contact: contact)
     }
 
     private func supportSendContact(_ contact: TelegramMediaContact, switches: Bool) {
@@ -167,6 +207,17 @@ extension ChatController {
         self.chatInteraction.sendMessage(false, nil, self.chatInteraction.presentation.messageEffect)
         self.supportSwitchSuppressed = false
         self.supportPendingContact = nil
+    }
+
+    private func supportSendContactAlone(_ contact: TelegramMediaContact, switches: Bool) {
+        let chatInteraction = self.chatInteraction
+        let presentation = chatInteraction.presentation
+        let reply = presentation.interfaceState.replyMessageId ?? richTextThreadReplySubject(chatInteraction: chatInteraction)
+        let supportTarget = self.supportSwitchTargetBeforeSend(isRequested: switches)
+        _ = Sender.enqueue(media: [contact], caption: ChatTextInputState(), context: self.context, peerId: chatInteraction.peerId, replyId: reply, threadId: chatInteraction.chatLocation.threadId, sendAsPeerId: presentation.currentSendAsPeerId, sendPaidMessageStars: presentation.sendPaidMessageStars).start(completed: { [weak self] in
+            self?.supportFinishSend(target: supportTarget, otherwise: {})
+        })
+        chatInteraction.update { $0.updatedInterfaceState { $0.withUpdatedReplyMessageId(nil) } }
     }
 
     private func makeSupportTemplatesPanel() -> ChatSupportTemplatesPanel? {
