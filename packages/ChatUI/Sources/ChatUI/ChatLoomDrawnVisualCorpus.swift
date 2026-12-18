@@ -8,7 +8,7 @@ public enum ChatLoomDrawnVisualCorpus {
     static let resourceBase: Int64 = 992_000_000
     static let albumBase: Int64 = 7_771_000_000
 
-    static let visual: Set<ChatBubbleCorpus.Family> = [.photo, .video, .gif, .album, .paid, .map, .captions, .rtl]
+    static let visual: Set<ChatBubbleCorpus.Family> = [.photo, .video, .gif, .album, .paid, .map, .captions, .rtl, .supporttags]
 
     static let families: [ChatBubbleCorpus.Family: ChatLoomBubbleFamilies] = [
         .photo: [.visual, .captions, .links, .entities, .headers, .avatars, .status],
@@ -18,6 +18,7 @@ public enum ChatLoomDrawnVisualCorpus {
         .paid: [.visual, .captions, .links, .entities, .headers, .avatars, .status],
         .map: [.visual, .captions, .links, .entities, .headers, .avatars, .status],
         .captions: [.visual, .captions, .links, .entities, .headers, .avatars, .status],
+        .supporttags: [.visual, .captions, .links, .entities, .headers, .avatars, .status],
         .sending: [.sending, .avatars, .links, .entities],
         .psa: [.psa, .headers, .avatars, .links, .entities],
         .via: [.via, .headers, .stickers, .avatars, .links, .entities],
@@ -55,6 +56,7 @@ public enum ChatLoomDrawnVisualCorpus {
         let p = ChatBubbleCorpus.position(i)
         switch family {
         case .photo, .video, .gif, .captions: return p % 4 != 1
+        case .supporttags: return p % 3 == 2
         case .paid, .map: return p % 3 != 1
         case .album: return true
         default: return false
@@ -74,6 +76,27 @@ public enum ChatLoomDrawnVisualCorpus {
         }
     }
 
+    static func supportTags(_ i: Int32) -> [String] {
+        let names = ["#billing", "#refund", "#android", "#login", "#premium", "#stars", "#spam", "#bug", "#ios", "#macos", "#urgent", "#followup"]
+        let count = [2, 5, 12, 3, 9, 1][Int(ChatBubbleCorpus.position(i)) % 6]
+        return (0 ..< count).map { names[(Int(i) + $0) % names.count] }
+    }
+
+    static func supportTagEntities(_ text: String) -> [MessageTextEntity] {
+        guard let regex = try? NSRegularExpression(pattern: "#\\w+") else { return [] }
+        return regex.matches(in: text, range: NSRange(location: 0, length: (text as NSString).length)).map {
+            MessageTextEntity(range: $0.range.location ..< $0.range.location + $0.range.length, type: .Hashtag)
+        }
+    }
+
+    static func supportTagsExpanded(_ messages: [Message]) -> [MessageId: Bool] {
+        var result: [MessageId: Bool] = [:]
+        for message in messages where message.flags.contains(.Incoming) {
+            result[message.id] = ChatBubbleCorpus.position(message.id.id) % 4 != 2
+        }
+        return result
+    }
+
     static func text(_ i: Int32, family: ChatBubbleCorpus.Family) -> String? {
         let p = ChatBubbleCorpus.position(i)
         switch family {
@@ -81,6 +104,8 @@ public enum ChatLoomDrawnVisualCorpus {
             return isMedia(i, family: family) ? "" : ChatBubbleCorpus.text(i)
         case .captions:
             return isMedia(i, family: family) ? caption(i) : ChatBubbleCorpus.text(i)
+        case .supporttags:
+            return (isMedia(i, family: family) ? caption(i) : ChatBubbleCorpus.text(i)) + "\n" + supportTags(i).joined(separator: " ")
         case .album:
             return p == 4 || p == 11 ? caption(i) : ""
         case .via:
@@ -255,7 +280,7 @@ public enum ChatLoomDrawnVisualCorpus {
             return stickerPositions.contains(p) ? ChatBubbleCorpus.media(i, family: .stickers) : []
         case .rtl:
             return ChatLoomDrawnRTLCorpus.media(i)
-        case .photo, .video, .gif, .paid, .map, .captions, .album:
+        case .photo, .video, .gif, .paid, .map, .captions, .album, .supporttags:
             guard isMedia(i, family: family) else { return [] }
         default:
             return []
@@ -267,6 +292,7 @@ public enum ChatLoomDrawnVisualCorpus {
         case .paid: return [paid(i, family: family)]
         case .map: return [map(i)]
         case .captions: return [p % 2 == 0 ? photo(i, family: family) as Media : video(i, family: family) as Media]
+        case .supporttags: return [photo(i, family: family)]
         default: return [p % 3 == 2 ? video(i, family: family) as Media : photo(i, family: family) as Media]
         }
     }

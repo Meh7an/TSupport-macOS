@@ -670,6 +670,7 @@ struct ChatLoomTextBubble {
         case reply
         case replyInfo
         case reactions
+        case supportTags
         case spoiler
         case quoteExpand
         case codeCopy
@@ -1523,6 +1524,12 @@ final class ChatLoomDrawnRows {
            let frame = row.regions.first(where: { $0.region == .reactions })?.frame,
            let layout = ChatLoomDrawnReactions.layout(rowItem?(presentation.key)), case var .record(value) = row.value {
             value["reactions"] = ChatLoomDrawnReactions.presentation(layout, frame: frame, images: images)
+            row.value = .record(value)
+            decision = .drawn(row)
+        }
+        if case var .drawn(row) = decision, let frame = row.regions.first(where: { $0.region == .supportTags })?.frame,
+           let tags = (rowItem?(presentation.key) as? ChatSupportTagsRow)?.supportTags, case var .record(value) = row.value {
+            value["supportTags"] = tags.presentation(frame: frame)
             row.value = .record(value)
             decision = .drawn(row)
         }

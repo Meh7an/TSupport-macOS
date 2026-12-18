@@ -33,7 +33,7 @@ enum ChatBubblesScene {
                    "scroll-80-photo", "scroll-80-photo-drawn", "scroll-80-video", "scroll-80-video-drawn", "scroll-80-gif", "scroll-80-gif-drawn",
                    "play-80-video-drawn", "play-80-gif-drawn", "play-80-round-drawn",
                    "scroll-80-album", "scroll-80-album-drawn", "scroll-80-paid", "scroll-80-paid-drawn", "scroll-80-map", "scroll-80-map-drawn",
-                   "scroll-80-captions", "scroll-80-captions-drawn", "scroll-80-sending", "scroll-80-sending-drawn", "scroll-80-psa", "scroll-80-psa-drawn",
+                   "scroll-80-captions", "scroll-80-captions-drawn", "scroll-80-supporttags-drawn", "scroll-80-sending", "scroll-80-sending-drawn", "scroll-80-psa", "scroll-80-psa-drawn",
                    "scroll-80-via", "scroll-80-via-drawn", "scroll-80-factcheck", "scroll-80-factcheck-drawn",
                    "scroll-80-album-group-drawn", "scroll-80-via-group-drawn", "arrive-80-photo-drawn",
                    "scroll-80-channel-drawn-all", "scroll-80-comments", "scroll-80-comments-drawn-all", "scroll-80-comments-poll-drawn-all",

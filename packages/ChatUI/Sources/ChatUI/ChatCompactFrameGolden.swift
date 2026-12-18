@@ -121,6 +121,9 @@ enum ChatCompactFrameGolden {
         if let reply = row.compactReply {
             add("reply", describe(reply.frame))
         }
+        if let tags = (row as? ChatSupportTagsRow)?.supportTags {
+            add("supportTags", "\(tags.size) " + tags.layout.pills.map { "\(ChatCompactSupportTags.pillId($0.kind))\($0.frame)" }.joined(separator: ";"))
+        }
         if let card = row as? ChatCompactCardItem, let geometry = card.geometry {
             add("card.geometry", "\(geometry)")
         }

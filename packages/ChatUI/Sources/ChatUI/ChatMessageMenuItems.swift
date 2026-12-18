@@ -1119,13 +1119,26 @@ private func buildChatMenuItems(
                             }, itemImage: MenuAnimation.menu_copy.value, keyEquivalent: .cmdc))
                         }
                     } else {
+                        let supportTags = entry.flatMap { supportCopyTagsMenuItems(message: message, entry: $0, interaction: data.chatInteraction, context: context) }
                         thirdBlock.append(ContextMenuItem(L.chat.contextCopyText, handler: { [weak textLayout] in
-                            if let textLayout = textLayout {
+                            if let wholeText = supportTags?.wholeText {
+                                if !LinkHooks.shared.globalLinkExecutor().copyAttributedString(wholeText) {
+                                    copyToClipboard(wholeText.string)
+                                }
+                            } else if let textLayout = textLayout {
                                 if !LinkHooks.shared.globalLinkExecutor().copyAttributedString(textLayout.attributedString) {
                                     copyToClipboard(textLayout.attributedString.string)
                                 }
                             }
                         }, itemImage: MenuAnimation.menu_copy.value, keyEquivalent: .cmdc))
+                        if let tags = supportTags?.tags {
+                            thirdBlock.append(ContextMenuItem(L.support.tagsCopy, handler: {
+                                copyToClipboard(tags)
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: {
+                                    showModalText(for: context.window, text: L.context.alertCopied)
+                                })
+                            }, itemImage: MenuAnimation.menu_copy.value))
+                        }
                     }
                 }
                 

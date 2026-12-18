@@ -9,6 +9,7 @@ import TelegramMedia
 import TelegramTheme
 import TelegramUtils
 import ThemeSettings
+import SupportMode
 
 struct ChatControllerState : Equatable {
     var transribe: [MessageId: TranscribeAudioState] = [:]
@@ -29,6 +30,8 @@ struct ChatControllerState : Equatable {
     
     var quoteRevealed: Set<QuoteMessageIndex> = Set()
     var detailsExpanded: Set<DetailsMessageIndex> = Set()
+    var supportTrailingTags: SupportTrailingTagsSettings?
+    var trailingTagsToggled: [MessageId: Bool] = [:]
 
     var codeSyntaxes = ChatVersionedCodeSyntaxes()
     

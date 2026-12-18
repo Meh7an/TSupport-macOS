@@ -60,6 +60,7 @@ struct ChatCompactRowGeometry: Equatable {
         var verticalMonoforum = false
         var widensForMarkup = false
         var factCheck: CGSize? = nil
+        var supportTags: CGSize? = nil
         var webpage: CGSize? = nil
         var webpageAbove = false
         var centeredThread = false
@@ -248,6 +249,8 @@ struct ChatCompactRowGeometry: Equatable {
         let lastLine: (width: CGFloat, single: Bool)?
         if let reactions = input.reactions {
             lastLine = (width: reactions.lastLineWidth, single: reactions.oneLine)
+        } else if input.factCheck == nil, let supportTags = input.supportTags {
+            lastLine = (width: supportTags.width, single: false)
         } else if webpageBelowText {
             lastLine = nil
         } else if let factCheck = input.factCheck {
@@ -289,6 +292,9 @@ struct ChatCompactRowGeometry: Equatable {
         if let factCheck = input.factCheck {
             width = max(factCheck.width + Self.innerInset, width)
         }
+        if let supportTags = input.supportTags {
+            width = max(supportTags.width + Self.innerInset, width)
+        }
         width = max(8 + Self.innerInset, width)
         if let reply = input.replySize, !isList { width = max(width, reply.width + Self.innerInset) }
         width = max(width, chrome.commentsWidth)
@@ -311,6 +317,7 @@ struct ChatCompactRowGeometry: Equatable {
         if isList, input.listDateWidth != nil { height += Self.listAuthorInset }
         if let reactions = input.reactions { height += Self.reactionsInset + reactions.size.height }
         if let factCheck = input.factCheck { height += factCheck.height + Self.factCheckInset }
+        if let supportTags = input.supportTags { height += supportTags.height }
         height = max(rightSize.height + 8, height)
         height += chrome.commentsHeight + chrome.bottomHeight
 

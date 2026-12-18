@@ -745,6 +745,10 @@ struct ChatLoomVisualBubble {
         if !geometry.date.isEmpty {
             result.texts.append(.init(frame: stamp, layout: layout.date, role: .time, selectable: false))
         }
+        if let rect = geometry.supportTags((item as? ChatSupportTagsRow)?.supportTags?.size)?.offsetBy(dx: textOffset, dy: 0) {
+            guard valid(rect) else { return nil }
+            result.extras.regions.append((.supportTags, rect))
+        }
         if let rect = (item as? ChatCompactMediaHostedRow)?.reactionsFrame, (item as? ChatReactionsRow)?.reactionsLayout != nil {
             guard valid(rect) else { return nil }
             result.extras.reactions = rect

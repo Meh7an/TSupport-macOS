@@ -150,6 +150,15 @@ Screen {
         Footer(text: l10n("Support.HideOutgoingOnly.Info"))
         SectionGap()
         Card {
+            SwitchRow(title: l10n("Support.Tags.Show"), on: isOn("trailingTags"), id: "trailingTags")
+            if isOn("trailingTags") {
+                RowSeparator()
+                SwitchRow(title: l10n("Support.Tags.Collapse"), on: isOn("collapseMiddleTags"), id: "collapseMiddleTags")
+            }
+        }
+        Footer(text: isOn("trailingTags") ? l10n("Support.Tags.Info") : l10n("Support.Tags.InfoOff"))
+        SectionGap()
+        Card {
             SwitchRow(title: l10n("Support.Quiet.AutoDownload"), on: isOn("automaticMediaDownload"), id: "automaticMediaDownload")
             RowSeparator()
             SwitchRow(title: l10n("Support.Quiet.HideProfilePhotos"), on: isOn("hideProfilePhotos"), id: "hideProfilePhotos")
