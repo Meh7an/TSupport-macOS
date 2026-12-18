@@ -553,6 +553,23 @@ public final class RichTextEditorView: NSView {
         get { canvas.onSelectionOrFormatChange }
         set { canvas.onSelectionOrFormatChange = newValue }
     }
+
+    public var onTextOrSelectionChange: (() -> Void)? {
+        get { canvas.onTextOrSelectionChange }
+        set { canvas.onTextOrSelectionChange = newValue }
+    }
+
+    public func caretText() -> RichTextEditorCaretText? { canvas.caretText() }
+
+    public func replaceCaretText(_ range: NSRange, of caretText: RichTextEditorCaretText, with text: String) {
+        canvas.replaceCaretText(range, of: caretText, with: text)
+    }
+}
+
+public struct RichTextEditorCaretText: Equatable {
+    public let text: String
+    public let selection: NSRange
+    public let offset: Int
 }
 
 /// An NSScrollView that, when `forwardsScroll` is set, passes wheel events to the next responder instead

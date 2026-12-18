@@ -164,7 +164,7 @@ private func composerEditorController(chatInteraction: ChatInteraction, initialD
             return
         }
         confirmChatPaidMessages(chatInteraction, count: 1, analyticsContext: chatInteraction.captureAnalyticsContext(inherited: analyticsContext), invoke: confirmed, cancelled: cancelled)
-    }, analyticsContext: analyticsContext, send: { text, attributes in
+    }, analyticsContext: analyticsContext, supportTemplates: supportRichTextEditorTemplates(chatInteraction: chatInteraction, isEditing: false), send: { text, attributes in
         chatInteraction.storePendingRichTextEditorDraft = nil
         let origin = chatInteraction.captureAnalyticsContext(inherited: analyticsContext)
         let analyticsPresentation = origin.beginPresentation()
@@ -254,7 +254,7 @@ public func showRichTextEditor(chatInteraction: ChatInteraction, editing message
         let analyticsPresentation = origin.beginPresentation()
         defer { analyticsPresentation.end() }
         chatInteraction.deleteMessages([messageId], nil)
-    }, analyticsContext: analyticsContext, send: { text, attributes in
+    }, analyticsContext: analyticsContext, supportTemplates: supportRichTextEditorTemplates(chatInteraction: chatInteraction, isEditing: true), send: { text, attributes in
         let origin = chatInteraction.captureAnalyticsContext(inherited: analyticsContext)
         let analyticsPresentation = origin.beginPresentation()
         defer { analyticsPresentation.end() }
@@ -343,6 +343,10 @@ public enum RichTextEditorLoomLibrary {
         case "close":
             let cfg = NSImage.SymbolConfiguration(pointSize: 16, weight: .medium)
             let img = NSImage(systemSymbolName: "xmark", accessibilityDescription: nil)?.withSymbolConfiguration(cfg)
+            return (img ?? NSImage()).precomposed(colors.text)
+        case "templates", "templatesClose":
+            let cfg = NSImage.SymbolConfiguration(pointSize: 16, weight: .regular)
+            let img = NSImage(systemSymbolName: key == "templates" ? "text.bubble" : "xmark", accessibilityDescription: nil)?.withSymbolConfiguration(cfg)
             return (img ?? NSImage()).precomposed(colors.text)
         case "format":
             return TelegramThemeHooks.shared.image(.iconRichTextFormat).precomposed(colors.text)
@@ -474,6 +478,26 @@ public enum RichTextEditorLoomLibrary {
         analyticsContext: AnalyticsContext? = nil,
         send: @escaping (_ text: String, _ attributes: [MessageAttribute]) -> Void
     ) -> EditorScreen {
+        return make(context: context, initialDocument: initialDocument, initialDraft: initialDraft, isEditing: isEditing, isSecretChat: isSecretChat, requestScheduleDate: requestScheduleDate, sendMenuItems: sendMenuItems, onDeleteMessage: onDeleteMessage, onCancel: onCancel, autosaveDraft: autosaveDraft, flushDraft: flushDraft, confirmSend: confirmSend, analyticsContext: analyticsContext, supportTemplates: nil, send: send)
+    }
+
+    static func make(
+        context: any AccountContextProtocol,
+        initialDocument: Document?,
+        initialDraft: (blocks: [RichTextOutgoingBlock], media: [String: Media])?,
+        isEditing: Bool,
+        isSecretChat: Bool,
+        requestScheduleDate: ((@escaping (Date, Int32?) -> Void) -> Void)?,
+        sendMenuItems: ((@escaping (Bool, ChatInteraction.Schedule?) -> Void) -> [ContextMenuItem]?)?,
+        onDeleteMessage: (() -> Void)?,
+        onCancel: ((ComposedRichMessage) -> Void)?,
+        autosaveDraft: ((InstantPage?) -> Void)?,
+        flushDraft: ActionBox?,
+        confirmSend: ((@escaping () -> Void, @escaping () -> Void) -> Void)?,
+        analyticsContext: AnalyticsContext?,
+        supportTemplates: RichTextEditorSupportTemplates?,
+        send: @escaping (_ text: String, _ attributes: [MessageAttribute]) -> Void
+    ) -> EditorScreen {
         let session = EditorSession(
             context: context,
             initialDocument: initialDocument,
@@ -555,7 +579,12 @@ public enum RichTextEditorLoomLibrary {
         libraries.implementAction("richTextEditor.openPremium") { _, _ in
             session.openPremium()
         }
+        libraries.implementAction("richTextEditor.templates") { _, _ in
+            supportTemplates?.buttonPressed()
+        }
         let state: [String: Value] = [
+            "supportTemplates": .bool(false),
+            "templatesActive": .bool(false),
             "isEditing": .bool(isEditing),
             "isSecretChat": .bool(isSecretChat),
             "isPremium": .bool(context.isPremium),
@@ -581,12 +610,15 @@ public enum RichTextEditorLoomLibrary {
                 }
                 session.modal = modal
                 session.screen = screen
+                supportTemplates?.attach(session: session, screen: screen)
                 modal.onAppear = { [weak weakSession = session] _ in
                     weakSession?.handleAppear()
+                    supportTemplates?.appeared()
                 }
                 return modal
             },
             onClose: {
+                supportTemplates?.closed()
                 session.handleDisappear()
             }
         )

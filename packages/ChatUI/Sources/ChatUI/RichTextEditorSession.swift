@@ -90,6 +90,7 @@ final class EditorSession {
     private var isClosed = false
     private var didFinalizeCancel = false
     private var discardPremiumFormatting = false
+    private var supportAfterSend: (() -> Void)?
 
     private(set) var contentHeight: Int = 0
     private var statusListeners: [UUID: (Value) -> Void] = [:]
@@ -525,7 +526,23 @@ final class EditorSession {
         RichTextEditorCoordinator.presentEmojiPicker(editor, context: context, cache: emojiFileCache, from: anchor, analyticsContext: analyticsContext)
     }
 
+    func prepareSendWithSupportContact(after: @escaping () -> Void) -> (Int, String) {
+        let (id, kind) = prepareSend(silent: false, schedule: nil)
+        switch kind {
+        case "empty":
+            closeAfterSend()
+            after()
+            return (0, "ignore")
+        case "direct", "needsPremium", "secretFallback":
+            supportAfterSend = after
+            return (id, kind)
+        default:
+            return (id, kind)
+        }
+    }
+
     func prepareSend(silent: Bool, schedule: ChatInteraction.Schedule?) -> (Int, String) {
+        supportAfterSend = nil
         guard !isClosed, !didSend, let context else { return (0, "ignore") }
         let origin = Analytics.shared.captureContext(engine: context.engine, peerId: context.peerId, inherited: analyticsContext)
         let analyticsPresentation = origin.beginPresentation()
@@ -643,9 +660,12 @@ final class EditorSession {
                     guard let self else { return }
                     self.isConfirmingSend = false
                     guard !self.isClosed, !self.didSend, self.editor.outgoingBlocks() == outgoing else { return }
+                    let supportAfterSend = self.supportAfterSend
+                    self.supportAfterSend = nil
                     self.didSend = true
                     self.sendHandler(text, attributes)
                     self.closeAfterSend()
+                    supportAfterSend?()
                 }
                 if let confirmSend = self.confirmSend {
                     self.isConfirmingSend = true

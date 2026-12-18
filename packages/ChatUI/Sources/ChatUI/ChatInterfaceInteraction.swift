@@ -557,6 +557,8 @@ public final class ChatInteraction: NSObject {
     var supportSendWithoutSwitching: ((Bool, Schedule?, AvailableMessageEffects.MessageEffect?) -> Void)?
     var supportDone: ((Bool) -> Void)?
     var supportSwitchBehavior: SupportSwitchBehavior = .none
+    var makeSupportTemplatesInput: (() -> SupportTemplatesInput?)?
+    var supportSendContact: ((TelegramMediaContact, Bool) -> Void)?
     var sendAIEditorResult: (() -> Void)?
     private(set) var appliedAIEditorDraft: ChatTextInputState?
 

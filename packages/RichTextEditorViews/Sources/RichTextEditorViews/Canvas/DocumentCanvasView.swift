@@ -291,6 +291,7 @@ final class DocumentCanvasView: NSView {
     /// Fired when the selection, caret, or active formatting may have changed — a host toolbar refreshes
     /// its active-state highlight from `currentCharacterFormatState()`.
     var onSelectionOrFormatChange: (() -> Void)?
+    var onTextOrSelectionChange: (() -> Void)?
     /// Fired when the caret moves (separate from the host-facing hook above) so the editor can keep the
     /// caret visible by scrolling its enclosing scroller.
     var onCaretMoved: (() -> Void)?
@@ -729,6 +730,7 @@ final class DocumentCanvasView: NSView {
         updateMediaSelectionHighlight()                  // media inside the selection shows the select colour
         updateMediaGroupSelectionHighlight()             // …and collages/sliders inside the selection
         onSelectionOrFormatChange?()
+        onTextOrSelectionChange?()
         postAccessibilitySelectionChanged()
         if caretMoved {
             autoScrollCaretTableIntoView()
