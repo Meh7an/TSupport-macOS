@@ -95,18 +95,36 @@ public final class SupportTemplatesSession: NSObject, SupportTemplatesServiceXPC
     }
 
     public func fetchTemplates(_ url: String, reply: @escaping (Data?, Int32, String) -> Void) {
+        self.start(url, refused: { code, detail in
+            reply(nil, code.rawValue, detail)
+        }, downloaded: { download in
+            let (data, code, detail) = supportTemplatesReply(download)
+            reply(data, code.rawValue, detail)
+        })
+    }
+
+    public func fetchTemplateList(_ url: String, reply: @escaping ([String]?, Int32, String) -> Void) {
+        self.start(url, refused: { code, detail in
+            reply(nil, code.rawValue, detail)
+        }, downloaded: { download in
+            let (fields, code, detail) = supportTemplateListReply(download)
+            reply(fields, code.rawValue, detail)
+        })
+    }
+
+    private func start(_ url: String, refused: (SupportTemplatesReplyCode, String) -> Void, downloaded: @escaping (SupportTemplatesDownload) -> Void) {
         guard self.sandboxed else {
-            reply(nil, SupportTemplatesReplyCode.refused.rawValue, "")
+            refused(.refused, "")
             return
         }
         guard let fetchUrl = SupportTemplatesLimits.fetchUrl(url) else {
-            reply(nil, SupportTemplatesReplyCode.invalidUrl.rawValue, NSError(domain: NSURLErrorDomain, code: NSURLErrorBadURL).localizedDescription)
+            refused(.invalidUrl, NSError(domain: NSURLErrorDomain, code: NSURLErrorBadURL).localizedDescription)
             return
         }
         self.lock.lock()
         guard !self.invalidated, self.running < SupportTemplatesLimits.maximumConcurrentFetches else {
             self.lock.unlock()
-            reply(nil, SupportTemplatesReplyCode.refused.rawValue, "")
+            refused(.refused, "")
             return
         }
         self.running += 1
@@ -117,8 +135,7 @@ public final class SupportTemplatesSession: NSObject, SupportTemplatesServiceXPC
                 self.running -= 1
                 self.lock.unlock()
             }
-            let (data, code, detail) = supportTemplatesReply(download)
-            reply(data, code.rawValue, detail)
+            downloaded(download)
         })
     }
 }

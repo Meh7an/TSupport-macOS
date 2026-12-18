@@ -1,0 +1,158 @@
+title "Support.Templates.RepoPickTitle"
+meta done = "Support.Templates.RepoImport"
+meta doneState = "doneBar"
+meta analytics = "settings.support.template_repo"
+
+import supportTemplateRepos
+import ui
+
+state url = ""
+state preselect = false
+state repo = nil from supportTemplateRepos.repo(url)
+state selected = []
+state preselected = false
+state importing = false
+state doneBar = ["title": "Support.Templates.RepoImport", "enabled": false, "loading": false]
+
+func found() = repo != nil && repo.found
+func languages() = found() ? repo.languages : []
+func extras() = found() ? repo.extras : []
+func availableIn(entries, entryUrl) = count(filter(entries, entry => entry.url == entryUrl && entry.status == "available")) > 0
+func isAvailable(entryUrl) = availableIn(languages(), entryUrl) || availableIn(extras(), entryUrl)
+func chosen() = filter(selected, entryUrl => isAvailable(entryUrl))
+func isChecked(entry) = entry.status == "imported" || contains(chosen(), entry.url)
+func entryEnabled(entry) = entry.status == "available" && !importing
+func entryValue(entry) = entry.status == "imported" ? l10n("Support.Templates.RepoImported")
+    : entry.status == "nameInUse" ? l10n("Support.Templates.RepoNameInUse")
+    : entry.name == entry.nativeName ? "" : entry.name
+
+func fileErrorFormat(kind) = kind == "wrongName" ? l10n("Support.Templates.FileErrorWrongName")
+    : kind == "nameTaken" ? l10n("Support.Templates.FileErrorNameTaken")
+    : kind == "missing" ? l10n("Support.Templates.FileErrorMissing")
+    : kind == "invalidUrl" ? l10n("Support.Templates.FileErrorInvalidUrl")
+    : kind == "network" ? l10n("Support.Templates.FileErrorNetwork")
+    : kind == "noData" ? l10n("Support.Templates.FileErrorNoData")
+    : kind == "http" ? l10n("Support.Templates.FileErrorHttp")
+    : kind == "tooLarge" ? l10n("Support.Templates.FileErrorTooLarge")
+    : kind == "notText" ? l10n("Support.Templates.FileErrorNotText")
+    : kind == "noTemplates" ? l10n("Support.Templates.FileErrorNoTemplates")
+    : l10n("Support.Templates.FileErrorSave")
+
+func templateErrorFormat(kind) = kind == "wrongName" ? l10n("Support.Templates.ErrorWrongName")
+    : kind == "notText" ? l10n("Support.Templates.ErrorNotText")
+    : kind == "noTemplates" ? l10n("Support.Templates.ErrorNoTemplates")
+    : kind == "tooLarge" ? l10n("Support.Templates.ErrorTooLarge")
+    : kind == "import" ? l10n("Support.Templates.ErrorImport")
+    : kind == "unreadable" ? l10n("Support.Templates.ErrorUnreadable")
+    : kind == "invalidUrl" ? l10n("Support.Templates.ErrorInvalidUrl")
+    : kind == "updateNetwork" ? l10n("Support.Templates.ErrorUpdateNetwork")
+    : kind == "updateNoData" ? l10n("Support.Templates.ErrorUpdateNoData")
+    : kind == "updateHttp" ? l10n("Support.Templates.ErrorUpdateHttp")
+    : kind == "updateTooLarge" ? l10n("Support.Templates.ErrorUpdateTooLarge")
+    : kind == "updateNotText" ? l10n("Support.Templates.ErrorUpdateNotText")
+    : kind == "updateNoTemplates" ? l10n("Support.Templates.ErrorUpdateNoTemplates")
+    : l10n("Support.Templates.ErrorSave")
+
+func sizeText() = found() ? repo.sizeText : ""
+func failureLine(failure) = replace(replace(l10n("Support.Templates.RepoFileError"), "{name}", failure.name), "{error}", replace(replace(replace(fileErrorFormat(failure.kind), "{reason}", failure.detail), "{status}", failure.detail), "{size}", sizeText()))
+func errorLine(e) = replace(replace(replace(replace(replace(templateErrorFormat(e.kind), "{url}", e.url), "{reason}", e.detail), "{status}", e.detail), "{size}", sizeText()), "{name}", e.name)
+func updatedLine(updated) = count(updated) == 0 ? "" : replace(l10n("Support.Templates.Updated"), "{files}", join(updated, ", "))
+
+func refresh() {
+    doneBar = ["title": "Support.Templates.RepoImport", "enabled": count(chosen()) > 0 && !importing, "loading": importing]
+}
+
+func applyPreselect() {
+    if preselect && !preselected && found() {
+        preselected = true
+        if repo.preselected != "" && !contains(selected, repo.preselected) {
+            selected.append(repo.preselected)
+        }
+    }
+}
+
+on appear() {
+    applyPreselect()
+    refresh()
+}
+on change(slot) {
+    if slot == "repo" {
+        applyPreselect()
+        refresh()
+    }
+}
+
+on open(id) {
+    if !importing && startsWith(id, "entry.") {
+        let entryUrl = substring(id, 6)
+        if isAvailable(entryUrl) {
+            if contains(selected, entryUrl) {
+                selected = filter(selected, item => item != entryUrl)
+            } else {
+                selected.append(entryUrl)
+            }
+            refresh()
+        }
+    }
+}
+
+on done() {
+    if !importing && count(chosen()) > 0 {
+        importing = true
+        refresh()
+        supportTemplateRepos.importFiles(url, chosen())
+    }
+}
+
+on imported(failures, errors, updated, ok) {
+    importing = false
+    selected = []
+    refresh()
+    if count(failures) + count(errors) == 0 {
+        ui.toast(trim(l10n("Support.Templates.RepoImportDone") + " " + updatedLine(updated)))
+    } else {
+        let failureText = join(map(failures, failure => failureLine(failure)), "\n\n")
+        let errorText = join(map(errors, e => errorLine(e)), "\n\n")
+        ui.alert(join(filter([failureText, errorText, updatedLine(updated)], part => part != ""), "\n\n"))
+    }
+}
+
+component EntryRow(entry) {
+    Row(id: "entry." + entry.url, enabled: entryEnabled(entry)) {
+        Checkbox(selected: isChecked(entry)).opacity(entryEnabled(entry) ? 1 : 0.7).padding(trailing: 16).offsetY(1).accessibility(role: "none")
+        RowTitle(text: entry.nativeName, enabled: entryEnabled(entry))
+        Spacer()
+        if entryValue(entry) != "" {
+            RowValue(text: entryValue(entry)).lineLimit(1).padding(leading: 16)
+        }
+    }.pixelCenter("round").accessibility(entry.nativeName, role: "checkBox", value: isChecked(entry), help: entryValue(entry))
+}
+
+SettingsScreen {
+    SectionGap()
+    if found() {
+        Header(text: l10n("Support.Templates.RepoLanguages"))
+        Card {
+            List(spacing: 0) {
+                for entry, i in languages() key entry.url {
+                    if i > 0 { RowSeparator() }
+                    EntryRow(entry: entry)
+                }
+            }
+        }
+        if count(extras()) > 0 {
+            SectionGap()
+            Header(text: l10n("Support.Templates.RepoExtras"))
+            Card {
+                List(spacing: 0) {
+                    for entry, i in extras() key entry.url {
+                        if i > 0 { RowSeparator() }
+                        EntryRow(entry: entry)
+                    }
+                }
+            }
+        }
+        Footer(text: l10n("Support.Templates.RepoPickInfo"))
+    }
+    SectionGap()
+}

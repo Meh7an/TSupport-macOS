@@ -100,6 +100,8 @@ on open(id) {
         supportSettings.chooseTemplatesFolder()
     } else if id == "templatesReload" && templates != nil && !templates.isReloading {
         supportSettings.reloadTemplates()
+    } else if id == "templatesRepos" && templates != nil && templates.folderPath != nil {
+        ui.push("support.template.repos")
     } else if id == "templatesOwn" && templates != nil && templates.folderPath != nil {
         ui.push("support.templates", ["kind": "own", "file": ""])
     } else if startsWith(id, "templatesFile.") && templates != nil {
@@ -201,6 +203,15 @@ Screen {
                     RowSeparator()
                     Row(id: "templatesReload", enabled: !templates.isReloading) {
                         RowTitle(text: templates.isReloading ? l10n("Support.Templates.Reloading") : l10n("Support.Templates.Reload"), color: "accent", enabled: !templates.isReloading)
+                    }
+                    RowSeparator()
+                    Row(id: "templatesRepos") {
+                        RowTitle(text: l10n("Support.Templates.Repos"))
+                        Spacer()
+                        if (templates.repoCount ?? 0) > 0 {
+                            RowValue(text: str(templates.repoCount)).lineLimit(1).padding(leading: 16)
+                        }
+                        RowNext()
                     }
                     RowSeparator()
                     Row(id: "templatesOwn") {
