@@ -53,6 +53,7 @@ let shareThemeAssets: [TelegramThemeImage: String] = [
     .iconPremiumLock: "Icon_Premium_Lock",
     .iconPremiumSettings: "Icon_Premium_Settings",
     .iconPremiumStickerPack: "Icon_Premium_StickerPack",
+    .iconProfileReport: "Icon_Profile_Report",
     .iconQuote: "Icon_Quote",
     .iconQuoteCollapse: "Icon_Quote_Collapse",
     .iconQuoteExpand: "Icon_Quote_Expand",
@@ -134,6 +135,7 @@ let shareIconAccessors: [String: PartialKeyPath<TelegramIconsTheme>] = [
     "poll_square_unselected": \TelegramIconsTheme.poll_square_unselected,
     "poll_square_unselected_incoming": \TelegramIconsTheme.poll_square_unselected_incoming,
     "poll_square_unselected_outgoing": \TelegramIconsTheme.poll_square_unselected_outgoing,
+    "profile_report": \TelegramIconsTheme.profile_report,
     "searchSaved": \TelegramIconsTheme.searchSaved,
     "transparentBackground": \TelegramIconsTheme.transparentBackground,
 ]

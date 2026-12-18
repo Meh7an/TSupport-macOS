@@ -21,6 +21,15 @@ public enum PeerPhoto {
 
 private let capHolder:Atomic<[String : CGImage]> = Atomic(value: [:])
 
+public let supportAbuseBotUsername = "AbuseBot"
+
+private func supportDrawsAbuseBotAvatar(account: Account, peer: Peer) -> Bool {
+    guard account.supportContext != nil, let user = peer as? TelegramUser, user.botInfo != nil, let addressName = user.addressName else {
+        return false
+    }
+    return addressName.lowercased() == supportAbuseBotUsername.lowercased()
+}
+
 private func isDefaultStatusesPack(_ reference: StickerPackReference?) -> Bool {
     if case let .id(id, _) = reference {
         if id == 773947703670341676 || id == 2964141614563343 {
@@ -202,6 +211,17 @@ private func peerImage(account: Account, peer: Peer, displayDimensions: NSSize, 
         }
 
     } else {
+        #if !SHARE
+        if supportDrawsAbuseBotAvatar(account: account, peer: peer) {
+            let isDark = theme.colors.isDark
+            let colors = isDark ? (top: NSColor(rgb: 0xc7c7cc), bottom: NSColor(rgb: 0xffffff)) : (top: NSColor(rgb: 0x000000), bottom: NSColor(rgb: 0x4a4a4c))
+            let icon = theme.icons.profile_report.highlight(color: isDark ? .black : .white)
+            let iconScale = displayDimensions.width / 50
+            let iconSize = NSMakeSize(floor(icon.backingSize.width * iconScale), floor(icon.backingSize.height * iconScale))
+            let emptyPhoto = generateEmptyPhoto(displayDimensions, type: .icon(colors: colors, icon: icon, iconSize: iconSize, cornerRadius: nil), bubble: false)
+            return (synchronousLoad ? emptyPhoto : emptyPhoto |> runOn(graphicsThreadPool)) |> map { ($0, false) }
+        }
+        #endif
 
         var letters = displayLetters
         if letters.count < 2 {

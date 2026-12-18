@@ -451,11 +451,13 @@ enum L {
     }
 
     enum support {
+        static var abuseBotTitle: String { Localization.translate(key: "Support.AbuseBot.Title", hash: 0xe8d95dad3d45d8d8) }
         static var chatLoadingFolderLimit: String { Localization.translate(key: "Support.ChatLoading.FolderLimit", hash: 0x10551ffb6ca11a49) }
         static var chatLoadingLoadMore: String { Localization.translate(key: "Support.ChatLoading.LoadMore", hash: 0xd5ae918828026de8) }
         static var chatLoadingLoadingMore: String { Localization.translate(key: "Support.ChatLoading.LoadingMore", hash: 0xc82dd57b6ec82bf4) }
         static var claimsHere: String { Localization.translate(key: "Support.Claims.Here", hash: 0xc25593b8b278d5ad) }
         static var claimsTaken: String { Localization.translate(key: "Support.Claims.Taken", hash: 0x3fd262ee326dd84e) }
+        static var switchingNoUnreadChats: String { Localization.translate(key: "Support.Switching.NoUnreadChats", hash: 0x16d0708fc61e36c3) }
     }
 
     enum unscoped {

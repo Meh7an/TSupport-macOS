@@ -1,0 +1,133 @@
+title "Support.Shortcuts.EditTitle"
+meta presentation = "modal"
+meta button = "Modal.Done"
+meta closeButton = true
+meta returnKey = "primary"
+meta width = 360
+meta height = 330
+meta analytics = "settings.shortcuts.support_action"
+
+import supportShortcuts
+import ui
+
+state action = ""
+state support = nil from supportShortcuts.list()
+state recording = -1
+state pendingSlot = -1
+
+func actionTitle(id) = id == "previousOpenedChat" ? l10n("Support.Shortcuts.PreviousOpenedChat")
+    : id == "nextOpenedChat" ? l10n("Support.Shortcuts.NextOpenedChat")
+    : id == "previousUnreadChat" ? l10n("Support.Shortcuts.PreviousUnreadChat")
+    : id == "nextUnreadChat" ? l10n("Support.Shortcuts.NextUnreadChat")
+    : id == "muteChat" ? l10n("Support.Shortcuts.MuteChat")
+    : id == "showCurrentChat" ? l10n("Support.Shortcuts.ShowCurrentChat")
+    : id == "openAbuseBot" ? l10n("Support.Shortcuts.OpenAbuseBot")
+    : id == "sendAndStay" ? l10n("Support.Switching.SendWithoutSwitching")
+    : l10n("Support.Shortcuts.ReloadTemplates")
+
+func keyGlyph(key) = key == "return" ? "↩" : key == "tab" ? "⇥" : key == "escape" ? l10n("Support.Shortcuts.KeyEscape")
+    : key == "up" ? "↑" : key == "down" ? "↓" : key == "left" ? "←" : key == "right" ? "→"
+    : key == "space" ? l10n("Support.Shortcuts.KeySpace") : key
+
+func comboText(c) = (c.control ? "⌃" : "") + (c.option ? "⌥" : "") + (c.shift ? "⇧" : "") + (c.command ? "⌘" : "") + keyGlyph(c.key)
+
+func keySpoken(key) = key == "return" ? l10n("VoiceOver.Support.Shortcuts.Return") : key == "tab" ? l10n("VoiceOver.Support.Shortcuts.Tab")
+    : key == "escape" ? l10n("VoiceOver.Support.Shortcuts.Escape") : key == "space" ? l10n("VoiceOver.Support.Shortcuts.Space")
+    : key == "up" ? l10n("VoiceOver.Support.Shortcuts.UpArrow") : key == "down" ? l10n("VoiceOver.Support.Shortcuts.DownArrow")
+    : key == "left" ? l10n("VoiceOver.Support.Shortcuts.LeftArrow") : key == "right" ? l10n("VoiceOver.Support.Shortcuts.RightArrow")
+    : key
+
+func comboSpoken(c) = join((c.control ? [l10n("VoiceOver.Support.Shortcuts.Control")] : [])
+    + (c.option ? [l10n("VoiceOver.Support.Shortcuts.Option")] : [])
+    + (c.shift ? [l10n("VoiceOver.Support.Shortcuts.Shift")] : [])
+    + (c.command ? [l10n("VoiceOver.Support.Shortcuts.Command")] : [])
+    + [keySpoken(c.key)], " ")
+
+func combos() = support == nil ? [] : (first(filterEq(support.actions, "id", action))?.combos ?? [])
+
+func slotCombo(slot) = slot < count(combos()) ? combos()[slot] : nil
+
+func slotValue(slot) = recording == slot ? l10n("Support.Shortcuts.Recording")
+    : slotCombo(slot) == nil ? l10n("Support.Shortcuts.NotSet") : comboText(slotCombo(slot))
+
+func slotSpoken(slot) = recording == slot ? l10n("Support.Shortcuts.Recording")
+    : slotCombo(slot) == nil ? l10n("Support.Shortcuts.NotSet") : comboSpoken(slotCombo(slot))
+
+func recordedKeys(key, control, option, shift, command) = comboText(["key": key, "control": control, "option": option, "shift": shift, "command": command])
+
+func startRecording(slot) {
+    recording = slot
+    supportShortcuts.record(action, slot)
+}
+
+on open(id) {
+    if id == "slot.0" {
+        startRecording(0)
+    } else if id == "slot.1" {
+        startRecording(1)
+    } else if id == "remove" && recording >= 0 {
+        let slot = recording
+        supportShortcuts.stopRecording()
+        recording = -1
+        supportShortcuts.remove(action, slot)
+    }
+}
+
+on recorded(result, other, key, control, option, shift, command) {
+    let slot = recording
+    recording = -1
+    let keys = recordedKeys(key, control, option, shift, command)
+    if result == "needsModifier" {
+        ui.info(replace(l10n("Support.Shortcuts.NeedsModifier"), "{keys}", keys))
+    } else if result == "reserved" {
+        ui.info(replace(l10n("Support.Shortcuts.ReservedByApp"), "{keys}", keys))
+    } else if result == "usedBy" && slot >= 0 {
+        pendingSlot = slot
+        ui.confirm("moveConfirmed", l10n("Support.Shortcuts.MoveTitle"), replace(replace(replace(l10n("Support.Shortcuts.MoveText"), "{keys}", keys), "{other}", actionTitle(other)), "{action}", actionTitle(action)), l10n("Support.Shortcuts.MoveAction"))
+    }
+}
+
+on moveConfirmed() {
+    if pendingSlot >= 0 {
+        supportShortcuts.move(action, pendingSlot)
+        pendingSlot = -1
+    }
+}
+
+on disappear() {
+    if recording >= 0 {
+        supportShortcuts.stopRecording()
+        recording = -1
+    }
+}
+
+on primary() {
+    supportShortcuts.stopRecording()
+    ui.done()
+}
+
+component SlotRow(slot, title) {
+    Row(id: "slot." + str(slot)) {
+        RowTitle(text: title)
+        Spacer()
+        Text(slotValue(slot)).font(.row).color(recording == slot ? "accent" : "secondary").padding(bottom: 1)
+    }.accessibility(title, role: "button", value: slotSpoken(slot))
+}
+
+Screen {
+    SectionGap().frame(height: 10)
+    Header(text: actionTitle(action))
+    Card {
+        SlotRow(slot: 0, title: l10n("Support.Shortcuts.FirstKey"))
+        RowSeparator()
+        SlotRow(slot: 1, title: l10n("Support.Shortcuts.SecondKey"))
+    }
+    Footer(text: recording >= 0 ? l10n("Support.Shortcuts.PressKeys") : l10n("Support.Shortcuts.SlotsInfo"))
+    if recording >= 0 && slotCombo(recording) != nil {
+        SectionGap()
+        Card {
+            ActionRow(title: l10n("Support.Shortcuts.RemoveAction"), id: "remove", color: "red")
+        }
+    }
+    SectionGap()
+}

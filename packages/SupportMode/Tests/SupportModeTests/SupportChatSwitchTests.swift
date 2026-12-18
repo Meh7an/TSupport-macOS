@@ -26,19 +26,28 @@ final class SupportChatSwitchTests: XCTestCase {
     }
 
     func testReturnKeySendsWithoutSwitchingOnShiftControl() {
-        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .control]), .sendWithoutSwitching)
-        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .control, .capsLock]), .sendWithoutSwitching)
-        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .control, .numericPad]), .sendWithoutSwitching)
+        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .control], shortcuts: .defaults), .sendWithoutSwitching)
+        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .control, .capsLock], shortcuts: .defaults), .sendWithoutSwitching)
+        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .control, .numericPad], shortcuts: .defaults), .sendWithoutSwitching)
     }
 
     func testReturnKeyLeavesOtherCombinationsAlone() {
-        XCTAssertEqual(supportReturnKey(modifiers: []), .regular)
-        XCTAssertEqual(supportReturnKey(modifiers: [.shift]), .regular)
-        XCTAssertEqual(supportReturnKey(modifiers: [.command]), .regular)
-        XCTAssertEqual(supportReturnKey(modifiers: [.control]), .regular)
-        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .command]), .regular)
-        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .option, .command]), .regular)
-        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .control, .command]), .regular)
+        XCTAssertEqual(supportReturnKey(modifiers: [], shortcuts: .defaults), .regular)
+        XCTAssertEqual(supportReturnKey(modifiers: [.shift], shortcuts: .defaults), .regular)
+        XCTAssertEqual(supportReturnKey(modifiers: [.command], shortcuts: .defaults), .regular)
+        XCTAssertEqual(supportReturnKey(modifiers: [.control], shortcuts: .defaults), .regular)
+        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .command], shortcuts: .defaults), .regular)
+        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .option, .command], shortcuts: .defaults), .regular)
+        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .control, .command], shortcuts: .defaults), .regular)
+    }
+
+    func testReturnKeyFollowsTheSendAndStayCombinations() {
+        let optionControl = SupportKeyCombo(key: SupportKeyCombo.returnKey, modifiers: [.control, .alternate])
+        let changed = SupportKeyShortcuts.defaults.setting([optionControl], for: .sendAndStay)
+        XCTAssertEqual(supportReturnKey(modifiers: [.control, .option], shortcuts: changed), .sendWithoutSwitching)
+        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .control], shortcuts: changed), .regular)
+        let removed = SupportKeyShortcuts.defaults.setting([], for: .sendAndStay)
+        XCTAssertEqual(supportReturnKey(modifiers: [.shift, .control], shortcuts: removed), .regular)
     }
 
     func testEmptyReturnIsDoneOnlyInAnUnreadSupportChat() {

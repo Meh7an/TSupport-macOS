@@ -702,6 +702,7 @@ func telegramLoomTheme(_ presentation: TelegramPresentationTheme) -> LoomTheme {
     named["icon.chatListSearchAddPeer"] = { NSImage(resource: .iconSearchFilterAddPeer).precomposed(colors.grayIcon) }
     named["icon.chatListSearchAddPeerActive"] = { NSImage(resource: .iconSearchFilterAddPeer).precomposed(colors.underSelectedColor) }
     named["icon.chatListComposeOptions"] = { icons.chatActions.highlight(color: colors.accent) }
+    named["icon.chatListAbuseBot"] = { icons.profile_report.highlight(color: colors.accent) }
     named["icon.emptyChat"] = { icons.chatEmpty }
     named["icon.emptyChatShowTips"] = { TelegramThemeHooks.shared.image(.iconEmptyShowTips).precomposed(colors.text) }
     named["icon.attachPhotoAccent"] = { TelegramThemeHooks.shared.image(.iconAttachPhoto).precomposed(colors.accent) }

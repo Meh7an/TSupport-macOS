@@ -4,11 +4,95 @@ meta priority = "medium"
 meta removeAfterDisappear = true
 meta abolishWhenNavigationSame = true
 
+import supportShortcuts
+import ui
+
+state support = nil from supportShortcuts.list()
+
+let supportFixed = [
+    ["id": "support_chat_in_list", "title": "Support.Shortcuts.ChatInList", "combos": [["key": "up", "control": false, "option": true, "shift": false, "command": false], ["key": "down", "control": false, "option": true, "shift": false, "command": false]]],
+    ["id": "support_open_templates", "title": "Support.Shortcuts.OpenTemplates", "combos": [["key": "tab", "control": false, "option": false, "shift": false, "command": false]]],
+    ["id": "support_done_next", "title": "Support.Shortcuts.DoneNext", "combos": [["key": "return", "control": false, "option": false, "shift": false, "command": false]]],
+    ["id": "support_close_chat", "title": "Support.Shortcuts.CloseChat", "combos": [["key": "escape", "control": false, "option": false, "shift": false, "command": false]]]
+]
+
+func supportTitle(id) = id == "previousOpenedChat" ? l10n("Support.Shortcuts.PreviousOpenedChat")
+    : id == "nextOpenedChat" ? l10n("Support.Shortcuts.NextOpenedChat")
+    : id == "previousUnreadChat" ? l10n("Support.Shortcuts.PreviousUnreadChat")
+    : id == "nextUnreadChat" ? l10n("Support.Shortcuts.NextUnreadChat")
+    : id == "muteChat" ? l10n("Support.Shortcuts.MuteChat")
+    : id == "showCurrentChat" ? l10n("Support.Shortcuts.ShowCurrentChat")
+    : id == "openAbuseBot" ? l10n("Support.Shortcuts.OpenAbuseBot")
+    : id == "sendAndStay" ? l10n("Support.Switching.SendWithoutSwitching")
+    : l10n("Support.Shortcuts.ReloadTemplates")
+
+func keyGlyph(key) = key == "return" ? "↩" : key == "tab" ? "⇥" : key == "escape" ? l10n("Support.Shortcuts.KeyEscape")
+    : key == "up" ? "↑" : key == "down" ? "↓" : key == "left" ? "←" : key == "right" ? "→"
+    : key == "space" ? l10n("Support.Shortcuts.KeySpace") : key
+
+func comboText(c) = (c.control ? "⌃" : "") + (c.option ? "⌥" : "") + (c.shift ? "⇧" : "") + (c.command ? "⌘" : "") + keyGlyph(c.key)
+
+func combosText(combos) = count(combos) == 0 ? l10n("Support.Shortcuts.None") : join(map(combos, c => comboText(c)), "  ")
+
+func keySpoken(key) = key == "return" ? l10n("VoiceOver.Support.Shortcuts.Return") : key == "tab" ? l10n("VoiceOver.Support.Shortcuts.Tab")
+    : key == "escape" ? l10n("VoiceOver.Support.Shortcuts.Escape") : key == "space" ? l10n("VoiceOver.Support.Shortcuts.Space")
+    : key == "up" ? l10n("VoiceOver.Support.Shortcuts.UpArrow") : key == "down" ? l10n("VoiceOver.Support.Shortcuts.DownArrow")
+    : key == "left" ? l10n("VoiceOver.Support.Shortcuts.LeftArrow") : key == "right" ? l10n("VoiceOver.Support.Shortcuts.RightArrow")
+    : key
+
+func comboSpoken(c) = join((c.control ? [l10n("VoiceOver.Support.Shortcuts.Control")] : [])
+    + (c.option ? [l10n("VoiceOver.Support.Shortcuts.Option")] : [])
+    + (c.shift ? [l10n("VoiceOver.Support.Shortcuts.Shift")] : [])
+    + (c.command ? [l10n("VoiceOver.Support.Shortcuts.Command")] : [])
+    + [keySpoken(c.key)], " ")
+
+func combosSpoken(combos) = count(combos) == 0 ? l10n("Support.Shortcuts.None")
+    : count(combos) == 1 ? comboSpoken(combos[0])
+    : replace(replace(l10n("VoiceOver.Support.Shortcuts.Or"), "{first}", comboSpoken(combos[0])), "{second}", comboSpoken(combos[1]))
+
+on open(id) {
+    if id == "support_reset" {
+        if support != nil && !support.isDefault {
+            ui.confirm("supportResetConfirmed", l10n("Support.Shortcuts.ResetToDefaults"), l10n("Support.Shortcuts.ResetText"), l10n("Support.Shortcuts.ResetAction"))
+        }
+    } else if startsWith(id, "support.") && support != nil {
+        ui.open("support.shortcut", ["action": substring(id, 8)], "modal")
+    }
+}
+
+on supportResetConfirmed() { supportShortcuts.reset() }
+
 component ShortcutRow(title, value, id) {
     Row(id: id) { RowTitle(text: title); Spacer(); Text(value).font(.row).color(.secondary).padding(top: 1) }
 }
 
+component SupportShortcutRow(entry) {
+    Row(id: "support." + entry.id) { RowTitle(text: supportTitle(entry.id)); Spacer(); RowValue(text: combosText(entry.combos)); RowNext() }
+        .accessibility(supportTitle(entry.id), role: "button", value: combosSpoken(entry.combos))
+}
+
 SettingsScreen {
+    if support != nil {
+        SectionGap()
+        Header(text: l10n("Support.Shortcuts.Header"))
+        Card {
+            for entry in slice(support.actions, 0, 9) key entry.id {
+                SupportShortcutRow(entry: entry)
+                RowSeparator()
+            }
+            Row(id: "support_reset", enabled: !support.isDefault) { RowTitle(text: l10n("Support.Shortcuts.ResetToDefaults"), color: "accent", enabled: !support.isDefault) }
+        }
+        SectionGap()
+        Header(text: l10n("Support.Shortcuts.FixedHeader"))
+        Card {
+            for entry, i in supportFixed key entry.id {
+                if i > 0 { RowSeparator() }
+                ShortcutRow(title: l10n(entry.title), value: combosText(entry.combos), id: entry.id)
+                    .accessibility(l10n(entry.title), role: "staticText", value: combosSpoken(entry.combos))
+            }
+        }
+        Footer(text: l10n("Support.Shortcuts.FixedInfo"))
+    }
     SectionGap()
     Header(text: l10n("ShortcutsController.Chat"))
     Card {

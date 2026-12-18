@@ -847,6 +847,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
     private let databaseKeyRotationPasscodeLocked = Atomic<Bool>(value: true)
     private let coldStartUnlockedWithPasscode = Atomic<Bool>(value: false)
     private let databaseKeyRotationLockDisposable = MetaDisposable()
+    private let supportReloadKeyDisposable = MetaDisposable()
 
     private func launchAfterUnlock(accountManager: AccountManager<TelegramAccountManagerTypes>, databaseKey unlocked: DeviceSpecificEncryptionParameters, appEncryption: AppEncryptionParameters) -> AppEncryptionStatus {
         let rootPath = containerUrl!
@@ -2311,12 +2312,32 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
         supportReloadTemplates(context: context)
     }
 
+    @IBAction func openSupportAbuseBot(_ sender: Any) {
+        guard let context = contextValue?.context, context.account.supportContext != nil else {
+            return
+        }
+        context.bindings.mainViewController.chatList.supportOpenAbuseBot()
+        window.makeKeyAndOrderFront(sender)
+    }
+
     private func updateSupportMenuItems() {
-        let isSupportMode = contextValue?.context.account.supportContext != nil
-        let item = NSApp.mainMenu?.item(at: 0)?.submenu?.items.first(where: { $0.action == #selector(reloadSupportTemplates(_:)) })
-        item?.keyEquivalent = isSupportMode ? supportReloadTemplatesKeyEquivalent : ""
-        item?.keyEquivalentModifierMask = []
-        item?.isHidden = !isSupportMode
+        let context = contextValue?.context
+        let isSupportMode = context?.account.supportContext != nil
+        let items = NSApp.mainMenu?.item(at: 0)?.submenu?.items ?? []
+        let abuseBot = items.first(where: { $0.action == #selector(openSupportAbuseBot(_:)) })
+        abuseBot?.isHidden = !isSupportMode
+        let reloadTemplates = items.first(where: { $0.action == #selector(reloadSupportTemplates(_:)) })
+        reloadTemplates?.keyEquivalent = ""
+        reloadTemplates?.keyEquivalentModifierMask = []
+        reloadTemplates?.isHidden = !isSupportMode
+        guard let context, isSupportMode else {
+            supportReloadKeyDisposable.set(nil)
+            return
+        }
+        supportReloadKeyDisposable.set((supportReloadTemplatesKeyEquivalent(context: context) |> deliverOnMainQueue).start(next: { keyEquivalent in
+            reloadTemplates?.keyEquivalent = keyEquivalent?.key ?? ""
+            reloadTemplates?.keyEquivalentModifierMask = keyEquivalent?.modifiers ?? []
+        }))
     }
 
     @IBAction func closeWindow(_ sender: Any) {

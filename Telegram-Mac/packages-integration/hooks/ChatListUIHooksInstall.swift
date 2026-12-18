@@ -14,6 +14,7 @@ import ChatUI
 import GalleryUI
 import PreviewSenderUI
 import TelegramContext
+import SupportUI
 
 extension FWDNavigationAction: @retroactive ChatListForwardAction {
 
@@ -116,6 +117,9 @@ func installChatListUIHooks() {
     }
     hooks.showQuickLookPreview = { context, media, stableId, interaction in
         QuickLookPreview.current.show(context: context, with: media, stableId: stableId, interaction)
+    }
+    hooks.supportReloadTemplates = { context in
+        supportReloadTemplates(context: context)
     }
     ChatListUIHooks.install(hooks)
     AppActions.register(.forumRandomTopicColor) { _, _ in

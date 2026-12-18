@@ -33,14 +33,6 @@ public enum SupportReturnKey: Equatable {
     case sendWithoutSwitching
 }
 
-public func supportReturnKey(modifiers: NSEvent.ModifierFlags) -> SupportReturnKey {
-    let flags = modifiers.intersection([.shift, .command, .control, .option])
-    if flags == [.shift, .control] {
-        return .sendWithoutSwitching
-    }
-    return .regular
-}
-
 public enum SupportEmptyReturn: Equatable {
     case done
     case scrollToEnd

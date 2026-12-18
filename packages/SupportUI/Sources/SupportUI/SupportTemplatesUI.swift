@@ -95,7 +95,12 @@ private func supportTemplatesTexts() -> SupportTemplatesTexts {
     return SupportTemplatesTexts(text: supportTemplatesText, sizeText: supportTemplatesSizeText())
 }
 
-public let supportReloadTemplatesKeyEquivalent: String = UnicodeScalar(UInt32(NSF5FunctionKey)).map { String(Character($0)) } ?? ""
+public func supportReloadTemplatesKeyEquivalent(context: any AccountContextProtocol) -> Signal<(key: String, modifiers: NSEvent.ModifierFlags)?, NoError> {
+    return supportKeyShortcutsSignal(engine: context.engine)
+    |> map { shortcuts in
+        return shortcuts.reloadTemplatesMenuKeyEquivalent
+    }
+}
 
 func supportTemplatesLibrary(context: any AccountContextProtocol) -> SupportTemplatesLibrary? {
     return SupportTemplatesLibraries.library(accountBasePath: context.account.basePath)
