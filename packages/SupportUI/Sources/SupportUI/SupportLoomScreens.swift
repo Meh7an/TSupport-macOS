@@ -8,5 +8,8 @@ public enum SupportLoomScreens {
             SupportSettingsLoomLibrary.make(context: context)
         }
         LoomScreenRegistry.register("support.contact_template", bundle: .module)
+        LoomScreenRegistry.register("support.shortcut", bundle: .module) { context, _ in
+            SupportShortcutsLoomLibrary.make(context: context)
+        }
     }
 }

@@ -759,6 +759,7 @@ public class PeerListContainerView : Control {
     private var downloads: DownloadsControl?
     private var removalUndo: ChatRemovalUndoView?
     private var proxy: ChatListLoomHeaderControl?
+    private var supportAbuseBot: ChatListLoomHeaderControl?
     private var compose: ChatListLoomHeaderControl?
     private var backButton: ChatListLoomHeaderControl?
     private var glassContainer: NSView?
@@ -853,6 +854,7 @@ public class PeerListContainerView : Control {
     public override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         proxy?.updateBackingScale(backingScaleFactor)
+        supportAbuseBot?.updateBackingScale(backingScaleFactor)
         titleView.needsLayout = true
     }
 
@@ -910,6 +912,7 @@ public class PeerListContainerView : Control {
 
     
     public var openProxy: (() -> Void)?
+    public var openSupportAbuseBot: (() -> Void)?
     public var openCurrentProfile:((PeerId)->Void)? = nil
     public var openStatus:((Control)->Void)? = nil {
         didSet {
@@ -957,7 +960,8 @@ public class PeerListContainerView : Control {
         }
 
         
-        let hasCompose = state.splitState != .minimisize && (state.isContacts || state.mode.isSavedMessages || state.mode == .plain || state.mode.groupId == .archive || state.mode.isCommunity)
+        let hidesSupportCompose = arguments.context.account.supportContext != nil && !state.isContacts && state.mode == .plain
+        let hasCompose = state.splitState != .minimisize && (state.isContacts || state.mode.isSavedMessages || state.mode == .plain || state.mode.groupId == .archive || state.mode.isCommunity) && !hidesSupportCompose
         
         if hasCompose {
             if compose == nil {
@@ -1022,6 +1026,23 @@ public class PeerListContainerView : Control {
         let hasControls = state.splitState != .minimisize && mode.isPlain && mode == .plain
         
         let hasProxy = (!state.proxySettings.servers.isEmpty || state.proxySettings.effectiveActiveServer != nil) && hasControls && !state.isContacts
+        if hasControls, !state.isContacts, self.openSupportAbuseBot != nil {
+            if supportAbuseBot == nil {
+                let controlFrame = CGRect(origin: controlPoint, size: componentSize)
+                if let control = ChatListLoomHeaderControl(context: arguments.context, frame: controlFrame, presentsMenu: false) {
+                    supportAbuseBot = control
+                    statusContainer.addSubview(control.view, positioned: .below, relativeTo: nil)
+                    control.activate = { [weak self] in self?.openSupportAbuseBot?() }
+                }
+            }
+            supportAbuseBot?.update(image: "icon.chatListAbuseBot", label: L.support.abuseBotTitle)
+            if compose != nil {
+                controlPoint.x -= componentSize.width
+            }
+        } else if let supportAbuseBot {
+            performSubviewRemoval(supportAbuseBot.view, animated: animated)
+            self.supportAbuseBot = nil
+        }
         
         
         if hasProxy {
@@ -1331,6 +1352,9 @@ public class PeerListContainerView : Control {
         if let proxy = self.proxy {
             maxTitleWidth -= proxy.view.frame.width
         }
+        if let supportAbuseBot = self.supportAbuseBot {
+            maxTitleWidth -= supportAbuseBot.view.frame.width
+        }
         
         self.titleView.updateState(state, arguments: arguments, communityTitle: self.communityTitle, maxWidth: maxTitleWidth, animated: transition.isAnimated)
         
@@ -1415,6 +1439,13 @@ public class PeerListContainerView : Control {
             transition.updateAlpha(view: view, alpha: 1 - progress)
         }
         
+        if let view = supportAbuseBot?.view {
+            if compose != nil {
+                controlPoint.x -= componentSize.width
+            }
+            transition.updateFrame(view: view, frame: CGRect(origin: controlPoint, size: componentSize))
+            transition.updateAlpha(view: view, alpha: progress)
+        }
         if let view = proxy?.view {
             controlPoint.x -= componentSize.width
             transition.updateFrame(view: view, frame: CGRect(origin: controlPoint, size: componentSize))
@@ -1422,7 +1453,7 @@ public class PeerListContainerView : Control {
         }
 
         if let glassContainer = glassContainer {
-            let controls: [NSView?] = [compose?.view, proxy?.view]
+            let controls: [NSView?] = [compose?.view, supportAbuseBot?.view, proxy?.view]
             let glassFrame = controls.compactMap { $0?.frame }.reduce(NSRect.null) { $0.union($1) }
             let frame = glassFrame.isNull ? .zero : glassFrame
             transition.updateFrame(view: glassContainer, frame: frame)
@@ -2788,7 +2819,7 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
     
     
     
-    private var previousLocation: (ChatLocation?, PeerId?) = (nil, nil)
+    private(set) var previousLocation: (ChatLocation?, PeerId?) = (nil, nil)
     private var previousAIChat: Int32?
 
     open func listContains(_ id: UIChatListEntryId) -> Bool {

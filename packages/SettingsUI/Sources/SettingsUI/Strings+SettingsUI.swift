@@ -1182,8 +1182,26 @@ enum L {
         static var settingsSendSilently: String { Localization.translate(key: "Support.Settings.SendSilently", hash: 0x9a21cc02048f9e30) }
         static var settingsSendSilentlySynonyms: String { Localization.translate(key: "Support.Settings.SendSilentlySynonyms", hash: 0x6f9eb095f223c3ef) }
         static var settingsTitle: String { Localization.translate(key: "Support.Settings.Title", hash: 0xf399cc36318cebab) }
+        static var shortcutsFixedHeader: String { Localization.translate(key: "Support.Shortcuts.FixedHeader", hash: 0xb75d520bd485c880) }
+        static var shortcutsFixedInfo: String { Localization.translate(key: "Support.Shortcuts.FixedInfo", hash: 0x1c5a8eaf9cbb7c0b) }
+        static var shortcutsHeader: String { Localization.translate(key: "Support.Shortcuts.Header", hash: 0x4cade7ff05f34c80) }
+        static var shortcutsKeyEscape: String { Localization.translate(key: "Support.Shortcuts.KeyEscape", hash: 0xe56bd06fb9c4d8bb) }
+        static var shortcutsKeySpace: String { Localization.translate(key: "Support.Shortcuts.KeySpace", hash: 0x8508d8f2cd1fbbea) }
+        static var shortcutsMuteChat: String { Localization.translate(key: "Support.Shortcuts.MuteChat", hash: 0x30c15b7a0f57b940) }
+        static var shortcutsNextOpenedChat: String { Localization.translate(key: "Support.Shortcuts.NextOpenedChat", hash: 0xb4b742a8c8975611) }
+        static var shortcutsNextUnreadChat: String { Localization.translate(key: "Support.Shortcuts.NextUnreadChat", hash: 0xd18416f78a27fef9) }
+        static var shortcutsNone: String { Localization.translate(key: "Support.Shortcuts.None", hash: 0x67d37f913cc56aeb) }
+        static var shortcutsOpenAbuseBot: String { Localization.translate(key: "Support.Shortcuts.OpenAbuseBot", hash: 0x10bf27aa2230a92d) }
+        static var shortcutsPreviousOpenedChat: String { Localization.translate(key: "Support.Shortcuts.PreviousOpenedChat", hash: 0xbb4ba8f484487699) }
+        static var shortcutsPreviousUnreadChat: String { Localization.translate(key: "Support.Shortcuts.PreviousUnreadChat", hash: 0xc1975b37801a3144) }
+        static var shortcutsReloadTemplates: String { Localization.translate(key: "Support.Shortcuts.ReloadTemplates", hash: 0x44badab6fcc306a8) }
+        static var shortcutsResetAction: String { Localization.translate(key: "Support.Shortcuts.ResetAction", hash: 0xe666b62eae1d67c1) }
+        static var shortcutsResetText: String { Localization.translate(key: "Support.Shortcuts.ResetText", hash: 0x245b69ca2ba2feee) }
+        static var shortcutsResetToDefaults: String { Localization.translate(key: "Support.Shortcuts.ResetToDefaults", hash: 0xf1cba134e79c177b) }
+        static var shortcutsShowCurrentChat: String { Localization.translate(key: "Support.Shortcuts.ShowCurrentChat", hash: 0xa9531b390f57411d) }
         static var switchingSearch: String { Localization.translate(key: "Support.Switching.Search", hash: 0x108bfae7f38a82a7) }
         static var switchingSearchSynonyms: String { Localization.translate(key: "Support.Switching.SearchSynonyms", hash: 0xfe4d119ac5d24538) }
+        static var switchingSendWithoutSwitching: String { Localization.translate(key: "Support.Switching.SendWithoutSwitching", hash: 0x42be0d02f259cc76) }
         static var templatesAutocomplete: String { Localization.translate(key: "Support.Templates.Autocomplete", hash: 0x7370d02f999d5a03) }
         static var templatesAutocompleteSynonyms: String { Localization.translate(key: "Support.Templates.AutocompleteSynonyms", hash: 0xfa55cee818f68405) }
         static var templatesFolder: String { Localization.translate(key: "Support.Templates.Folder", hash: 0x9ed2ff66dc29eb7c) }
@@ -1341,5 +1359,18 @@ enum L {
         static var commonTheme: String { Localization.translate(key: "VoiceOver.Common.Theme", hash: 0x398b9bea210520d6) }
         static var commonVerified: String { Localization.translate(key: "VoiceOver.Common.Verified", hash: 0x6c71a8face0662fb) }
         static var segmentApplyColorTo: String { Localization.translate(key: "VoiceOver.Segment.ApplyColorTo", hash: 0xe37859a27079194d) }
+        static var supportShortcutsCommand: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.Command", hash: 0x5d1025c553171253) }
+        static var supportShortcutsControl: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.Control", hash: 0x6bb3f1415a88aa4d) }
+        static var supportShortcutsDownArrow: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.DownArrow", hash: 0xf7d224e87cd19e31) }
+        static var supportShortcutsEscape: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.Escape", hash: 0x5b0d13111d19c82d) }
+        static var supportShortcutsLeftArrow: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.LeftArrow", hash: 0x3a02b2f3d6431c6d) }
+        static var supportShortcutsOption: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.Option", hash: 0xac1a9b0b443f89b4) }
+        static var supportShortcutsOr: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.Or", hash: 0x5cafed9bd0dd3e39) }
+        static var supportShortcutsReturn: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.Return", hash: 0x9cb938c798bce83c) }
+        static var supportShortcutsRightArrow: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.RightArrow", hash: 0x370352d575ecd72a) }
+        static var supportShortcutsShift: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.Shift", hash: 0x1e7c08a6e89f2dae) }
+        static var supportShortcutsSpace: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.Space", hash: 0xfd354c46b913fd27) }
+        static var supportShortcutsTab: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.Tab", hash: 0xcccbc6e518db3dbe) }
+        static var supportShortcutsUpArrow: String { Localization.translate(key: "VoiceOver.Support.Shortcuts.UpArrow", hash: 0x15610e25289fcd42) }
     }
 }

@@ -10,5 +10,7 @@ public func ShortcutListController(context: any AccountContextProtocol) -> ViewC
         return nil
     }
     controller.analyticsScreen = .settingsShortcuts
+    controller.account = context
+    controller.libraries = ShortcutListLoomLibrary.make(context: context)
     return controller
 }

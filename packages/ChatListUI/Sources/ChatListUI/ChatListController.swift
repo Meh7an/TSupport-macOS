@@ -834,6 +834,9 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
     
     private var preloadStorySubscriptionsDisposable: Disposable?
     private var preloadStoryResourceDisposables: [MediaId: Disposable] = [:]
+    var supportKeyOwner: SupportKeyHandlerOwner?
+    var supportHistoryNavigator: SupportChatHistoryNavigator?
+    var supportPendingRevealPeerId: PeerId?
     private var lockdownMediaObserver: NSObjectProtocol?
 
     private let subContext: StarsSubscriptionsContext?
@@ -851,6 +854,11 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
     
     
     public override func viewDidLoad() {
+        if self.showsSupportQueue, self.mode == .plain {
+            self.genericView.openSupportAbuseBot = { [weak self] in
+                self?.supportOpenAbuseBot()
+            }
+        }
         super.viewDidLoad()
         #if DEBUG
         NotificationCenter.default.post(name: Notification.Name("LaunchTimeline.mark"), object: "chatList.viewDidLoad")
@@ -1653,6 +1661,14 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
         ChatListKeyboardSelection.reveal(key, in: view, topInset: genericView.navigationHeight)
     }
 
+    func supportRevealOpenChat(_ peerId: PeerId) -> Bool {
+        guard let loomRows, loomRows.has(.chatId(.chatList(peerId), peerId, -1)), let key = loomRows.selectedKey, let view = loomRows.screen.loomView else {
+            return false
+        }
+        ChatListKeyboardSelection.reveal(key, in: view, topInset: genericView.navigationHeight)
+        return true
+    }
+
     private var supportRevealsSelection: Bool {
         guard context.account.supportContext != nil else {
             return false
@@ -1754,6 +1770,7 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
         }
         _ = loomShownList.swap(loomPreparedList.with { $0 })
         loomRows.flush()
+        self.supportRevealPendingChat()
         self.readyOnce()
         let needPreload = previousChatList.with { $0?.hasLater == false }
         var preloadItems: Set<ChatHistoryPreloadItem> = Set()
@@ -1934,6 +1951,8 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
         
       
         
+        self.installSupportKeyHandlers()
+
         if context.bindings.rootNavigation().stackCount == 1 {
             setHighlightEvents()
         }
@@ -2051,6 +2070,7 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
     public override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         context.window.removeAllHandlers(for: self)
+        self.removeSupportKeyHandlers()
         
         removeRevealStateIfNeeded(nil, includingTracking: true)
         

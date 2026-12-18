@@ -747,7 +747,7 @@ public class ChatInputView: View {
                 if silentResult != .rejected {
                     return silentResult
                 }
-                if let sendWithoutSwitching = self.chatInteraction.supportSendWithoutSwitching, supportReturnKey(modifiers: event.modifierFlags) == .sendWithoutSwitching {
+                if let sendWithoutSwitching = self.chatInteraction.supportSendWithoutSwitching, supportReturnKey(modifiers: event.modifierFlags, shortcuts: self.effectiveSupportKeyShortcuts) == .sendWithoutSwitching {
                     sendWithoutSwitching(false, nil, self.chatInteraction.presentation.messageEffect)
                     return .invoked
                 }
@@ -774,7 +774,7 @@ public class ChatInputView: View {
                 if silentResult != .rejected {
                     return silentResult
                 }
-                if let sendWithoutSwitching = self.chatInteraction.supportSendWithoutSwitching, supportReturnKey(modifiers: event.modifierFlags) == .sendWithoutSwitching {
+                if let sendWithoutSwitching = self.chatInteraction.supportSendWithoutSwitching, supportReturnKey(modifiers: event.modifierFlags, shortcuts: self.effectiveSupportKeyShortcuts) == .sendWithoutSwitching {
                     sendWithoutSwitching(false, nil, self.chatInteraction.presentation.messageEffect)
                     return .invoked
                 }
@@ -841,13 +841,32 @@ public class ChatInputView: View {
     private var animatesInputLayout = true
 
     public func textViewEnterPressed(_ event: NSEvent) -> Bool {
+        return self.enterPressed(event, forcesSendWithoutSwitching: false)
+    }
+
+    private var effectiveSupportKeyShortcuts: SupportKeyShortcuts {
+        return supportKeyShortcuts(supportContext: self.chatInteraction.interactionContext.account.supportContext)
+    }
+
+    func supportSendAndStay(_ event: NSEvent) -> Bool {
+        guard let sendWithoutSwitching = self.chatInteraction.supportSendWithoutSwitching else {
+            return false
+        }
+        if self.chatInteraction.richTextDraft != nil {
+            sendWithoutSwitching(false, nil, self.chatInteraction.presentation.messageEffect)
+            return true
+        }
+        return self.enterPressed(event, forcesSendWithoutSwitching: true)
+    }
+
+    private func enterPressed(_ event: NSEvent, forcesSendWithoutSwitching: Bool) -> Bool {
         
         let interaction = self.chatInteraction
         let context = interaction.interactionContext
         let silent = ChatSilentSendShortcut.matches(event)
         if silent, textView.inputView.hasMarkedText() { return false }
         if silent && (event.isARepeat || !ChatSilentSendShortcut.isAvailable(for: interaction)) { return true }
-        let sendWithoutSwitching = !silent && supportReturnKey(modifiers: event.modifierFlags) == .sendWithoutSwitching ? interaction.supportSendWithoutSwitching : nil
+        let sendWithoutSwitching = !silent && (forcesSendWithoutSwitching || supportReturnKey(modifiers: event.modifierFlags, shortcuts: self.effectiveSupportKeyShortcuts) == .sendWithoutSwitching) ? interaction.supportSendWithoutSwitching : nil
         if sendWithoutSwitching != nil, textView.inputView.hasMarkedText() { return false }
         if silent || sendWithoutSwitching != nil || FastSettings.checkSendingAbility(for: event) {
             if let transcription = interaction.voiceTranscription, transcription.isActive {

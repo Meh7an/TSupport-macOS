@@ -56,6 +56,12 @@
                                     <action selector="reloadSupportTemplates:" target="Voe-Tx-rLC" id="Sup-Re-Act"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Abuse Bot" hidden="YES" identifier="Sup-Ab-Bot" id="Sup-Ab-Bot" customClass="MMMenuItem" customModule="Telegram" customModuleProvider="target">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <connections>
+                                    <action selector="openSupportAbuseBot:" target="Voe-Tx-rLC" id="Sup-Ab-Act"/>
+                                </connections>
+                            </menuItem>
                             <menuItem title="Hide" keyEquivalent="w" identifier="Olw-nP-bQN" id="Olw-nP-bQN" customClass="MMMenuItem" customModule="Telegram" customModuleProvider="target">
                                 <connections>
                                     <action selector="closeWindow:" target="Voe-Tx-rLC" id="IKs-t5-kxH"/>

@@ -258,6 +258,7 @@ public struct ChatListUIHooks {
     public let chatListFilterId: (ChatListFilter) -> Int32
     public var showRecentDownloadedGallery: (any AccountContextProtocol, Message, InteractionContentViewProtocol?) -> Void = { _, _, _ in }
     public var showQuickLookPreview: (any AccountContextProtocol, Media, ChatHistoryEntryId?, InteractionContentViewProtocol?) -> Void = { _, _, _, _ in }
+    public var supportReloadTemplates: (any AccountContextProtocol) -> Void = { _ in }
 
     public init(appPasslock: @escaping () -> Signal<Bool, NoError>?,
                 externalContext: @escaping (PeerId, AccountRecordId) -> (any AccountContextProtocol)?,

@@ -1463,6 +1463,14 @@
     "settings.shortcuts": {
       "description": "Keyboard shortcuts."
     },
+    "settings.shortcuts.support_action": {
+      "description": "First and second key of one support shortcut, each recorded or removed.",
+      "since": 1,
+      "platforms": [
+        "macos",
+        "ios"
+      ]
+    },
     "settings.stickers_emoji": {
       "description": "Installed sticker sets and sticker options."
     },

@@ -486,7 +486,7 @@ func shareThemeHookImage(_ image: TelegramThemeImage) -> NSImage {
     case .iconProfileMute: return shareThemeFallbackImage("Icon_Profile_Mute")
     case .iconProfileRecentLog: return shareThemeFallbackImage("Icon_Profile_RecentLog")
     case .iconProfileRemoved: return shareThemeFallbackImage("Icon_Profile_Removed")
-    case .iconProfileReport: return shareThemeFallbackImage("Icon_Profile_Report")
+    case .iconProfileReport: return NSImage(resource: .iconProfileReport)
     case .iconProfileRequests: return shareThemeFallbackImage("Icon_Profile_Requests")
     case .iconProfileSearch: return shareThemeFallbackImage("Icon_Profile_Search")
     case .iconProfileSecretChat: return shareThemeFallbackImage("Icon_Profile_SecretChat")

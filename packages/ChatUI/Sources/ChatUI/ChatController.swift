@@ -492,6 +492,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
     var supportTemplatesInput: SupportTemplatesInput?
     var supportTemplatesPanel: ChatSupportTemplatesPanel?
     let supportTemplatesHandlers = SupportTemplatesHandlerOwner()
+    var supportKeyOwner: SupportKeyHandlerOwner?
+    var supportHistoryNavigator: SupportChatHistoryNavigator?
     private var imageDecodeConsumer: ImageDecodeConsumer?
     var imageDecodeVisibilityObservers: [NSObjectProtocol] = []
     var imageDecodeVisible = false
@@ -1122,6 +1124,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
             self?.pendingUnreadScroll = true
         }
         let supportDivider: SupportDividerUpdater? = self.isSupportSwitchChat ? SupportDividerUpdater(maxReadIndex: maxReadIndex) : nil
+        let supportReplyRecorder = self.makeSupportReplyRecorder()
         if let supportDivider {
             supportDividerDisposable.set((context.engine.messages.supportUnreadDividerBoundary(peerId: peerId) |> deliverOn(queue)).start(next: { boundary in
                 supportDivider.setBoundary(boundary)
@@ -1194,6 +1197,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                                     didSetReadIndex = true
                                 }
                                 supportDivider?.setEntries(view.entries)
+                                supportReplyRecorder?.setEntries(view.entries)
                             default:
                                 maxReadIndex.set(nil)
                             }
@@ -3159,6 +3163,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         chatInteraction.saveState(scrollState: immediateScrollState())
 
         context.window.removeAllHandlers(for: self)
+        self.removeSupportKeyHandlers()
 
         if let window = window {
             if window !== context.window {
@@ -3269,6 +3274,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
 
         installWindowHandlers()
         installSupportTemplatesTabHandler()
+        installSupportKeyHandlers()
 
         startAppearanceSubscriptions()
 
