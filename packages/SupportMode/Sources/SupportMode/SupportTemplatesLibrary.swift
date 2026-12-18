@@ -6,12 +6,19 @@ public struct SupportTemplatesLibraryState: Equatable {
     public var folderPath: String?
     public var folderUnavailable: Bool
     public var templates: SupportTemplatesState?
+    public var repos: [SupportTemplateRepoSaved]
 
-    public init(folderPath: String? = nil, folderUnavailable: Bool = false, templates: SupportTemplatesState? = nil) {
+    public init(folderPath: String? = nil, folderUnavailable: Bool = false, templates: SupportTemplatesState? = nil, repos: [SupportTemplateRepoSaved] = []) {
         self.folderPath = folderPath
         self.folderUnavailable = folderUnavailable
         self.templates = templates
+        self.repos = repos
     }
+}
+
+public struct SupportTemplateRepoImportResult: Equatable {
+    public let failures: [SupportTemplateRepoFailure]
+    public let reload: SupportTemplatesReloadResult?
 }
 
 public final class SupportTemplatesLibrary {
@@ -27,6 +34,9 @@ public final class SupportTemplatesLibrary {
     private var isAccessing = false
     private var watcher: SupportTemplatesFolderWatcher?
     private var observer: SupportTemplatesManager.ObserverToken?
+    private let repoStore: SupportTemplateRepos
+    private let repoQueue = DispatchQueue(label: "SupportTemplatesLibrary.repos", qos: .utility)
+    private var openedRepos: [String: SupportTemplateRepo] = [:]
 
     public private(set) var manager: SupportTemplatesManager?
 
@@ -48,6 +58,7 @@ public final class SupportTemplatesLibrary {
         self.paths = paths
         self.watchesFolder = watchesFolder
         self.makeManager = makeManager
+        self.repoStore = SupportTemplateRepos(folderPath: paths.dataPath)
     }
 
     deinit {
@@ -55,11 +66,18 @@ public final class SupportTemplatesLibrary {
     }
 
     public func start() {
+        let store = self.repoStore
+        let repos = self.repoQueue.sync {
+            return store.list()
+        }
+        if !repos.isEmpty {
+            self.currentState.repos = repos
+        }
         guard let bookmark = self.fileManager.contents(atPath: self.paths.bookmarkPath) else {
             return
         }
         guard let resolved = supportTemplatesResolveFolder(bookmark) else {
-            self.currentState = SupportTemplatesLibraryState(folderUnavailable: true)
+            self.currentState = SupportTemplatesLibraryState(folderUnavailable: true, repos: self.currentState.repos)
             return
         }
         self.open(resolved.url, refreshBookmark: resolved.isStale)
@@ -83,6 +101,82 @@ public final class SupportTemplatesLibrary {
         manager.reload(completion: completion)
     }
 
+    public func openedRepo(_ url: String) -> SupportTemplateRepo? {
+        return self.openedRepos[url]
+    }
+
+    public func hasRepo(_ url: String) -> Bool {
+        let trimmed = trimmedString(url)
+        return self.currentState.repos.contains(where: { $0.url == trimmed })
+    }
+
+    public func openRepo(_ url: String, fetchList: @escaping SupportTemplateRepoListFetch, completion: @escaping (SupportTemplateRepoOpened) -> Void) {
+        SupportTemplateRepoImport.open(fetchList: fetchList, url: url, completion: { [weak self] opened in
+            DispatchQueue.main.async {
+                if let self, case let .repo(repo) = opened {
+                    self.openedRepos[repo.url] = repo
+                    self.updateRepos(save: SupportTemplateRepoSaved(repo))
+                }
+                completion(opened)
+            }
+        })
+    }
+
+    public func removeRepo(_ url: String) {
+        self.openedRepos[url] = nil
+        self.currentState.repos = SupportTemplateRepos.removed(self.currentState.repos, url)
+        let store = self.repoStore
+        self.repoQueue.async {
+            try? store.remove(url)
+        }
+    }
+
+    public func importFromRepo(_ entries: [SupportTemplateRepoEntry], fetch: @escaping SupportTemplatesFetch, completion: @escaping (SupportTemplateRepoImportResult) -> Void) {
+        let importPath = self.paths.dataPath + "/repo-import-" + UUID().uuidString
+        SupportTemplateRepoImport.download(fetch: fetch, entries: entries, completion: { [weak self] downloads, failures in
+            let written = SupportTemplatesLibrary.writeImports(downloads, folderPath: importPath)
+            DispatchQueue.main.async {
+                let finish: (SupportTemplatesReloadResult?) -> Void = { reload in
+                    try? FileManager().removeItem(atPath: importPath)
+                    completion(SupportTemplateRepoImportResult(failures: failures + written.failures, reload: reload))
+                }
+                guard let manager = self?.manager else {
+                    finish(nil)
+                    return
+                }
+                manager.importFiles(written.urls, completion: finish)
+            }
+        })
+    }
+
+    private static func writeImports(_ downloads: [SupportTemplateRepoDownload], folderPath: String) -> (urls: [URL], failures: [SupportTemplateRepoFailure]) {
+        var urls: [URL] = []
+        var failures: [SupportTemplateRepoFailure] = []
+        if downloads.isEmpty {
+            return (urls, failures)
+        }
+        let fileManager = FileManager()
+        try? fileManager.createDirectory(atPath: folderPath, withIntermediateDirectories: true)
+        for download in downloads {
+            let url = URL(fileURLWithPath: folderPath).appendingPathComponent(download.fileName)
+            do {
+                try download.data.write(to: url, options: .atomic)
+                urls.append(url)
+            } catch {
+                failures.append(SupportTemplateRepoFailure(fileName: download.fileName, url: "", error: .saveFailed))
+            }
+        }
+        return (urls, failures)
+    }
+
+    private func updateRepos(save repo: SupportTemplateRepoSaved) {
+        self.currentState.repos = SupportTemplateRepos.added(self.currentState.repos, repo)
+        let store = self.repoStore
+        self.repoQueue.async {
+            try? store.save(repo)
+        }
+    }
+
     private func open(_ url: URL, refreshBookmark: Bool) {
         self.isAccessing = url.startAccessingSecurityScopedResource()
         self.folder = url
@@ -91,7 +185,7 @@ public final class SupportTemplatesLibrary {
         }
         let manager = self.makeManager(url.path, self.paths.dataPath)
         self.manager = manager
-        self.currentState = SupportTemplatesLibraryState(folderPath: url.path, templates: manager.state)
+        self.currentState = SupportTemplatesLibraryState(folderPath: url.path, templates: manager.state, repos: self.currentState.repos)
         self.observer = manager.addStateObserver({ [weak self, weak manager] state in
             guard let self, let manager, self.manager === manager else {
                 return

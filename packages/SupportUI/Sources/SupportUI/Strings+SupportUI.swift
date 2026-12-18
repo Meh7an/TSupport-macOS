@@ -130,6 +130,28 @@ enum L {
         static var templatesReload: String { Localization.translate(key: "Support.Templates.Reload", hash: 0x84c6e30e505ffac9) }
         static var templatesReloaded: String { Localization.translate(key: "Support.Templates.Reloaded", hash: 0x8dc4b533b8648187) }
         static var templatesReloading: String { Localization.translate(key: "Support.Templates.Reloading", hash: 0xc67e7e21847456aa) }
+        static var templatesRepoAddHeader: String { Localization.translate(key: "Support.Templates.RepoAddHeader", hash: 0x4675d166430ec315) }
+        static var templatesRepoAddInfo: String { Localization.translate(key: "Support.Templates.RepoAddInfo", hash: 0xfbf99206f8b07481) }
+        static var templatesRepoErrorNotList: String { Localization.translate(key: "Support.Templates.RepoErrorNotList", hash: 0x0c09409b68bb6eb1) }
+        static var templatesRepoExtras: String { Localization.translate(key: "Support.Templates.RepoExtras", hash: 0x5b69969132e11368) }
+        static var templatesRepoFileError: String { Localization.translate(key: "Support.Templates.RepoFileError", hash: 0x42be17ba9c1ffb10) }
+        static var templatesRepoImport: String { Localization.translate(key: "Support.Templates.RepoImport", hash: 0x6593308afb26b583) }
+        static var templatesRepoImportDone: String { Localization.translate(key: "Support.Templates.RepoImportDone", hash: 0x2a1da4356c428a80) }
+        static var templatesRepoImported: String { Localization.translate(key: "Support.Templates.RepoImported", hash: 0xacc72dcd5aff860d) }
+        static var templatesRepoInfo: String { Localization.translate(key: "Support.Templates.RepoInfo", hash: 0x137900957d2c96e2) }
+        static var templatesRepoInfoVersion: String { Localization.translate(key: "Support.Templates.RepoInfoVersion", hash: 0xc3a7d2a1bb91dafb) }
+        static var templatesRepoLanguages: String { Localization.translate(key: "Support.Templates.RepoLanguages", hash: 0x974bc94ff0d56485) }
+        static var templatesRepoNameInUse: String { Localization.translate(key: "Support.Templates.RepoNameInUse", hash: 0x225ed567baa2181b) }
+        static var templatesRepoOpen: String { Localization.translate(key: "Support.Templates.RepoOpen", hash: 0xc90d7fea6800507c) }
+        static var templatesRepoPickInfo: String { Localization.translate(key: "Support.Templates.RepoPickInfo", hash: 0x2cf7f44566d007a2) }
+        static var templatesRepoPickTitle: String { Localization.translate(key: "Support.Templates.RepoPickTitle", hash: 0x5608eead00947334) }
+        static var templatesRepoRemove: String { Localization.translate(key: "Support.Templates.RepoRemove", hash: 0x7d9fcc9c73593a23) }
+        static var templatesRepoRemoveText: String { Localization.translate(key: "Support.Templates.RepoRemoveText", hash: 0x4237400696969397) }
+        static var templatesRepoRemoveTitle: String { Localization.translate(key: "Support.Templates.RepoRemoveTitle", hash: 0x2e0044d5b75197dc) }
+        static var templatesRepoSavedHeader: String { Localization.translate(key: "Support.Templates.RepoSavedHeader", hash: 0xb7117206356e2c1f) }
+        static var templatesRepoSavedInfo: String { Localization.translate(key: "Support.Templates.RepoSavedInfo", hash: 0x0d7dc30f84eaf85b) }
+        static var templatesRepoUrlPlaceholder: String { Localization.translate(key: "Support.Templates.RepoUrlPlaceholder", hash: 0x0a131ca65eed4ae9) }
+        static var templatesRepos: String { Localization.translate(key: "Support.Templates.Repos", hash: 0x08712aa45bb4da46) }
         static var templatesRestoreAction: String { Localization.translate(key: "Support.Templates.RestoreAction", hash: 0xeae83c024aa81800) }
         static var templatesRestoreDefault: String { Localization.translate(key: "Support.Templates.RestoreDefault", hash: 0x96ad78c0724ed907) }
         static var templatesRestoreDefaults: String { Localization.translate(key: "Support.Templates.RestoreDefaults", hash: 0x12166c1173f392bf) }

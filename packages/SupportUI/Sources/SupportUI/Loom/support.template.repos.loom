@@ -1,0 +1,107 @@
+title "Support.Templates.Repos"
+meta analytics = "settings.support.template_repos"
+
+import supportTemplateRepos
+import ui
+
+state data = nil from supportTemplateRepos.repos()
+state url = ""
+state opening = ""
+state pendingRemove = ""
+
+func repos() = data == nil ? [] : data.repos
+func importedCount(repo) = count(filter(repo.files, file => contains(data.fileUrls, file)))
+func repoInfoFormat(repo) = repo.version == "" ? l10n("Support.Templates.RepoInfo") : l10n("Support.Templates.RepoInfoVersion")
+func repoInfo(repo) = replace(replace(replace(repoInfoFormat(repo), "{version}", repo.version), "{imported}", str(importedCount(repo))), "{total}", str(count(repo.files)))
+func repoTitle(repoUrl) = count(filter(repos(), repo => repo.url == repoUrl)) > 0 ? filter(repos(), repo => repo.url == repoUrl)[0].title : repoUrl
+
+func errorFormat(kind) = kind == "invalidUrl" ? l10n("Support.Templates.FileErrorInvalidUrl")
+    : kind == "network" ? l10n("Support.Templates.FileErrorNetwork")
+    : kind == "http" ? l10n("Support.Templates.FileErrorHttp")
+    : kind == "tooLarge" ? l10n("Support.Templates.FileErrorTooLarge")
+    : kind == "notList" ? l10n("Support.Templates.RepoErrorNotList")
+    : l10n("Support.Templates.FileErrorNoData")
+
+func errorText(kind, detail) = replace(replace(replace(errorFormat(kind), "{reason}", detail), "{status}", detail), "{size}", data == nil ? "" : data.sizeText)
+
+func openRepo(target, from) {
+    if opening == "" && data != nil && data.ready {
+        if trim(target) == "" {
+            ui.shake("repoUrl")
+        } else {
+            opening = from
+            supportTemplateRepos.open(trim(target))
+        }
+    }
+}
+
+on open(id) {
+    if id == "openRepo" {
+        openRepo(url, id)
+    } else if startsWith(id, "repo.") {
+        openRepo(substring(id, 5), id)
+    }
+}
+on submit(id) { if id == "repoUrl" { openRepo(url, "openRepo") } }
+
+on opened(openedUrl, isNew, kind, detail) {
+    let from = opening
+    opening = ""
+    if kind == "" {
+        if from == "openRepo" { url = "" }
+        ui.push("support.template.repo", ["url": openedUrl, "preselect": isNew])
+    } else {
+        ui.info(errorText(kind, detail))
+    }
+}
+
+on menu(id) {
+    if startsWith(id, "repo.") {
+        pendingRemove = substring(id, 5)
+        ui.menu("menuPicked", [["title": l10n("Support.Templates.RepoRemove"), "id": "remove", "destructive": true]])
+    }
+}
+on menuPicked(value) {
+    if value == "remove" && pendingRemove != "" {
+        ui.confirm("removeConfirmed", l10n("Support.Templates.RepoRemoveTitle"), replace(l10n("Support.Templates.RepoRemoveText"), "{name}", repoTitle(pendingRemove)), l10n("Support.Templates.RepoRemove"), true)
+    }
+}
+on removeConfirmed() {
+    if pendingRemove != "" {
+        supportTemplateRepos.remove(pendingRemove)
+        pendingRemove = ""
+    }
+}
+
+SettingsScreen {
+    SectionGap()
+    Header(text: l10n("Support.Templates.RepoAddHeader"))
+    Card {
+        InputRow(text: $url, id: "repoUrl", placeholder: l10n("Support.Templates.RepoUrlPlaceholder"), limit: 4096)
+        RowSeparator()
+        Row(id: "openRepo", enabled: opening == "") {
+            RowTitle(text: l10n("Support.Templates.RepoOpen"), color: "accent", enabled: opening == "")
+            Spacer()
+            if opening == "openRepo" { RowLoading() }
+        }
+    }
+    Footer(text: l10n("Support.Templates.RepoAddInfo"))
+    if count(repos()) > 0 {
+        SectionGap()
+        Header(text: l10n("Support.Templates.RepoSavedHeader"))
+        Card {
+            List(spacing: 0) {
+                for repo, i in repos() key repo.url {
+                    if i > 0 { RowSeparator() }
+                    Row(id: "repo." + repo.url, height: 48, enabled: opening == "") {
+                        RowTitleDesc(title: repo.title, desc: repoInfo(repo), descColor: "secondary")
+                        Spacer()
+                        if opening == "repo." + repo.url { RowLoading() } else { RowNext() }
+                    }
+                }
+            }
+        }
+        Footer(text: l10n("Support.Templates.RepoSavedInfo"))
+    }
+    SectionGap()
+}

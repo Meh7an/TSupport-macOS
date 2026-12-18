@@ -14,6 +14,7 @@
 // 13. The templatesFolder focus reveals the folder row once the templates arrive (templates focus).
 // 14. With a folder, My Templates shows the number of the agent's own templates and opens them; each file row opens that file's templates (template lists).
 // 15. A file row's description adds the number of templates edited on this device (edited files).
+// 16. With a folder, Template Repos follows Reload, shows the number of saved repos and opens the repos screen; the templatesRepos focus reveals it (template repos).
 import XCTest
 @testable import LoomCore
 import LoomCompiler
@@ -25,7 +26,7 @@ final class SupportSettingsFlowTests: XCTestCase {
     private var loadUpdate: ((Value) -> Void)?
     private var templatesUpdate: ((Value) -> Void)?
 
-    private static func templates(folder: Bool = true, unavailable: Bool = false, reloading: Bool = false, files: [(String, Int, Bool)] = [], edits: [String: Int] = [:], ownCount: Int = 0, errors: [(String, String, String, String)] = []) -> Value {
+    private static func templates(folder: Bool = true, unavailable: Bool = false, reloading: Bool = false, files: [(String, Int, Bool)] = [], edits: [String: Int] = [:], ownCount: Int = 0, repoCount: Int = 0, errors: [(String, String, String, String)] = []) -> Value {
         return .record([
             "folderPath": folder ? .string("/Users/agent/TEMPLATES") : .null,
             "folderName": .string(folder ? "TEMPLATES" : ""),
@@ -34,6 +35,7 @@ final class SupportSettingsFlowTests: XCTestCase {
             "isReloading": .bool(reloading),
             "files": .list(files.map { .record(["name": .string($0.0), "templateCount": .int($0.1), "hasUrl": .bool($0.2), "editCount": .int(edits[$0.0] ?? 0)]) }),
             "ownTemplateCount": .int(ownCount),
+            "repoCount": .int(repoCount),
             "errors": .list(errors.map { .record(["kind": .string($0.0), "name": .string($0.1), "url": .string($0.2), "detail": .string($0.3)]) }),
             "sizeText": .string("16 MB"),
         ])
@@ -110,7 +112,10 @@ final class SupportSettingsFlowTests: XCTestCase {
             self.calls.append("reveal:" + args[0].text)
         }
         libraries.implementAction("ui.push") { [unowned self] args, _ in
-            guard case let .record(state) = args[1] else { return }
+            guard args.count > 1, case let .record(state) = args[1] else {
+                self.calls.append("push:" + args[0].text)
+                return
+            }
             self.calls.append("push:" + args[0].text + ":" + (state["kind"]?.text ?? "") + ":" + (state["file"]?.text ?? ""))
         }
         let document = try Document(data: LoomCompiler.compile(source, prelude: LoomPrelude.telegram, libraries: libraries, trust: .app).encoded())
@@ -348,6 +353,27 @@ final class SupportSettingsFlowTests: XCTestCase {
         try tap(runtime, "templatesOwn")
         try tap(runtime, "templatesFile.tl_a.txt")
         XCTAssertEqual(calls, ["push:support.templates:own:", "push:support.templates:file:tl_a.txt"])
+    }
+
+    func testTemplateReposFollowsReloadAndOpensTheRepos() throws {
+        let runtime = try makeRuntime(settings: Self.settings(), templates: Self.templates(folder: false), focus: "templatesRepos")
+        XCTAssertTrue(runtime.handle("appear"))
+        XCTAssertNil(find(runtime, "templatesRepos"))
+        XCTAssertTrue(runtime.handle("open", [.string("templatesRepos")]))
+        _ = runtime.flush()
+        XCTAssertEqual(calls, ["reveal:templatesRepos"])
+        templatesUpdate?(Self.templates(files: [("tl_a.txt", 3, true)]))
+        _ = runtime.flush()
+        XCTAssertNotNil(find(runtime, "templatesRepos"))
+        let titles = texts(runtime)
+        let reload = try XCTUnwrap(titles.firstIndex(of: "Support.Templates.Reload"))
+        XCTAssertEqual(titles.firstIndex(of: "Support.Templates.Repos"), reload + 1)
+        XCTAssertFalse(titles.contains("3"))
+        templatesUpdate?(Self.templates(files: [("tl_a.txt", 3, true)], repoCount: 3))
+        _ = runtime.flush()
+        XCTAssertEqual(texts(runtime)[reload + 2], "3")
+        try tap(runtime, "templatesRepos")
+        XCTAssertEqual(calls, ["reveal:templatesRepos", "push:support.template.repos"])
     }
 
     func testFileRowsCountTheirEdits() throws {

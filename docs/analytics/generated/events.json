@@ -1508,6 +1508,22 @@
         "ios"
       ]
     },
+    "settings.support.template_repo": {
+      "description": "Choose the languages and extras of a support template repo to import.",
+      "since": 1,
+      "platforms": [
+        "macos",
+        "android"
+      ]
+    },
+    "settings.support.template_repos": {
+      "description": "Support template repos: open a template list by URL and the saved repos.",
+      "since": 1,
+      "platforms": [
+        "macos",
+        "android"
+      ]
+    },
     "settings.support.templates": {
       "description": "Support templates of one file or the agent's own, with search and file tools.",
       "since": 1,

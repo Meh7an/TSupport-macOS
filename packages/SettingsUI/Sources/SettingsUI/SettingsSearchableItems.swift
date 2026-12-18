@@ -486,6 +486,9 @@ private func supportSettingsSearchableItems<Context: AccountContextProtocol>(con
         SettingsSearchableItem(id: .support(9), title: L.support.templatesFolder, alternate: synonyms(L.support.templatesFolderSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
             presentSupportSettings(context, present, "templatesFolder")
         }),
+        SettingsSearchableItem(id: .support(10), title: L.support.templatesRepos, alternate: synonyms(L.support.templatesReposSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "templatesRepos")
+        }),
         SettingsSearchableItem(id: .support(11), title: L.support.quietAutoDownload, alternate: synonyms(L.support.quietAutoDownloadSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
             presentSupportSettings(context, present, "automaticMediaDownload")
         }),

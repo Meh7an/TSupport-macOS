@@ -79,6 +79,7 @@ enum SupportSettingsLoomLibrary {
             supportReloadTemplates(context: context)
         }
         SupportTemplatesLoomLibrary.install(libraries, context: context)
+        SupportTemplateReposLoomLibrary.install(libraries, context: context)
         return libraries
     }
 
@@ -98,6 +99,7 @@ enum SupportSettingsLoomLibrary {
             "isReloading": .bool(state.templates?.isReloading ?? false),
             "files": .list(files),
             "ownTemplateCount": .int(state.templates?.ownTemplateCount ?? 0),
+            "repoCount": .int(state.repos.count),
             "errors": .list(errors),
             "sizeText": .string(sizeText),
         ])
