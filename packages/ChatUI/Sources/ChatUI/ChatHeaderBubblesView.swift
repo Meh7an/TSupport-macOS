@@ -18,6 +18,7 @@ import ChatModeTypes
 import PeerPresenceRefresh
 import InputDataUI
 import InlineStickers
+import SupportMode
 
 
 final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
@@ -390,9 +391,9 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         }
     }
 
-    var supportClaim: String? {
+    var supportStatus: SupportTitleStatus? {
         didSet {
-            if supportClaim != oldValue {
+            if supportStatus != oldValue {
                 updateStatusText(presentation: chatInteraction.presentation, connectionChanged: true)
             }
         }
@@ -1112,8 +1113,8 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
             }
         }
 
-        if let supportClaim, chatInteraction.mode == .history {
-            result = PeerStatusStringResult(result.title, .initialize(string: supportClaim, color: theme.colors.greenUI, font: .normal(.small)), presence: result.presence)
+        if let supportStatus, chatInteraction.mode == .history {
+            result = PeerStatusStringResult(result.title, supportTitleStatusString(supportStatus, font: .normal(.small)), presence: result.presence)
         }
 
         let connectionText: String?

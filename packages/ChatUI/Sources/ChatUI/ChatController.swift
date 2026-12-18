@@ -2506,8 +2506,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         })
 
         connectionStatusDisposable.set((connectionStatus).start())
-        supportClaimLineDisposable.set((supportClaimLine() |> deliverOnMainQueue).start(next: { [weak self] claim in
-            self?.genericView.bubblesView.supportClaim = claim
+        supportClaimLineDisposable.set((supportTitleStatusLine() |> deliverOnMainQueue).start(next: { [weak self] status in
+            self?.genericView.bubblesView.supportStatus = status
         }))
         supportSwitchStateDisposable.set(startSupportSwitchState())
         startSupportTemplates()

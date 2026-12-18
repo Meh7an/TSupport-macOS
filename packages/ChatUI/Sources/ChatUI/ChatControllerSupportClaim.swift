@@ -1,6 +1,8 @@
+import AppKit
 import SwiftSignalKit
 import TelegramCore
 import TelegramContext
+import TelegramTheme
 import ChatModeTypes
 import SupportMode
 
@@ -30,4 +32,32 @@ extension ChatController: SupportClaimableChat {
         }
         |> distinctUntilChanged
     }
+
+    func supportTitleWarning() -> Signal<Bool, NoError> {
+        guard let supportContext = self.context.account.supportContext, let peerId = self.supportClaimPeerId else {
+            return .single(false)
+        }
+        let accountPeerId = self.context.peerId
+        return supportContext.userInfo(peerId: peerId)
+        |> map { info -> Bool in
+            return supportTitleShowsWarning(peerId: peerId, accountPeerId: accountPeerId, hasUserInfo: info != nil, isHistoryMode: true)
+        }
+        |> distinctUntilChanged
+    }
+
+    func supportTitleStatusLine() -> Signal<SupportTitleStatus?, NoError> {
+        return combineLatest(self.supportClaimLine(), self.supportTitleWarning())
+        |> map { claim, warning -> SupportTitleStatus? in
+            return supportTitleStatus(warning: warning ? L.support.infoCheckWarning : nil, claim: claim)
+        }
+        |> distinctUntilChanged
+    }
+}
+
+func supportTitleStatusString(_ status: SupportTitleStatus, font: NSFont) -> NSAttributedString {
+    let result = NSMutableAttributedString(string: status.text, attributes: [.foregroundColor: theme.colors.grayText, .font: font])
+    if let claimRange = status.claimRange {
+        result.addAttribute(.foregroundColor, value: theme.colors.greenUI, range: claimRange)
+    }
+    return result
 }

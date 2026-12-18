@@ -23,6 +23,7 @@ import InlineStickerLayer
 import AppAnalytics
 import LoomCore
 import LoomUI
+import SupportMode
 
 public struct PeerListHiddenItems : Equatable {
     public var archive: ItemHideStatus
@@ -2258,7 +2259,10 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
         let actionsDisposable = self.actionsDisposable
         
         actionsDisposable.add((context.cancelGlobalSearch.get() |> deliverOnMainQueue).start(next: { [weak self] animated in
-            self?.genericView.searchView.cancel(animated)
+            guard let self, supportSendClosesSearch(isSupportMode: self.context.account.supportContext != nil, searchResultPeerIds: self.context.account.supportContext?.searchResultPeerIds) else {
+                return
+            }
+            self.genericView.searchView.cancel(animated)
         }))
         
         genericView.mode = mode
@@ -2907,6 +2911,25 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
         return nil
     }
 
+    var supportSearchIsQueueList: Bool {
+        guard self.context.account.supportContext != nil, self is ChatListController<Context> else {
+            return false
+        }
+        switch self.mode {
+        case .plain, .folder, .filter:
+            return true
+        default:
+            return false
+        }
+    }
+
+    func supportSelectedSearchController() -> SearchController<Context>? {
+        guard let searchSection = self.searchSection, self.genericView.searchView.state == .Focus else {
+            return nil
+        }
+        return searchSection.sections[searchSection.selectedIndex].controller as? SearchController<Context>
+    }
+
     private func showSearchController(animated: Bool) {
             
         
@@ -2959,6 +2982,7 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
     
                 searchController.owningSearchField = self.genericView.searchView
                 searchController.navigationController = self.navigationController
+                searchController.isSupportQueueList = self.supportSearchIsQueueList
                 
                 items.append(.init(title: { "\(PeerListState.SelectedSearchTag.chats.rawValue)" }, controller: searchController))
             }
@@ -2980,6 +3004,7 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
 
                     searchController.owningSearchField = self.genericView.searchView
                     searchController.navigationController = self.navigationController
+                    searchController.isSupportQueueList = self.supportSearchIsQueueList
                     
                     
                     items.append(.init(title: { "\(tag.rawValue)" }, controller: searchController))

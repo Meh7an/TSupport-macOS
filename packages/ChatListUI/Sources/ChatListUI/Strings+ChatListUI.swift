@@ -452,11 +452,15 @@ enum L {
 
     enum support {
         static var abuseBotTitle: String { Localization.translate(key: "Support.AbuseBot.Title", hash: 0xe8d95dad3d45d8d8) }
+        static var activeChatsHeader: String { Localization.translate(key: "Support.ActiveChats.Header", hash: 0x0adbbee62cbf6349) }
         static var chatLoadingFolderLimit: String { Localization.translate(key: "Support.ChatLoading.FolderLimit", hash: 0x10551ffb6ca11a49) }
         static var chatLoadingLoadMore: String { Localization.translate(key: "Support.ChatLoading.LoadMore", hash: 0xd5ae918828026de8) }
         static var chatLoadingLoadingMore: String { Localization.translate(key: "Support.ChatLoading.LoadingMore", hash: 0xc82dd57b6ec82bf4) }
         static var claimsHere: String { Localization.translate(key: "Support.Claims.Here", hash: 0xc25593b8b278d5ad) }
         static var claimsTaken: String { Localization.translate(key: "Support.Claims.Taken", hash: 0x3fd262ee326dd84e) }
+        static var infoEditTitle: String { Localization.translate(key: "Support.Info.EditTitle", hash: 0x9352c1f768bf5f28) }
+        static var searchAllMessages: String { Localization.translate(key: "Support.Search.AllMessages", hash: 0xddee4089fea1902e) }
+        static var searchOnePerChat: String { Localization.translate(key: "Support.Search.OnePerChat", hash: 0x179b5e5bf76f3b73) }
         static var switchingNoUnreadChats: String { Localization.translate(key: "Support.Switching.NoUnreadChats", hash: 0x16d0708fc61e36c3) }
     }
 
@@ -497,5 +501,6 @@ enum L {
         static var navigationCompose: String { Localization.translate(key: "VoiceOver.Navigation.Compose", hash: 0x0cce30ff513ec49b) }
         static var navigationProxySettings: String { Localization.translate(key: "VoiceOver.Navigation.ProxySettings", hash: 0x8a6c5ee186bfffdf) }
         static var searchFilters: String { Localization.translate(key: "VoiceOver.Search.Filters", hash: 0xb7a29b4a94d3e7e6) }
+        static var supportRecentHashtag: String { Localization.translate(key: "VoiceOver.Support.RecentHashtag", hash: 0x7a546b60aa364d09) }
     }
 }

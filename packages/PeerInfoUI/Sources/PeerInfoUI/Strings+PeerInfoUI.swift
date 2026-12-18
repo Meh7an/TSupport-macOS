@@ -504,6 +504,13 @@ enum L {
         static var deleteRestrictionTitle: String { Localization.translate(key: "Supergroup.DeleteRestriction.Title", hash: 0xbccef01175f617fc) }
     }
 
+    enum support {
+        static var infoAddTitle: String { Localization.translate(key: "Support.Info.AddTitle", hash: 0x9516d4ef693a04ef) }
+        static var infoCopied: String { Localization.translate(key: "Support.Info.Copied", hash: 0x3b7e6776e31b4b3c) }
+        static var infoEditTitle: String { Localization.translate(key: "Support.Info.EditTitle", hash: 0x9352c1f768bf5f28) }
+        static var infoLabel: String { Localization.translate(key: "Support.Info.Label", hash: 0x9fe044987528754c) }
+    }
+
     enum telegram {
         static var secretChatKeyViewController: String { Localization.translate(key: "Telegram.SecretChatKeyViewController", hash: 0xc75c414887fd8969) }
     }

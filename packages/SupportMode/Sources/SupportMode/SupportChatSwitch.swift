@@ -5,8 +5,10 @@ public enum SupportSwitchListSource: Equatable {
     case chatList(filterId: Int32?)
     case search(peerIds: [EnginePeer.Id])
 
-    public init(chatListFilter: ChatListFilter) {
-        if case let .filter(id, _, _, _) = chatListFilter {
+    public init(chatListFilter: ChatListFilter, searchResultPeerIds: [EnginePeer.Id]? = nil) {
+        if let searchResultPeerIds {
+            self = .search(peerIds: searchResultPeerIds)
+        } else if case let .filter(id, _, _, _) = chatListFilter {
             self = .chatList(filterId: id)
         } else {
             self = .chatList(filterId: nil)

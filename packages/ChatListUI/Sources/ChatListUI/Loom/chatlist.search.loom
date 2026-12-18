@@ -131,6 +131,11 @@ component MessageResultCaptions(row, active) {
                 Text(row.date ?? "").font(.chatListSearchDate).smoothFonts(smoothText).color(previewInk).lineLimit(1)
             }.margin(top: 9, trailing: 9)
         }.fillWidth()
+        if (row.badge ?? "") != "" {
+            ZStack(alignment: .topTrailing) {
+                Badge(row.badge, row.muted ?? false, active).margin(top: 38, trailing: 9)
+            }.fillWidth()
+        }
         if row.author != nil {
             Text(spans: row.author).font(.chatListSearchText).smoothFonts(smoothText).color(nameInk)
                 .lineLimit(1).frame(maxWidth: row.authorWidth)
@@ -147,7 +152,7 @@ component MessageResultCaptions(row, active) {
         if row.preview != nil {
             Text(spans: active ? row.previewActive ?? row.preview : row.preview).font(.chatListSearchText).smoothFonts(smoothText).color(previewInk)
                 .lineLimit(row.author == nil ? 2 : 1).textAlign(row.previewRTL ? .trailing : .leading)
-                .frame(maxWidth: row.previewWidth).margin(leading: row.inset, top: row.previewTop)
+                .frame(maxWidth: row.previewWidth - ((row.badge ?? "") != "" ? 30 : 0)).margin(leading: row.inset, top: row.previewTop)
         }
         if row.miniAppButton != nil {
             let button = row.miniAppButton
@@ -217,6 +222,23 @@ component ResultRow(row, active, lit) {
             if hasStory && action == 0 { emit("story", row.id, row.token) }
             else { emit("control", row.id, row.token) }
         }
+}
+
+component RecentHashtagRow(row, active, lit) {
+    ZStack(alignment: .bottomLeading) {
+        HStack(spacing: 10) {
+            Image(active ? "icon.supportRecentHashtagActive" : "icon.supportRecentHashtag").accessibility(role: "none")
+            Text(row.title).font(size: 13).smoothFonts(smoothText).color(active ? "listSelectionText" : "text").lineLimit(1)
+            Spacer()
+        }.frame(height: row.height).fillWidth().padding(h: 10)
+        if (row.divider ?? false) && !active && !lit {
+            Divider().margin(leading: 40, trailing: 1).zIndex(1).disabled(true).accessibility(role: "none")
+        }
+    }.frame(height: row.height).fillWidth().background(active ? "listSelection" : lit ? "highlight" : "clear")
+        .border(.separator, trailing: 1)
+        .pressOpacity(1).id(row.id).onTap { emit("open", row.id, row.token) }.onMenu { emit("menu", row.id, row.token) }
+        .accessibility(row.label ?? "", role: "button")
+        .accessibilityAction([row.deleteLabel]) { emit("hashtagDelete", row.id, row.token) }
 }
 
 component Popular(row) {
@@ -311,6 +333,7 @@ component PostSearchApproval(row) {
 
 component SearchContent(row, active, lit) {
     if row.kind == "peer" || row.kind == "message" || row.kind == "topic" { ResultRow(row, active, lit) }
+    else if row.kind == "hashtag" { RecentHashtagRow(row, active, lit) }
     else if row.kind == "popular" { Popular(row) }
     else if row.kind == "separator" {
         HStack(spacing: 6) {

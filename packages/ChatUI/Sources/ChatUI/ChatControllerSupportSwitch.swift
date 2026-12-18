@@ -126,7 +126,7 @@ extension ChatController {
 
     private func supportSwitchSignal<T>(peerId: PeerId, request: (TelegramEngine, Int32?, [PeerId]?, @escaping (ChatListFilterData) -> ChatListFilterPredicate) -> Signal<T, NoError>) -> Signal<T, NoError> {
         let filter = ChatUIHooks.shared.supportChatListFilter?(self.context) ?? .allChats
-        let source = SupportSwitchListSource(chatListFilter: filter)
+        let source = SupportSwitchListSource(chatListFilter: filter, searchResultPeerIds: self.context.account.supportContext?.searchResultPeerIds)
         let categories = self.supportCommunityCategories
         return request(self.context.engine, source.chatListFilterId, source.searchResultPeerIds, { data in
             return chatListFilterPredicate(for: filter.withUpdatedData(data), communityCategories: categories) ?? ChatListFilterPredicate(includePeerIds: [], excludePeerIds: [], pinnedPeerIds: [], messageCounterKind: nil, includeAdditionalPeerGroupIds: [], include: { _, _, _, _, _ in

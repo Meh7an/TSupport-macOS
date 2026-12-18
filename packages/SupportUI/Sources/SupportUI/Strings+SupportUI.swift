@@ -3,7 +3,9 @@ import Localization
 
 enum L {
     enum modal {
+        static var delete: String { Localization.translate(key: "Modal.Delete", hash: 0x5a8739a5da0f2975) }
         static var done: String { Localization.translate(key: "Modal.Done", hash: 0xfe2c5945525e8101) }
+        static var save: String { Localization.translate(key: "Modal.Save", hash: 0xa32c29c95383babb) }
         static var send: String { Localization.translate(key: "Modal.Send", hash: 0xdd61767489acc34f) }
     }
 
@@ -35,6 +37,14 @@ enum L {
         static var fixOrderTitle: String { Localization.translate(key: "Support.FixOrder.Title", hash: 0x7c117ebcb39b5719) }
         static var hideOutgoingOnlyInfo: String { Localization.translate(key: "Support.HideOutgoingOnly.Info", hash: 0x4d59a3c29a5f3e87) }
         static var hideOutgoingOnlyTitle: String { Localization.translate(key: "Support.HideOutgoingOnly.Title", hash: 0xdff2a7e4a18dcaef) }
+        static var infoAddTitle: String { Localization.translate(key: "Support.Info.AddTitle", hash: 0x9516d4ef693a04ef) }
+        static var infoDeleteText: String { Localization.translate(key: "Support.Info.DeleteText", hash: 0x3c7ff3b5e04d93d6) }
+        static var infoDeleteTitle: String { Localization.translate(key: "Support.Info.DeleteTitle", hash: 0xf487c2510f2f8727) }
+        static var infoEditTitle: String { Localization.translate(key: "Support.Info.EditTitle", hash: 0x9352c1f768bf5f28) }
+        static var infoLoadError: String { Localization.translate(key: "Support.Info.LoadError", hash: 0xaaefa5144ebf994d) }
+        static var infoPlaceholder: String { Localization.translate(key: "Support.Info.Placeholder", hash: 0x6f953afd2828392d) }
+        static var infoSaveError: String { Localization.translate(key: "Support.Info.SaveError", hash: 0x5abb57b0db90e3c6) }
+        static var infoTooLong: String { Localization.translate(key: "Support.Info.TooLong", hash: 0xec6602c614006afa) }
         static var modeLostRestart: String { Localization.translate(key: "Support.Mode.LostRestart", hash: 0x5a95bff479d8832e) }
         static var modeLostText: String { Localization.translate(key: "Support.Mode.LostText", hash: 0xa99c675d0b92f75e) }
         static var modeLostTitle: String { Localization.translate(key: "Support.Mode.LostTitle", hash: 0x6f122d5d654537c7) }
