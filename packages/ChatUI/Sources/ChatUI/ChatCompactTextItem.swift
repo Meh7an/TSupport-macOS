@@ -21,7 +21,7 @@ import HostedRows
 import TGUIKit
 import Quartz.ImageKit
 
-final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompactVerifiedRow, ChatReactionsRow {
+final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompactVerifiedRow, ChatReactionsRow, ChatSupportTagsRow {
     enum Preview {
         case message
         case news
@@ -99,6 +99,7 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
     private let rich: Bool
     private var richBody: ChatCompactRichBody?
     let factCheckLayout: FactCheckMessageLayout?
+    let supportTags: ChatCompactSupportTags?
     let original: WPArticleLayout?
     let webpageLayout: WPLayout?
     private var preview: WPLayout? { webpageLayout ?? original }
@@ -349,8 +350,17 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         let openInfo: (PeerId, Bool, MessageId?, ChatInitialAction?) -> Void = { [weak interaction] peerId, toChat, postId, initialAction in
             interaction?.openInfoFromMessage(peerId, toChat, postId, toChat ? (initialAction ?? .source(message.id, nil)) : initialAction, message: message)
         }
-        let entities: [MessageAttribute] = replacement.map { [TextEntitiesMessageAttribute(entities: $0.entities)] } ?? (hasBlocks ? message.attributes : (message.textEntitiesAttribute.map { [$0] as [MessageAttribute] } ?? []))
-        let copy = ChatMessageEntities.makeMessageEntities(with: entities, for: replacement?.text ?? message.text, message: message, context: context, fontSize: presentation.fontSize,
+        var entities: [MessageAttribute] = replacement.map { [TextEntitiesMessageAttribute(entities: $0.entities)] } ?? (hasBlocks ? message.attributes : (message.textEntitiesAttribute.map { [$0] as [MessageAttribute] } ?? []))
+        var shownText = replacement?.text ?? message.text
+        let supportStrip = isPreview || self.richPage != nil || message.restrictedText(context.contentSettings) != nil ? nil
+            : ChatCompactSupportTags.strip(entry: entry, message: message, text: shownText, entities: replacement?.entities ?? message.textEntitiesAttribute?.entities ?? [],
+                                           isIncoming: isIncoming, presentation: presentation)
+        if let supportStrip {
+            shownText = supportStrip.text
+            entities = ChatCompactSupportTags.strippedAttributes(entities, entities: supportStrip.entities)
+        }
+        self.supportTags = supportStrip?.tags
+        let copy = ChatMessageEntities.makeMessageEntities(with: entities, for: shownText, message: message, context: context, fontSize: presentation.fontSize,
                                                        openInfo: openInfo, botCommand: interaction.sendPlainText, hashtag: interaction.hashtag, applyProxy: interaction.applyProxy,
                                                        textColor: chat.textColor(isIncoming, bubbled), linkColor: chat.linkColor(isIncoming, bubbled),
                                                        monospacedPre: chat.monospacedPreColor(isIncoming, bubbled), monospacedCode: chat.monospacedCodeColor(isIncoming, bubbled),
@@ -795,6 +805,13 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
             date = ChatHostSelectableText(host: dateHost, string: dateText, interactions: TextViewInteractions(), mayItems: false, selectText: selectText)
         }
         compactForward = ChatCompactForward.measure(chrome.forward, blockWidth: blockWidth)
+        if let supportTags {
+            if let frames = listFrames {
+                supportTags.measure(width: max(content.size.width, blockWidth - frames.width))
+            } else {
+                supportTags.measure(width: max(content.size.width, min(blockWidth, supportTags.suggestedWidth)))
+            }
+        }
         var reactions: ChatCompactRowGeometry.Reactions?
         if newsBodyLayout == nil, let layout = reactionsLayout {
             let rightWidth = hidesTimestamp ? listFrames?.width ?? 0 : ChatCompactRowGeometry.rightFrames(right, isIncoming: isIncoming, isList: isList, leading: pinLead).width
@@ -839,6 +856,7 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         }
         input.widensForMarkup = chrome.markup != nil
         input.factCheck = factCheckLayout?.size
+        input.supportTags = supportTags?.size
         input.centeredThread = isThreadRoot
         input.webpage = preview?.size
         input.webpageAbove = webpageAbove
@@ -1482,8 +1500,14 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
             families.formUnion(drawn.families)
             families.insert(.webpage)
         }
+        let supportTagsHeight = supportTags?.size.height ?? 0
+        if let supportTags {
+            let rect = CGRect(origin: CGPoint(x: content.minX, y: content.maxY), size: supportTags.size)
+            guard ChatLoomTextBubble.valid(rect) else { return nil }
+            extras.regions.append((.supportTags, rect))
+        }
         if let factCheckLayout {
-            let rect = CGRect(origin: CGPoint(x: content.minX, y: content.maxY + ChatCompactRowGeometry.factCheckInset), size: factCheckLayout.size)
+            let rect = CGRect(origin: CGPoint(x: content.minX, y: content.maxY + supportTagsHeight + ChatCompactRowGeometry.factCheckInset), size: factCheckLayout.size)
             guard ChatLoomDrawnRowChrome.addFactCheck(factCheckLayout, frame: rect, scale: presentation.scaleFactor, into: &chrome) else { return nil }
             chrome.families.insert(.factCheck)
         }
@@ -1569,7 +1593,7 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         }
         if let reactions = reactionsLayout {
             families.insert(.reactions)
-            var rect = CGRect(x: content.minX, y: content.maxY + ChatCompactRowGeometry.reactionsInset, width: reactions.size.width, height: reactions.size.height)
+            var rect = CGRect(x: content.minX, y: content.maxY + supportTagsHeight + ChatCompactRowGeometry.reactionsInset, width: reactions.size.width, height: reactions.size.height)
             if let factCheckLayout { rect.origin.y += factCheckLayout.size.height + ChatCompactRowGeometry.factCheckInset }
             guard ChatLoomTextBubble.valid(rect) else { return nil }
             extras.reactions = rect
@@ -1583,7 +1607,7 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         if self.chrome.markup != nil {
             guard let markup else { return nil }
             if isList {
-                let origin = CGPoint(x: geometry.contentFrame.minX, y: geometry.contentFrame.maxY + ChatHistoryMetrics.defaultContentInnerInset)
+                let origin = CGPoint(x: geometry.contentFrame.minX, y: geometry.contentFrame.maxY + supportTagsHeight + ChatHistoryMetrics.defaultContentInnerInset)
                 guard ChatCompactChrome.addMarkup(markup, origin: origin, outer: .cornerRadius, families: &families, extras: &extras) else { return nil }
             } else {
                 guard ChatCompactChrome.addMarkup(markup, frame: geometry.bubbleFrame, isIncoming: isIncoming, families: &families, extras: &extras) else { return nil }

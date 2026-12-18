@@ -1202,6 +1202,10 @@ enum L {
         static var switchingSearch: String { Localization.translate(key: "Support.Switching.Search", hash: 0x108bfae7f38a82a7) }
         static var switchingSearchSynonyms: String { Localization.translate(key: "Support.Switching.SearchSynonyms", hash: 0xfe4d119ac5d24538) }
         static var switchingSendWithoutSwitching: String { Localization.translate(key: "Support.Switching.SendWithoutSwitching", hash: 0x42be0d02f259cc76) }
+        static var tagsCollapse: String { Localization.translate(key: "Support.Tags.Collapse", hash: 0xa2f5eaad79f4aac7) }
+        static var tagsCollapseSearchSynonyms: String { Localization.translate(key: "Support.Tags.CollapseSearchSynonyms", hash: 0xa479f64e652b0e37) }
+        static var tagsShow: String { Localization.translate(key: "Support.Tags.Show", hash: 0x954014db1d809c21) }
+        static var tagsShowSearchSynonyms: String { Localization.translate(key: "Support.Tags.ShowSearchSynonyms", hash: 0x6435f1dcfddd0bc6) }
         static var templatesAutocomplete: String { Localization.translate(key: "Support.Templates.Autocomplete", hash: 0x7370d02f999d5a03) }
         static var templatesAutocompleteSynonyms: String { Localization.translate(key: "Support.Templates.AutocompleteSynonyms", hash: 0xfa55cee818f68405) }
         static var templatesFolder: String { Localization.translate(key: "Support.Templates.Folder", hash: 0x9ed2ff66dc29eb7c) }

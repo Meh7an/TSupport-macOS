@@ -1,0 +1,22 @@
+component DrawnSupportTagPill(t, p, row, selecting) {
+    ZStack(alignment: .center) {
+        Text(p.text).font(size: t.fs).color(t.fg).lineLimit(1)
+    }.frame(width: p.w, height: t.ph).background(t.bg).cornerRadius(t.ph / 2)
+        .pressScale(selecting ? 1 : 1.03).pressOpacity(1).disabled(selecting)
+        .onTap { if !selecting { emit("supportTag", row, p.id, "tap") } }
+        .onMenu { if !selecting && !p.toggle { emit("supportTag", row, p.id, "menu") } }
+        .accessibility(selecting ? "" : p.label, role: selecting ? "" : "button")
+        .onAccessibilityPress { emit("supportTag", row, p.id, "tap") }
+        .id("support-tag-" + p.id)
+}
+
+component DrawnSupportTags(t, row, selecting) {
+    ZStack(alignment: .topLeading) {
+        Rect().fill(t.sep).frame(width: t.lw, height: 1).offset(x: 0, y: t.line)
+        Wrap(spacing: t.sp) {
+            for p in t.pills key p.id {
+                DrawnSupportTagPill(t: t, p: p, row: row, selecting: selecting)
+            }
+        }.frame(width: t.w).offset(x: 0, y: t.top)
+    }.frame(width: t.lw, height: t.h).margin(leading: t.x, top: t.y)
+}

@@ -15,6 +15,7 @@
 // 14. With a folder, My Templates shows the number of the agent's own templates and opens them; each file row opens that file's templates (template lists).
 // 15. A file row's description adds the number of templates edited on this device (edited files).
 // 16. With a folder, Template Repos follows Reload, shows the number of saved repos and opens the repos screen; the templatesRepos focus reveals it (template repos).
+// 17. Show support tags stores trailingTags; Collapse support tags shows only while tags are on and stores collapseMiddleTags; the footer says what the current setting does (tags).
 import XCTest
 @testable import LoomCore
 import LoomCompiler
@@ -203,6 +204,34 @@ final class SupportSettingsFlowTests: XCTestCase {
         try tap(runtime, "hideProfilePhotos")
         try tap(runtime, "inAppNotifications")
         XCTAssertEqual(calls, ["set:automaticMediaDownload:off", "set:hideProfilePhotos:off", "set:inAppNotifications:off"])
+    }
+
+    func testTagSwitchesStoreTheirKeysAndCollapseFollowsShow() throws {
+        let runtime = try makeRuntime(settings: Self.settings())
+        XCTAssertNotNil(find(runtime, "trailingTags"))
+        XCTAssertNil(find(runtime, "collapseMiddleTags"))
+        XCTAssertTrue(texts(runtime).contains("Support.Tags.InfoOff"))
+        try tap(runtime, "trailingTags")
+        XCTAssertEqual(calls, ["set:trailingTags:on"])
+        update?(.record([
+            "trailingTags": .bool(true),
+            "collapseMiddleTags": .bool(true),
+            "chatLoadPeriod": .int(604800),
+            "switchBehavior": .int(1),
+        ]))
+        _ = runtime.flush()
+        XCTAssertTrue(texts(runtime).contains("Support.Tags.Info"))
+        XCTAssertFalse(texts(runtime).contains("Support.Tags.InfoOff"))
+        calls = []
+        try tap(runtime, "collapseMiddleTags")
+        try tap(runtime, "trailingTags")
+        XCTAssertEqual(calls, ["set:collapseMiddleTags:off", "set:trailingTags:off"])
+    }
+
+    func testFocusRevealsTheShowTagsRow() throws {
+        let runtime = try makeRuntime(settings: Self.settings(), focus: "trailingTags")
+        XCTAssertTrue(runtime.handle("appear"))
+        XCTAssertEqual(calls, ["reveal:trailingTags"])
     }
 
     func testShortPeriodsApplyAtOnceAndTheCheckedOneDoesNothing() throws {

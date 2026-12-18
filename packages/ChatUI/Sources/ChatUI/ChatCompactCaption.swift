@@ -149,10 +149,11 @@ enum ChatCompactCaption {
     }
 
     static func string(_ message: Message, entry: ChatHistoryEntry, interaction: ChatInteraction, presentation: TelegramPresentationTheme,
-                       incoming: Bool, bubbled: Bool, video: TelegramMediaFile? = nil, timecode: @escaping (Double?) -> Void = { _ in }) -> NSAttributedString {
+                       incoming: Bool, bubbled: Bool, video: TelegramMediaFile? = nil, strip: ChatCompactSupportTags.Strip? = nil,
+                       timecode: @escaping (Double?) -> Void = { _ in }) -> NSAttributedString {
         let replacement = ChatCompactTextEntry.replacementText(message, entry: entry)
-        let text = replacement?.text ?? message.text
-        let entities = replacement?.entities ?? message.textEntitiesAttribute?.entities ?? []
+        let text = strip?.text ?? replacement?.text ?? message.text
+        let entities = strip?.entities ?? replacement?.entities ?? message.textEntitiesAttribute?.entities ?? []
         let mediaDuration = video.flatMap { $0.isVideo && !$0.isAnimated ? $0.duration : nil }
         guard !entities.isEmpty || mediaDuration != nil else {
             return .initialize(string: text, color: presentation.chat.textColor(incoming, bubbled), font: .normal(presentation.fontSize))

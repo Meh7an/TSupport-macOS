@@ -874,6 +874,7 @@ public final class ChatInteraction: NSObject {
     
     public var toggleQuote: (QuoteMessageIndex)->Void = { _ in }
     public var toggleDetails: (DetailsMessageIndex)->Void = { _ in }
+    public var toggleTrailingTags: (MessageId, Bool)->Void = { _, _ in }
 
     public var markAdAsSeen:(Data)->Void = { _ in }
     
@@ -1965,6 +1966,7 @@ public final class ChatInteraction: NSObject {
         self.openTonAddressContextMenu = { _ in }
         self.toggleQuote = { _ in }
         self.toggleDetails = { _ in }
+        self.toggleTrailingTags = { _, _ in }
         self.markAdAsSeen = { _ in }
         self.openMonoforum = { _ in }
         self.toggleMonoforumState = { }

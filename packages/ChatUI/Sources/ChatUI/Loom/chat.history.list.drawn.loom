@@ -11,6 +11,7 @@ import "./chat.history.drawn.cards.loom"
 import "./chat.history.drawn.bubble.loom"
 import "./chat.history.drawn.reply.loom"
 import "./chat.history.drawn.reactions.loom"
+import "./chat.history.drawn.supporttags.loom"
 import "./chat.history.drawn.poll.loom"
 import "./chat.history.drawn.dots.loom"
 
@@ -58,6 +59,9 @@ ScrollView(anchor: .bottom) {
                             }
                         } else {
                             TextBubble(b: b, hovered: chromeHover == row.k, x: x, ins: row.ins, upd: row.upd, tk: ticks["\(row.k)"])
+                        }
+                        if b.supportTags {
+                            DrawnSupportTags(t: b.supportTags, row: row.k, selecting: x && x.ck)
                         }
                         if b.shimmer || b.typingDots || b.reactions || b.reply {
                             if b.shimmer || b.typingDots {

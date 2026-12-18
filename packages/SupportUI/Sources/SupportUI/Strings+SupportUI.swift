@@ -82,6 +82,10 @@ enum L {
         static var switchingNext: String { Localization.translate(key: "Support.Switching.Next", hash: 0x3fb33db89b94887a) }
         static var switchingPrevious: String { Localization.translate(key: "Support.Switching.Previous", hash: 0x0a28ea115088dd39) }
         static var switchingSendWithoutSwitching: String { Localization.translate(key: "Support.Switching.SendWithoutSwitching", hash: 0x42be0d02f259cc76) }
+        static var tagsCollapse: String { Localization.translate(key: "Support.Tags.Collapse", hash: 0xa2f5eaad79f4aac7) }
+        static var tagsInfo: String { Localization.translate(key: "Support.Tags.Info", hash: 0xaa2bef114e3f939d) }
+        static var tagsInfoOff: String { Localization.translate(key: "Support.Tags.InfoOff", hash: 0x185272ae3d0b13b9) }
+        static var tagsShow: String { Localization.translate(key: "Support.Tags.Show", hash: 0x954014db1d809c21) }
         static var templatesAnswerHeader: String { Localization.translate(key: "Support.Templates.AnswerHeader", hash: 0xc98756dbc539addb) }
         static var templatesAnswerPlaceholder: String { Localization.translate(key: "Support.Templates.AnswerPlaceholder", hash: 0xfab06146af64c619) }
         static var templatesAutocomplete: String { Localization.translate(key: "Support.Templates.Autocomplete", hash: 0x7370d02f999d5a03) }

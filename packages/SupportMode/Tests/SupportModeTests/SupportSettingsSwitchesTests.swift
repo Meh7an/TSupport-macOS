@@ -16,7 +16,18 @@ final class SupportSettingsSwitchesTests: XCTestCase {
     }
 
     func testDefaultsKeepTheOrderAndShowEveryChat() {
-        XCTAssertEqual(supportSettingsSwitchValues(.default), [.sendAllSilently: false, .fixChatsOrder: true, .hideChatsWithoutIncomingMessages: false, .automaticMediaDownload: false, .hideProfilePhotos: false, .inAppNotifications: false, .templatesAutocomplete: true])
+        XCTAssertEqual(supportSettingsSwitchValues(.default), [.sendAllSilently: false, .fixChatsOrder: true, .hideChatsWithoutIncomingMessages: false, .automaticMediaDownload: false, .hideProfilePhotos: false, .inAppNotifications: false, .templatesAutocomplete: true, .trailingTags: true, .collapseMiddleTags: true])
+    }
+
+    func testTagSwitchesAreOnByDefaultAndChangeOnlyTheirKeys() {
+        XCTAssertEqual(SupportSettingsSwitch(rawValue: "trailingTags"), .trailingTags)
+        XCTAssertEqual(SupportSettingsSwitch(rawValue: "collapseMiddleTags"), .collapseMiddleTags)
+        var expectedShow = SupportSettings.default
+        expectedShow.trailingTags = false
+        XCTAssertEqual(supportSettingsSetting(.trailingTags, to: false, in: .default), expectedShow)
+        var expectedCollapse = SupportSettings.default
+        expectedCollapse.collapseMiddleTags = false
+        XCTAssertEqual(supportSettingsSetting(.collapseMiddleTags, to: false, in: .default), expectedCollapse)
     }
 
     func testTemplatesAutocompleteIsOnByDefaultAndChangesOnlyItsKey() {

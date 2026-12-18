@@ -495,6 +495,12 @@ private func supportSettingsSearchableItems<Context: AccountContextProtocol>(con
         SettingsSearchableItem(id: .support(12), title: L.support.quietInAppNotifications, alternate: synonyms(L.support.quietInAppNotificationsSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
             presentSupportSettings(context, present, "inAppNotifications")
         }),
+        SettingsSearchableItem(id: .support(13), title: L.support.tagsShow, alternate: synonyms(L.support.tagsShowSearchSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "trailingTags")
+        }),
+        SettingsSearchableItem(id: .support(14), title: L.support.tagsCollapse, alternate: synonyms(L.support.tagsCollapseSearchSynonyms), icon: .support, breadcrumbs: [title], present: { context, _, present in
+            presentSupportSettings(context, present, "collapseMiddleTags")
+        }),
     ]
 }
 

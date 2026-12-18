@@ -1803,6 +1803,14 @@ extension ChatLoomHistoryList: ChatLoomDrawnRowHost {
                 ChatLoomDrawnRichTextSlides.navigate(row, first: first, page: page)
                 return
             }
+            if name == "supportTag" {
+                guard arguments.count == 3, let key = arguments[0].asInt, case let .string(id) = arguments[1],
+                      case let .string(action) = arguments[2], let row = self?.drawnRowItem(for: key),
+                      row.chatInteraction.presentation.selectionState == nil,
+                      let tags = (row as? ChatSupportTagsRow)?.supportTags, let kind = tags.kind(id: id) else { return }
+                tags.perform(kind, action: action, interaction: row.chatInteraction, event: self?.root.menuEvent, root: self?.root)
+                return
+            }
             if name == "drawnReaction" {
                 guard arguments.count == 3, let key = arguments[0].asInt, case let .string(id) = arguments[1],
                       case let .string(action) = arguments[2], let row = self?.drawnRowItem(for: key),

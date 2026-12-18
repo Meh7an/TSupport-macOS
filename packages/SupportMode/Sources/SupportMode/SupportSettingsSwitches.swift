@@ -9,11 +9,17 @@ public enum SupportSettingsSwitch: String, CaseIterable {
     case hideProfilePhotos
     case inAppNotifications
     case templatesAutocomplete
+    case trailingTags
+    case collapseMiddleTags
 
     public var keyPath: WritableKeyPath<SupportSettings, Bool> {
         switch self {
         case .templatesAutocomplete:
             return \.templatesAutocomplete
+        case .trailingTags:
+            return \.trailingTags
+        case .collapseMiddleTags:
+            return \.collapseMiddleTags
         case .automaticMediaDownload:
             return \.automaticMediaDownload
         case .hideProfilePhotos:

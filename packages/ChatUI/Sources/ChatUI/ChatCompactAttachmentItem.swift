@@ -39,7 +39,7 @@ final class ChatCompactAttachmentParameters: ChatMediaGalleryParameters {
     fileprivate(set) var fileThumb: CGImage?
 }
 
-final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow, ChatCompactListRow, ChatReactionsRow {
+final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow, ChatCompactListRow, ChatReactionsRow, ChatSupportTagsRow {
     private struct FileLabels {
         let name: LoomHostTextLayout
         let download: ChatHostSelectableText
@@ -59,6 +59,7 @@ final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow,
         let right: ChatCompactRowGeometry.RightFrames
         var listHeader: ChatCompactChrome.List.Header? = nil
         var reactions: CGRect? = nil
+        var supportTags: CGRect? = nil
         let markup: ChatCompactChrome.Markup?
         let height: CGFloat
     }
@@ -91,6 +92,7 @@ final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow,
     private var captionRich: ChatCompactCaption.Rich?
     private let captionInteractions = TextViewInteractions()
     private(set) var caption: ChatHostSelectableText?
+    let supportTags: ChatCompactSupportTags?
     private var hasThumb: Bool { kind == .file && !file.previewRepresentations.isEmpty }
     private var layout: Layout!
     private var layoutWidth: CGFloat = 0
@@ -426,8 +428,10 @@ final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow,
         self.isIncoming = incoming
         self.parameters = parameters
         self.fileName = file.fileName ?? "Unknown.file"
+        let supportStrip = attachment.text.isEmpty ? nil : ChatCompactSupportTags.captionStrip(entry: entry, message: attachment, isIncoming: incoming, presentation: presentation)
+        self.supportTags = supportStrip?.tags
         self.captionString = attachment.text.isEmpty ? nil : ChatCompactCaption.string(attachment, entry: entry, interaction: interaction, presentation: presentation,
-                                                                                       incoming: incoming, bubbled: bubbled)
+                                                                                       incoming: incoming, bubbled: bubbled, strip: supportStrip)
         self.captionDecorations = ChatCompactCaption.decorations(captionString, presentation: presentation, incoming: incoming, bubbled: bubbled, interactions: captionInteractions,
                                                                   searchQuery: entry.additionalData.highlightFoundText?.query)
         self.captionRich = ChatCompactCaption.Rich.make(captionString, message: attachment, entry: entry, interaction: interaction,
@@ -523,17 +527,22 @@ final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow,
             fileLabels = .init(name: name, download: download, finder: finder)
         }
         if let captionString, listChrome != nil {
-            guard let text = captionBody(captionString, width: max(1, contentWidth - ChatHistoryMetrics.defaultContentInnerInset)) else { return nil }
+            let captionWidth = max(1, contentWidth - ChatHistoryMetrics.defaultContentInnerInset)
+            guard let text = captionBody(captionString, width: captionWidth) else { return nil }
             caption = text
+            supportTags?.measure(width: captionWidth)
             dateBelow = false
         } else if let captionString {
             let captionWidth = kind == .file ? max(contentWidth, block - Geometry.innerInset) : max(1, contentWidth - Geometry.innerInset - ChatHistoryMetrics.defaultContentInnerInset)
             guard let text = captionBody(captionString, width: max(1, captionWidth)) else { return nil }
             caption = text
-            if kind == .file {
-                contentWidth = min(block, max(contentWidth, text.size.width))
+            if let supportTags {
+                supportTags.measure(width: max(1, kind == .file ? max(contentWidth, text.size.width, min(captionWidth, supportTags.suggestedWidth)) : captionWidth))
             }
-            if let last = text.lastLine {
+            if kind == .file {
+                contentWidth = min(block, max(contentWidth, text.size.width, supportTags?.size.width ?? 0))
+            }
+            if let last = supportTags.map({ (width: $0.size.width, single: false) }) ?? text.lastLine {
                 captionLast = last
                 if last.single {
                     dateBelow = Geometry.leftInset + insets.avatarInset + last.width + right.width + Geometry.dateGap > available
@@ -553,16 +562,17 @@ final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow,
                 ChatRowGeometry.captionFrame(contentFrame: content, size: $0.size, offset: 0, invertedOffset: 0, contentInset: inset,
                                              innerInset: inset, elementsInset: 0, invertMedia: false, isBubbled: false)
             }
+            let tagsFrame = ChatCompactSupportTags.frame(below: captionFrame, tags: supportTags?.size)
             var listReactions: CGRect?
             if let reactions = reactionsLayout {
                 reactions.measure(for: listChrome.blockWidth(width))
-                listReactions = CGRect(x: content.minX, y: max(content.maxY, captionFrame?.maxY ?? 0) + Geometry.reactionsInset, width: reactions.size.width, height: reactions.size.height)
+                listReactions = CGRect(x: content.minX, y: max(content.maxY, tagsFrame?.maxY ?? captionFrame?.maxY ?? 0) + Geometry.reactionsInset, width: reactions.size.width, height: reactions.size.height)
             }
             let markup = markupSource.flatMap { ChatCompactChrome.markup($0, width: content.width, scale: System.backingScale) }
-            let extra = (caption.map { $0.size.height + inset } ?? 0) + commentsHeight
+            let extra = (caption.map { $0.size.height + (tagsFrame?.height ?? 0) + inset } ?? 0) + commentsHeight
                 + (listReactions.map { Geometry.reactionsInset + $0.height } ?? 0) + (markup.map { inset + $0.source.height } ?? 0)
             return Layout(file: fileLabels, duration: duration, forward: nil, caption: caption, captionFrame: captionFrame, header: nil, content: content, bubble: .zero, stamp: listChrome.stamp(width: width),
-                          right: right, listHeader: header, reactions: listReactions, markup: markup, height: listChrome.height(content: content, extra: extra))
+                          right: right, listHeader: header, reactions: listReactions, supportTags: tagsFrame, markup: markup, height: listChrome.height(content: content, extra: extra))
         }
 
         var bubbleWidth = contentWidth + Geometry.innerInset
@@ -586,7 +596,7 @@ final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow,
         let hasHeader = compactReply != nil || insets.headerHeight > 0
         let headerHeight = insets.headerHeight + (compactReply?.contentInset ?? 0) + (hasHeader ? ChatHistoryMetrics.defaultContentInnerInset : 0)
         let rowHeight: CGFloat = (hasThumb ? 70 : 40) + voiceExtra
-        let captionHeight = caption.map { $0.size.height + ChatHistoryMetrics.defaultContentInnerInset } ?? 0
+        let captionHeight = caption.map { $0.size.height + (supportTags?.size.height ?? 0) + ChatHistoryMetrics.defaultContentInnerInset } ?? 0
         let height = rowHeight + 2 * Geometry.topOffset + headerHeight + captionHeight + (dateBelow ? rightHeight : 0)
             + (reactionsSize.map { Geometry.reactionsInset + $0.height } ?? 0) + commentsHeight
         if reactionsLayout == nil, let last = captionLast, last.single, !dateBelow {
@@ -617,11 +627,12 @@ final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow,
             ChatRowGeometry.captionFrame(contentFrame: content, size: $0.size, offset: 0, invertedOffset: 0, contentInset: ChatHistoryMetrics.defaultContentInnerInset,
                                          innerInset: ChatHistoryMetrics.defaultContentInnerInset, elementsInset: 0, invertMedia: false, isBubbled: true)
         }
-        let reactionsTop = max(content.maxY, captionFrame?.maxY ?? 0)
+        let tagsFrame = ChatCompactSupportTags.frame(below: captionFrame, tags: caption == nil ? nil : supportTags?.size)
+        let reactionsTop = max(content.maxY, tagsFrame?.maxY ?? captionFrame?.maxY ?? 0)
         let reactions = reactionsSize.map { CGRect(x: content.minX, y: reactionsTop + Geometry.reactionsInset, width: $0.width, height: $0.height) }
         let markup = markupSource.flatMap { ChatCompactChrome.markup($0, width: bubble.width - Geometry.additionInset, scale: System.backingScale) }
         let markupHeight = markup.map { ChatCompactChrome.markupInset + $0.source.height } ?? 0
-        return Layout(file: fileLabels, duration: duration, forward: forward, caption: caption, captionFrame: captionFrame, header: header, content: content, bubble: bubble, stamp: ChatRowGeometry.timestampFrame(stamp), right: right, reactions: reactions, markup: markup, height: height + markupHeight)
+        return Layout(file: fileLabels, duration: duration, forward: forward, caption: caption, captionFrame: captionFrame, header: header, content: content, bubble: bubble, stamp: ChatRowGeometry.timestampFrame(stamp), right: right, reactions: reactions, supportTags: tagsFrame, markup: markup, height: height + markupHeight)
     }
 
     func drawnBubbleFrame(rowWidth: CGFloat) -> CGRect { layout.bubble }
@@ -672,6 +683,10 @@ final class ChatCompactAttachmentItem: HostedRowItem, ChatCompactMediaChromeRow,
                                  size: layout.content.size, message: attachment, live: live) else { return nil }
         } else {
             return nil
+        }
+        if supportTags != nil, let tags = layout.supportTags {
+            guard ChatLoomTextBubble.valid(tags) else { return nil }
+            drawn.regions.append((.supportTags, tags))
         }
         if let reactions = layout.reactions {
             guard ChatLoomTextBubble.valid(reactions) else { return nil }

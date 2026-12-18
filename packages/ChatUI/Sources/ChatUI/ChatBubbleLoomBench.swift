@@ -122,6 +122,7 @@ public enum ChatBubbleCorpus {
         case transcribe
         case ad
         case rtl
+        case supporttags
 
         public static func from(tokens: Set<String>) -> Family {
             allCases.first { $0 != .text && tokens.contains($0.rawValue) } ?? .text
@@ -147,7 +148,7 @@ public enum ChatBubbleCorpus {
             case .transcribe: return [.voice]
             case .restricted: return []
             case .markup, .webpage, .contact, .poll, .todo, .invoice, .giveaway, .richdoc: return ChatLoomDrawnRichCorpus.families[self] ?? []
-            case .photo, .video, .gif, .album, .paid, .map, .captions, .sending, .psa, .via, .factcheck, .authorstatus: return ChatLoomDrawnVisualCorpus.families[self] ?? []
+            case .photo, .video, .gif, .album, .paid, .map, .captions, .sending, .psa, .via, .factcheck, .authorstatus, .supporttags: return ChatLoomDrawnVisualCorpus.families[self] ?? []
             case .ad: return ChatCompactAdCorpus.families
             case .rtl: return ChatLoomDrawnRTLCorpus.families
             }
@@ -189,6 +190,9 @@ public enum ChatBubbleCorpus {
 
     public static func entities(_ i: Int32, text: String, family: Family) -> [MessageTextEntity] {
         if family == .richtext { return richEntities(i, text: text) }
+        if family == .supporttags {
+            return (ChatLoomDrawnVisualCorpus.supportTagEntities(text) + entities(text)).sorted { $0.range.lowerBound < $1.range.lowerBound }
+        }
         if family == .rtl { return ChatLoomDrawnRTLCorpus.entities(i) }
         var result = entities(text)
         guard family == .entities else { return result }
@@ -876,7 +880,8 @@ public final class ChatBubbleLoomBench {
                                      includeBottom: false, ranks: ranks, groupingPhotos: true, autoplayMedia: autoplay, searchState: ChatBubbleCorpus.searchState(slice, family: corpus), topFixedMessages: top, chatTheme: presentation, transribeState: ChatBubbleCorpus.transcribeState(slice, family: corpus), translate: corpus == .translate || ProcessInfo.processInfo.environment["SCREENLAB_TRANSLATE_ALL"] == "1" || (corpus == .richdoc && ChatLoomDrawnRichText.corpusRest == "translate") ? ChatBubbleCorpus.translateState(slice.map(\.id)) : nil, peer: historyContext == nil ? nil : chat,
                                      messageEffects: effects,
                                      quoteRevealed: Set(slice.compactMap { message in ChatBubbleCorpus.revealedQuote(message.id.id, family: corpus).map { QuoteMessageIndex(messageId: message.id, index: $0) } }),
-                                     monoforumState: historyContext?.monoforumState ?? replayMonoforumState, accountPeerId: context.peerId)
+                                     monoforumState: historyContext?.monoforumState ?? replayMonoforumState, accountPeerId: context.peerId,
+                                     trailingTagsExpanded: corpus == .supporttags ? ChatLoomDrawnVisualCorpus.supportTagsExpanded(Array(slice)) : [:])
         #if LOOM_BENCH
         if Self.compactTextState == "sending" {
             _ = interaction.sendFlightActive.swap(true)

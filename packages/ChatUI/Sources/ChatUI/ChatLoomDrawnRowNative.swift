@@ -934,7 +934,7 @@ final class ChatLoomDrawnRowNative {
             return false
         }
         let item = target.item
-        if item.chatInteraction.presentation.state != .selecting, target.region(at: local) == .reactions {
+        if item.chatInteraction.presentation.state != .selecting, target.region(at: local) == .reactions || target.region(at: local) == .supportTags {
             return false
         }
         if item.chatInteraction.presentation.state != .selecting,
@@ -1171,7 +1171,7 @@ final class ChatLoomDrawnRowNative {
         case .previewMedia:
             result = false
         case .react:
-            result = target.region(at: local) == .reactions ? false : target.actions.react()
+            result = target.region(at: local) == .reactions || target.region(at: local) == .supportTags ? false : target.actions.react()
         }
         if result { focus(key: target.key, text: nil) }
     }
