@@ -18,6 +18,13 @@ func supportSearchPaneOf(isQueueList: Bool, target: SearchControllerTarget, tags
     return supportSearchPane(isQueueList: isQueueList, hasMessageTags: tags.messageTags != nil, hasPeerTag: tags.peerTag != nil, hasListType: tags.listType != nil, hasHashtagText: tags.text != nil, publicPosts: tags.publicPosts, myMessages: tags.myMessages)
 }
 
+func supportShowsActiveChats(pane: SupportSearchPane, target: SearchControllerTarget) -> Bool {
+    guard pane == .chats, case let .common(groupId) = target else {
+        return false
+    }
+    return groupId == .root
+}
+
 func supportSearchMessagePeer(_ message: Message) -> Peer? {
     if let group = message.peers[message.id.peerId] as? TelegramGroup, let migrationReference = group.migrationReference, let channel = message.peers[migrationReference.peerId] {
         return channel

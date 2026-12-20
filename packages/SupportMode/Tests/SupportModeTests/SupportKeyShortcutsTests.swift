@@ -608,4 +608,21 @@ final class SupportKeyShortcutsTests: XCTestCase {
         XCTAssertEqual(supportKeyRecording(keyCode: SupportKeyCode.m, modifiers: [.control, .option], isRepeat: false), .combo(self.combo("M", [.control, .alternate])))
         XCTAssertEqual(supportKeyRecording(keyCode: SupportKeyCode.f5, modifiers: [.function], isRepeat: false), .combo(self.combo("F5", [])))
     }
+
+    func testTypingStartsASearchOnlyWithPrintableKeys() {
+        XCTAssertEqual(supportTypeToSearchText(characters: "a", modifiers: []), "a")
+        XCTAssertEqual(supportTypeToSearchText(characters: "A", modifiers: [.shift]), "A")
+        XCTAssertEqual(supportTypeToSearchText(characters: "#", modifiers: [.shift]), "#")
+        XCTAssertEqual(supportTypeToSearchText(characters: "\u{0634}", modifiers: []), "\u{0634}")
+        XCTAssertEqual(supportTypeToSearchText(characters: "a", modifiers: [.capsLock, .numericPad]), "a")
+        XCTAssertNil(supportTypeToSearchText(characters: "a", modifiers: [.command]))
+        XCTAssertNil(supportTypeToSearchText(characters: "a", modifiers: [.control]))
+        XCTAssertNil(supportTypeToSearchText(characters: "\u{00E5}", modifiers: [.option]))
+        XCTAssertNil(supportTypeToSearchText(characters: " ", modifiers: []))
+        XCTAssertNil(supportTypeToSearchText(characters: "\r", modifiers: []))
+        XCTAssertNil(supportTypeToSearchText(characters: "\u{1b}", modifiers: []))
+        XCTAssertNil(supportTypeToSearchText(characters: String(Character(UnicodeScalar(UInt16(NSUpArrowFunctionKey))!)), modifiers: []))
+        XCTAssertNil(supportTypeToSearchText(characters: "ab", modifiers: []))
+        XCTAssertNil(supportTypeToSearchText(characters: nil, modifiers: []))
+    }
 }

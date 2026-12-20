@@ -5,6 +5,7 @@ import InputDataUI
 import LoomCore
 import LoomTelegram
 import FilePanelHooks
+import BasicAlerts
 import SupportMode
 import SupportTemplates
 
@@ -118,9 +119,14 @@ enum SupportTemplatesLoomLibrary {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try Data(manager.exportText(source).utf8).write(to: url, options: .atomic)
             } catch {
+                alert(for: context.window, header: L.support.templatesFileErrorTitle, info: L.support.templatesFileErrorSave)
                 return
             }
             FeatureFilePanelsHooks.savePanel(file: url.path, ext: "txt", for: context.window, defaultName: name)
+        }
+        libraries.implementAction("supportTemplates.alert") { [weak context] args, _ in
+            guard let context, args.count == 2 else { return }
+            alert(for: context.window, header: args[0].text, info: args[1].text)
         }
         libraries.implementAction("supportTemplates.setTitle") { args, call in
             guard let view = call.origin as? NSView, let screen = LoomScreenController.owner(of: view), screen.screenId == "support.templates" || screen.screenId == "support.template.edit", let title = args.first?.asString else { return }

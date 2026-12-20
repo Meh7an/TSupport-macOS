@@ -2,6 +2,7 @@ title "Support.Templates.Repos"
 meta analytics = "settings.support.template_repos"
 
 import supportTemplateRepos
+import supportTemplates
 import ui
 
 state data = nil from supportTemplateRepos.repos()
@@ -51,7 +52,7 @@ on opened(openedUrl, isNew, kind, detail) {
         if from == "openRepo" { url = "" }
         ui.push("support.template.repo", ["url": openedUrl, "preselect": isNew])
     } else {
-        ui.info(errorText(kind, detail))
+        supportTemplates.alert(l10n("Support.Templates.RepoErrorTitle"), errorText(kind, detail))
     }
 }
 

@@ -125,6 +125,7 @@ enum L {
         static var templatesFileErrorNoTemplates: String { Localization.translate(key: "Support.Templates.FileErrorNoTemplates", hash: 0x14f0202acd515f18) }
         static var templatesFileErrorNotText: String { Localization.translate(key: "Support.Templates.FileErrorNotText", hash: 0xc99b32cfdd55adbc) }
         static var templatesFileErrorSave: String { Localization.translate(key: "Support.Templates.FileErrorSave", hash: 0x8e5a9c3ff30a84a3) }
+        static var templatesFileErrorTitle: String { Localization.translate(key: "Support.Templates.FileErrorTitle", hash: 0x9b73ce3dc57b2e92) }
         static var templatesFileErrorTooLarge: String { Localization.translate(key: "Support.Templates.FileErrorTooLarge", hash: 0x1962f4d9692b7333) }
         static var templatesFileErrorWrongName: String { Localization.translate(key: "Support.Templates.FileErrorWrongName", hash: 0xd9b1ac1f7da140b2) }
         static var templatesFileInfoEdited: String { Localization.translate(key: "Support.Templates.FileInfoEdited", hash: 0xbcac451a95f0d726) }
@@ -171,6 +172,7 @@ enum L {
         static var templatesRepoAddHeader: String { Localization.translate(key: "Support.Templates.RepoAddHeader", hash: 0x4675d166430ec315) }
         static var templatesRepoAddInfo: String { Localization.translate(key: "Support.Templates.RepoAddInfo", hash: 0xfbf99206f8b07481) }
         static var templatesRepoErrorNotList: String { Localization.translate(key: "Support.Templates.RepoErrorNotList", hash: 0x0c09409b68bb6eb1) }
+        static var templatesRepoErrorTitle: String { Localization.translate(key: "Support.Templates.RepoErrorTitle", hash: 0x632b3933dfd4848e) }
         static var templatesRepoExtras: String { Localization.translate(key: "Support.Templates.RepoExtras", hash: 0x5b69969132e11368) }
         static var templatesRepoFileError: String { Localization.translate(key: "Support.Templates.RepoFileError", hash: 0x42be17ba9c1ffb10) }
         static var templatesRepoImport: String { Localization.translate(key: "Support.Templates.RepoImport", hash: 0x6593308afb26b583) }

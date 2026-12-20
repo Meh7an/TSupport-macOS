@@ -11,6 +11,36 @@ import SupportMode
 
 protocol ChatSupportTagsRow: AnyObject {
     var supportTags: ChatCompactSupportTags? { get }
+    var supportTagGroups: [ChatCompactSupportTags] { get }
+}
+
+extension ChatSupportTagsRow {
+    var supportTagGroups: [ChatCompactSupportTags] {
+        supportTags.map { [$0] } ?? []
+    }
+
+    func supportTagPill(id: String) -> (tags: ChatCompactSupportTags, kind: SupportTagsPillKind)? {
+        let groups = supportTagGroups
+        if groups.count > 1 {
+            let parts = id.split(separator: "/", maxSplits: 1).map(String.init)
+            guard parts.count == 2, parts[0].hasPrefix("g"), let index = Int(parts[0].dropFirst()), groups.indices.contains(index),
+                  let kind = groups[index].kind(id: parts[1]) else { return nil }
+            return (groups[index], kind)
+        }
+        guard let tags = groups.first, let kind = tags.kind(id: id) else { return nil }
+        return (tags, kind)
+    }
+
+    func supportTagsPresentation(frames: [CGRect]) -> (key: String, value: Value)? {
+        let groups = supportTagGroups
+        guard !groups.isEmpty, groups.count == frames.count else { return nil }
+        if groups.count == 1 {
+            return ("supportTags", groups[0].presentation(frame: frames[0]))
+        }
+        return ("supportTagGroups", .list(zip(groups, frames).enumerated().map { index, pair in
+            pair.0.presentation(frame: pair.1, group: index)
+        }))
+    }
 }
 
 final class ChatCompactSupportTags {
@@ -42,7 +72,7 @@ final class ChatCompactSupportTags {
     }
 
     static func strip(entry: ChatHistoryEntry, message: Message, text: String, entities: [MessageTextEntity], isIncoming: Bool, presentation: TelegramPresentationTheme) -> Strip? {
-        guard let isExpanded = entry.additionalData.trailingTagsExpanded,
+        guard let isExpanded = entry.additionalData.trailingTagsExpanded, text == message.text,
               let content = supportTrailingTagsContent(text: text, entities: entities, isCaption: !message.media.isEmpty) else {
             return nil
         }
@@ -167,14 +197,15 @@ final class ChatCompactSupportTags {
         }
     }
 
-    func presentation(frame: CGRect) -> Value {
+    func presentation(frame: CGRect, group: Int? = nil) -> Value {
+        let prefix = group.map { "g\($0)/" } ?? ""
         let pills: [Value] = layout.pills.map { pill in
             var isToggle = false
             if case .toggle = pill.kind {
                 isToggle = true
             }
             return .record(LoomRecord([
-                "id": .string(Self.pillId(pill.kind)),
+                "id": .string(prefix + Self.pillId(pill.kind)),
                 "text": .string(title(pill.kind)),
                 "label": .string(label(pill.kind)),
                 "w": .double(pill.frame.width),
@@ -187,7 +218,7 @@ final class ChatCompactSupportTags {
             "ph": .double(pillHeight), "fs": .double(fontSize), "sp": .double(supportTagsPillSpacing),
             "fg": .string(ChatLoomTextBubble.color(labelColor)), "bg": .string(ChatLoomTextBubble.color(pillColor)),
             "sep": .string(ChatLoomTextBubble.color(separatorColor)),
-            "pills": .list(pills),
+            "pills": .list(pills), "g": .string(prefix),
         ]))
     }
 }

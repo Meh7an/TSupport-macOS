@@ -183,7 +183,7 @@ struct ChatCompactMediaGeometry: Equatable {
         }
     }
 
-    init(_ geometry: ChatCompactCardGeometry, reactions: CGSize? = nil, captionSize: CGSize? = nil) {
+    init(_ geometry: ChatCompactCardGeometry, reactions: CGSize? = nil, captionSize: CGSize? = nil, captionTags: CGSize? = nil) {
         height = geometry.height
         bubble = geometry.bubbleFrame
         media = geometry.contentFrame
@@ -201,7 +201,8 @@ struct ChatCompactMediaGeometry: Equatable {
         }
         self.caption = captionFrame
         if let reactions {
-            self.reactions = CGRect(x: geometry.contentFrame.minX, y: max(geometry.contentFrame.maxY, captionFrame?.maxY ?? 0) + ChatCompactRowGeometry.reactionsInset, width: reactions.width, height: reactions.height)
+            let captionBottom = ChatCompactSupportTags.frame(below: captionFrame, tags: captionTags)?.maxY ?? captionFrame?.maxY ?? 0
+            self.reactions = CGRect(x: geometry.contentFrame.minX, y: max(geometry.contentFrame.maxY, captionBottom) + ChatCompactRowGeometry.reactionsInset, width: reactions.width, height: reactions.height)
         } else {
             self.reactions = nil
         }

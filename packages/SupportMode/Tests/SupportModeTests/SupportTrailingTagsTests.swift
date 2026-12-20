@@ -121,6 +121,14 @@ final class SupportTrailingTagsTests: XCTestCase {
         XCTAssertNil(supportTrailingTagsContent(text: text, entities: self.hashtags(in: text), isCaption: false))
     }
 
+    func testAFormattedDateKeepsTheHashtagsInTheText() {
+        let text = "Call at noon\n#one #two #three"
+        let entities = self.hashtags(in: text) + [MessageTextEntity(range: 8 ..< 12, type: .FormattedDate(format: nil, date: 0))]
+        XCTAssertFalse(supportMessageHasTrailingTags(text: text, entities: entities, hasMedia: false, isIncoming: true))
+        XCTAssertNil(supportTrailingTagsContent(text: text, entities: entities, isCaption: false))
+        XCTAssertNil(supportTrailingTagsContent(text: text, entities: entities, isCaption: true))
+    }
+
     func testCopyTagsCopiesTheRawBlockWithItsWords() {
         let text = "Hello there\n\n#one | #two (#three)\n(word, #four #five) | #six\n"
         XCTAssertEqual(supportCopyTagsText(text: text, entities: self.hashtags(in: text)), "#one | #two (#three)\n(word, #four #five) | #six")

@@ -52,7 +52,7 @@ on fileChanged(newName, kind, detail) {
     if kind == "" {
         ui.done(newName)
     } else {
-        ui.info(errorText(kind, detail))
+        supportTemplates.alert(l10n("Support.Templates.FileErrorTitle"), errorText(kind, detail))
     }
 }
 

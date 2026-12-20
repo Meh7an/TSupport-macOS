@@ -3325,6 +3325,10 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
         context.window.set(handler: { [weak self] event in
             if let strongSelf = self, let window = strongSelf.window {
                 let navigation = strongSelf.context.bindings.rootNavigation()
+                if strongSelf.supportSearchIsQueueList, FeatureNavigationHooks.shared.isEmptyChatController(navigation.controller), strongSelf.searchSection == nil, (window.firstResponder as? NSTextView)?.isEditable != true, supportTypeToSearchText(characters: event.characters, modifiers: event.modifierFlags) != nil, !hasModals(window), !contextMenuOnScreen(), !FeatureNavigationHooks.shared.emptyChatTakesTyping(navigation.controller) {
+                    strongSelf.genericView.searchView.change(state: .Focus, true)
+                    return .invokeNext
+                }
                 if FeatureNavigationHooks.shared.isEmptyChatController(navigation.controller), strongSelf.searchSection == nil, (window.firstResponder as? NSTextView)?.isEditable != true, !event.modifierFlags.contains(.command), !event.modifierFlags.contains(.shift), !event.modifierFlags.contains(.control) {
                     let printable = event.characters?.unicodeScalars.first.map { $0.value >= 0x20 && $0.value != 0x7F && !(0xF700...0xF8FF).contains($0.value) } ?? false
                     if printable, !hasModals(window), !contextMenuOnScreen(), FeatureNavigationHooks.shared.emptyChatTakesTyping(navigation.controller) {
