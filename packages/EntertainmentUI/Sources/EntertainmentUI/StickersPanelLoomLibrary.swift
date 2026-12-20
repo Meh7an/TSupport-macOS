@@ -875,6 +875,7 @@ enum StickersPanelLoomLibrary {
             return .record([
                 "restriction": .string(restriction),
                 "paidMessageStars": chatInteraction?.presentationSendPaidMessageStars.map { .int(Int($0.value)) } ?? .null,
+                "supportMode": .bool(chatInteraction?.interactionContext.account.supportContext != nil),
             ])
         }
 

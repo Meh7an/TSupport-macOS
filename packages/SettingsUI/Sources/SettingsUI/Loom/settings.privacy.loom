@@ -23,6 +23,7 @@ func twoStepValue() = data.twoStepSet == nil ? "" : onOff(data.twoStepSet)
 func showPasskeys() = data.loaded && data.appStore && !data.supportMode && data.passkeyOptions.settingsDisplayPasskeys
     && (data.passkeyOptions.iosDisplayPasskeys || data.passkeyOptions.dev == 1)
 func showSensitive() = !data.appStore && data.canAdjustSensitiveContent
+func showSecretPreview() = data.secretPreview != nil && !data.supportMode
 func showEmail() = data.emailPattern != nil || data.phonePrefix == "7" || data.languageCode == "ru" || data.debug
 func hasEmail() = data.emailPattern != nil && !contains(data.emailPattern, " ")
 func sensitiveOn() = data.sensitiveOverride ?? data.sensitiveContentEnabled ?? false
@@ -202,9 +203,9 @@ component WebCards() {
     if data.webSessions {
         Header(text: l10n("PrivacyAndSecurity.WebAuthorizationHeader"), tight: true)
         Card { Row(id: "webSessions") { RowTitle(text: l10n("Telegram.WebSessionsController")); Spacer() }.onTap { privacySecurity.open("webSessions") } }
-        if data.secretPreview != nil { SectionGap() }
+        if showSecretPreview() { SectionGap() }
     }
-    if data.secretPreview != nil {
+    if showSecretPreview() {
         Header(text: l10n("PrivacyAndSecurity.SecretChatWebPreview.Header"), tight: true)
         Card { SwitchRow(title: l10n("PrivacyAndSecurity.SecretChatWebPreview.Text"), on: data.secretPreview, id: "secretPreview").onTap { privacySecurity.setSecretPreview(!data.secretPreview) } }
         Footer(text: l10n("PrivacyAndSecurity.SecretChatWebPreview.Desc"), tight: true)
@@ -235,7 +236,9 @@ SettingsScreen {
         ChatsCards()
         SectionGap()
     }
-    WebCards()
-    SectionGap()
+    if !data.supportMode || data.webSessions || showSecretPreview() {
+        WebCards()
+        SectionGap()
+    }
     LockdownCard()
 }

@@ -15,6 +15,7 @@ import ui
 
 state mode = "common"
 state bottomInset = 0
+state supportMode = false
 state menuPanel = true
 state width = 350
 state offset = 0
@@ -52,8 +53,8 @@ func gifMenu(id) = mode != "common" ? [] : [
     isSaved(id)
         ? ["id": "remove", "title": l10n("Message.Context.RemoveGif"), "icon": "menu_remove_gif"]
         : ["id": "save", "title": l10n("Message.Context.SaveGif"), "icon": "menu_add_gif"],
-    ["id": "silent", "title": l10n("Chat.Send.WithoutSound"), "icon": "menu_mute"],
-    ["id": "schedule", "title": l10n("Chat.Send.ScheduledMessage"), "icon": "menu_schedule_message"],
+    ["id": "silent", "title": l10n("Chat.Send.WithoutSound"), "icon": "menu_mute"]
+] + (supportMode ? [] : [["id": "schedule", "title": l10n("Chat.Send.ScheduledMessage"), "icon": "menu_schedule_message"]]) + [
     ["id": "caption", "title": l10n("Gif.Keyboard.AddCaption"), "icon": "menu_bio"],
     ["id": "saveAs", "title": l10n("Chat.Context.SaveMedia"), "icon": "menu_save_as"]
 ]

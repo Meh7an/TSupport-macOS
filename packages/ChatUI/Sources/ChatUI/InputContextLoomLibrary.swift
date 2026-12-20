@@ -269,10 +269,12 @@ final class InputContextLoomSession {
             chatInteraction?.sendAppFile(file, true, nil, false, nil, nil, nil)
             chatInteraction?.clearInput()
         }, itemImage: MenuAnimation.menu_mute.value))
-        menu.addItem(ContextMenuItem(L.chat.sendScheduledMessage, handler: { [weak chatInteraction] in
-            chatInteraction?.sendAppFile(file, false, nil, true, nil, nil, nil)
-            chatInteraction?.clearInput()
-        }, itemImage: MenuAnimation.menu_schedule_message.value))
+        if context.account.supportContext == nil {
+            menu.addItem(ContextMenuItem(L.chat.sendScheduledMessage, handler: { [weak chatInteraction] in
+                chatInteraction?.sendAppFile(file, false, nil, true, nil, nil, nil)
+                chatInteraction?.clearInput()
+            }, itemImage: MenuAnimation.menu_schedule_message.value))
+        }
         AppMenu.show(menu: menu, event: event, for: view)
     }
 

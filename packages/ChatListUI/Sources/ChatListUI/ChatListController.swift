@@ -1149,7 +1149,9 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
         } else {
             aiChats = .single([])
         }
-        let suggestions = combineLatest(context.engine.notices.getServerProvidedSuggestions(), AppActions.perform(.chatListCrashReportCard, context, ()) ?? .single(nil), AppActions.perform(.chatListAIAssistant, context, ()) ?? .single(nil), aiChats)
+        let isSupportMode = context.account.supportContext != nil
+        let serverSuggestions = context.engine.notices.getServerProvidedSuggestions() |> map { supportServerSuggestions($0, isSupportMode: isSupportMode) }
+        let suggestions = combineLatest(serverSuggestions, AppActions.perform(.chatListCrashReportCard, context, ()) ?? .single(nil), AppActions.perform(.chatListAIAssistant, context, ()) ?? .single(nil), aiChats)
         let birthdays: Signal<[UIChatListBirthday], NoError> = combineLatest(context.engine.notices.getServerDismissedSuggestions(), context.account.stateManager.contactBirthdays, HiddenChatsContext.context(for: context.account).visibility) |> map { dismissed, list, visibility in
             return (list.filter {
                 $0.value.isToday && visibility.isVisible($0.key)
@@ -1911,7 +1913,9 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
         
         
         
-        self.suggestAutoarchiveDisposable.set(combineLatest(queue: .mainQueue(), isLocked, context.isKeyWindow, context.engine.notices.getServerProvidedSuggestions()).start(next: { [weak self] locked, isKeyWindow, values in
+        let isSupportMode = context.account.supportContext != nil
+        let serverSuggestions = context.engine.notices.getServerProvidedSuggestions() |> map { supportServerSuggestions($0, isSupportMode: isSupportMode) }
+        self.suggestAutoarchiveDisposable.set(combineLatest(queue: .mainQueue(), isLocked, context.isKeyWindow, serverSuggestions).start(next: { [weak self] locked, isKeyWindow, values in
                 guard let strongSelf = self, let navigation = strongSelf.navigationController else {
                     return
                 }

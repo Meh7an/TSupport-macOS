@@ -4,6 +4,7 @@ import SwiftSignalKit
 import InAppSettings
 import AlertsUI
 import InputDataUI
+import SupportMode
 
 extension ChatController {
     func startAppearanceSubscriptions() {
@@ -35,7 +36,7 @@ extension ChatController {
        self.sentMessageEventsDisposable.set((context.account.pendingMessageManager.deliveredMessageEvents(peerId: self.chatLocation.peerId) |> deliverOn(Queue.concurrentDefaultQueue())).start(next: { pending in
            
            for result in pending {
-               if FastSettings.inAppSounds, !result.isSilent, !result.isPendingProcessing {
+               if supportAllowsInAppAlert(FastSettings.inAppSounds, supportContext: context.account.supportContext), !result.isSilent, !result.isPendingProcessing {
                    if let beginPendingTime = beginPendingTime {
                        if CFAbsoluteTimeGetCurrent() - beginPendingTime < 0.5 {
                            return

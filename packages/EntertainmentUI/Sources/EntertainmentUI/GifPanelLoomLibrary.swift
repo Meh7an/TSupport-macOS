@@ -242,7 +242,7 @@ enum GifPanelLoomLibrary {
         case .stories: modeName = "stories"
         case .intro: modeName = "intro"
         }
-        return (["mode": .string(modeName), "bottomInset": .int(Int(bottomInset))], libraries, media)
+        return (["mode": .string(modeName), "bottomInset": .int(Int(bottomInset)), "supportMode": .bool(context.account.supportContext != nil)], libraries, media)
     }
 
     static func id(_ result: ChatContextResult) -> String {

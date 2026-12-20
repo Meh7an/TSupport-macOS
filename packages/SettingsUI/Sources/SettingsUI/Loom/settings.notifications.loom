@@ -107,8 +107,10 @@ SettingsScreen {
         if prefs.session != nil {
             Header(text: l10n("SessionPreview.AcceptHeader"))
             Card {
-                SwitchRow(title: l10n("SessionPreview.Accept.Secret"), on: prefs.session.acceptsSecretChats, id: "secretChats").onTap { notifications.toggle("secretChats") }
-                RowSeparator()
+                if !prefs.supportMode {
+                    SwitchRow(title: l10n("SessionPreview.Accept.Secret"), on: prefs.session.acceptsSecretChats, id: "secretChats").onTap { notifications.toggle("secretChats") }
+                    RowSeparator()
+                }
                 SwitchRow(title: l10n("SessionPreview.Accept.Calls"), on: prefs.session.acceptsIncomingCalls, id: "calls").onTap { notifications.toggle("calls") }
             }
             SectionGap()

@@ -52,6 +52,7 @@ import TranslateUI
 import WallpaperUI
 import WebAppUI
 import GroupCallScreenUI
+import SupportUI
 
 
 
@@ -1686,6 +1687,10 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
             afterComplete(TelegramLoomPlugins.link(link, context: context))
             return
         }
+        if supportRefusesLink(path: path, isSupportMode: context.account.supportContext != nil) {
+            afterComplete(true)
+            return
+        }
         _ = (context.engine.resolve.getDeepLinkInfo(path: path) |> deliverOnMainQueue).start(next: { info in
             if let info = info {
                updateAppAsYouWish(text: info.message, updateApp: info.updateApp)
@@ -2287,6 +2292,10 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
                 controller = reactions
             }
         case let .calls(subSection):
+            if context.account.supportContext != nil {
+                afterComplete(true)
+                return
+            }
             switch subSection {
             case .none:
                 context.bindings.mainViewController.showCalls()

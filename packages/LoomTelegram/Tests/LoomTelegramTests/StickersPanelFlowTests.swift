@@ -11,7 +11,7 @@ import LoomTelegram
 // - the pack tab menu offers Remove, which archives the pack (no menu on the other tabs, not gated by mode): testPackTabMenuArchives
 // - clicking a sticker sends it with its pack (slow mode, send flight and the pack id are decided by stickerPanel.send); a Premium sticker without Premium opens the Premium preview instead: testTapSendsOrPreviewsPremium
 // - in search results, clicking a sticker of a found set or its title opens the pack preview; clicking an installed pack's title opens it too, Recent's does nothing: testFoundPackAndHeaderOpenThePack
-// - the sticker menu (common mode only, none for a locked Premium sticker): View Sticker Set (favourites and recent, with a set), Remove from Favorites (installed and favourite) or Add to Favorites (installed or recent), Send Without Sound, Schedule Message (not in chats with paid messages), Remove From Recent (recent) or Remove from Favorites (favourites): testMenuComposition
+// - the sticker menu (common mode only, none for a locked Premium sticker): View Sticker Set (favourites and recent, with a set), Remove from Favorites (installed and favourite) or Add to Favorites (installed or recent), Send Without Sound, Schedule Message (not in chats with paid messages, nor on a support account), Remove From Recent (recent) or Remove from Favorites (favourites): testMenuComposition
 // - Remove from Favorites shows its notice and removes; Add to Favorites shows the limit notice at the limit without Premium and always adds with the Premium-dependent limit, then "Added" (not at the limit) or the error; Send Without Sound and Schedule Message send with those flags; Remove From Recent removes it: testMenuActions
 // - the Recent header's clear button (common mode only) asks to confirm and clears the recent stickers: testClearRecentConfirms
 // - the search uses the lowercased trimmed query; a new query cancels the running search and scrolls to the top; stale results are dropped; while searching the tabs slide away; loading, then results or the empty state; an empty query shows the packs again: testSearch
@@ -178,6 +178,14 @@ final class StickersPanelFlowTests: XCTestCase {
         flow.drain()
         try flow.menu("cell.pack.1_3.31")
         XCTAssertEqual(flow.menuIds(), ["favorite", "silent"])
+        flow.stub.chat?(.record(["restriction": .string(""), "supportMode": .bool(true)]))
+        flow.drain()
+        try flow.menu("cell.pack.1_3.31")
+        XCTAssertEqual(flow.menuIds(), ["favorite", "silent"])
+        flow.stub.chat?(.record(["restriction": .string(""), "supportMode": .bool(false)]))
+        flow.drain()
+        try flow.menu("cell.pack.1_3.31")
+        XCTAssertEqual(flow.menuIds(), ["favorite", "silent", "schedule"])
         let menus = flow.stub.menuCount
         try flow.menu("cell.pack.1_2.22")
         XCTAssertEqual(flow.stub.menuCount, menus)

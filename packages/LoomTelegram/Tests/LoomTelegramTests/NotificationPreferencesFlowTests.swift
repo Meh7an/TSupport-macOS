@@ -159,12 +159,23 @@ final class NotificationPreferencesFlowTests: XCTestCase {
         push(preferences(supportMode: true))
         XCTAssertNil(element(runtime, "joinedNotifications"))
         XCTAssertFalse(texts(runtime).contains("NotificationSettings.ContactJoinedInfo"))
-        XCTAssertNotNil(element(runtime, "secretChats"))
         XCTAssertNotNil(element(runtime, "reset"))
 
         push(preferences(supportMode: false))
         XCTAssertNotNil(element(runtime, "joinedNotifications"))
         XCTAssertTrue(texts(runtime).contains("NotificationSettings.ContactJoinedInfo"))
+    }
+
+    func testSupportModeHidesTheSecretChatsSwitch() throws {
+        let (runtime, push) = try make { _ in }
+        push(preferences(supportMode: true))
+        XCTAssertNil(element(runtime, "secretChats"))
+        XCTAssertNotNil(element(runtime, "calls"))
+        XCTAssertTrue(texts(runtime).contains("SessionPreview.AcceptHeader"))
+
+        push(preferences(supportMode: false))
+        XCTAssertNotNil(element(runtime, "secretChats"))
+        XCTAssertNotNil(element(runtime, "calls"))
     }
 
     func testSupportModeHidesTheInFocusSection() throws {

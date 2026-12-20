@@ -25,11 +25,12 @@ extension ChatInteraction: ChatInteractionProtocol {
         return self.presentation.state == .normal
     }
     public var stickerPresentationUpdates: Signal<ChatStickerPresentation, NoError> {
-        presentationUpdates |> map { update in
+        let isSupportMode = self.context.account.supportContext != nil
+        return presentationUpdates |> map { update in
             let state = update.value
             let restriction = state.peer.flatMap { permissionText(from: $0, for: .banSendStickers, cachedData: state.cachedData) }
             return ChatStickerPresentation(hasPeer: state.peer != nil, restriction: restriction,
-                                           canSchedule: state.sendPaidMessageStars == nil, animated: update.animated)
+                                           canSchedule: state.sendPaidMessageStars == nil && !isSupportMode, animated: update.animated)
         }
     }
     public func sendFile(_ file: TelegramMediaFile, silent: Bool, query: String?, scheduled: Bool, collectionId: ItemCollectionId?) {

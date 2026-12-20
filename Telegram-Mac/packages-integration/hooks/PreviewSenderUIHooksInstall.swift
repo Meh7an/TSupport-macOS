@@ -387,6 +387,9 @@ private final class PreviewSenderChatSessionAdapter: PreviewSenderChatSession {
     }
     var hasCustomChatContents: Bool { chatInteraction.mode.customChatContents != nil }
     var canScheduleInMenu: Bool {
+        guard chatInteraction.interactionContext.account.supportContext == nil else {
+            return false
+        }
         switch chatInteraction.mode {
         case .history, .thread:
             return chatInteraction.peer?.isSecretChat != true
@@ -408,7 +411,7 @@ private final class PreviewSenderChatSessionAdapter: PreviewSenderChatSession {
     var starsState: StarsContext.State? { chatInteraction.presentation.starsState }
     var alwaysPaidMessage: Bool { chatInteraction.presentation.alwaysPaidMessage }
     var totalBoostNeed: Int32? { chatInteraction.presentation.totalBoostNeed }
-    var canScheduleWhenOnline: Bool { chatInteraction.presentation.canScheduleWhenOnline }
+    var canScheduleWhenOnline: Bool { chatInteraction.presentation.canScheduleWhenOnline && chatInteraction.interactionContext.account.supportContext == nil }
     var isNormalState: Bool { chatInteraction.presentation.state == .normal }
     var inputState: ChatTextInputState { chatInteraction.presentation.interfaceState.inputState }
     var effectiveInput: ChatTextInputState { chatInteraction.presentation.effectiveInput }

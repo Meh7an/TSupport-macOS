@@ -98,6 +98,7 @@ enum ShareModalLoomLibrary {
             "comment": .string(initialComment),
             "preview": .bool(prefill?.previewImage != nil),
             "canConfirm": .bool(share.alwaysEnableDone || !share.defaultSelectedIds.isEmpty),
+            "canSchedule": .bool(context.account.supportContext == nil),
         ]
 
         let buttonTitle: String? = (!share.hasCaptionView && share.hasInteraction) ? share.interactionOk : nil

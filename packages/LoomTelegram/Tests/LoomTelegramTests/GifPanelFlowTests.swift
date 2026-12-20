@@ -13,6 +13,7 @@ import LoomTelegram
 // - while searching without results the grid shows the loading placeholder, then the empty state with the query: testSearchStatusShowsLoadingThenEmpty
 // - clicking a GIF sends it (slow mode shows its tooltip instead, decided by gifPanel.send), then closes the search and the picker: testTapSendsThenClosesSearchAndPicker
 // - the context menu (only in the common mode) offers Remove GIF for saved GIFs or Add GIF, Send Without Sound, Schedule Message, Add Caption and Save As: testMenuItemsFollowSavedStateAndMode
+// - a support account's menu has no Schedule Message (support mode): testSupportModeMenuHasNoSchedule
 // - Remove GIF removes it and shows "GIF Removed"; Add GIF shows the limit notice (non-Premium at the limit) or "GIF Saved" and always saves it: testMenuActions
 // - Send Without Sound / Schedule Message send with those flags; Add Caption opens the media sender, then closes the search and the picker; Save As saves the file: testMenuActions
 // - results without a GIF file can't be sent, saved or dragged (legacy sendResult ignores them; sendInlineResult is unreachable because the panel's results never carry a collection): testResultsWithoutFileAreInert
@@ -175,6 +176,14 @@ final class GifPanelFlowTests: XCTestCase {
         _ = flow.runtime.flush()
         try flow.menu("t1")
         XCTAssertEqual(flow.stub.menuCount, menus)
+    }
+
+    func testSupportModeMenuHasNoSchedule() throws {
+        let flow = try Flow(state: ["supportMode": .bool(true)])
+        flow.publishSaved(["s1"])
+        flow.appear()
+        try flow.menu("s1")
+        XCTAssertEqual(flow.stub.menu.map(\.reply), ["remove", "silent", "caption", "saveAs"].map(Value.string))
     }
 
     func testMenuActions() throws {

@@ -21,7 +21,7 @@ import LoomTelegram
 // 15. Lockdown Mode opens Lockdown settings
 // 16. the 2FA state is fetched again on every appearance; a settings search focus is revealed on appear
 // 17. app trust only
-// 24. a support account hides Passkey, Gifts, Suggest Frequent Contacts and Delete All Cloud Drafts and keeps the rest (support mode)
+// 24. a support account hides Passkey, Gifts, Suggest Frequent Contacts, Delete All Cloud Drafts and Secret Chat Link Previews and keeps the rest (support mode)
 // Implemented in SettingsUI PrivacySecurityLoomLibrary (needs TelegramCore, so not asserted here):
 // 18. the screen keeps its own privacy settings (the caller's initial value, then the server's) and every page folds its result back: the kind's setting and the global settings for all, voiceCallsP2P for calls, bio, birthday, voice messages, gifts and saved music, phoneDiscoveryEnabled for the phone number, noPaidMessages and the global settings for Messages
 // 19. If Away For and Auto-Delete show the picked value at once, call updateAccountRemovalTimeout / updateGlobalMessageRemovalTimeout (0 sends nil) and then fold it into the settings
@@ -305,10 +305,11 @@ final class PrivacySecurityFlowTests: XCTestCase {
     func testSupportModeHidesNormalAccountRows() throws {
         let (runtime, _, push) = try make()
         push(state(supportMode: true))
-        for id in ["passkeys", "gifts", "topPeers", "cloudDraft"] {
+        for id in ["passkeys", "gifts", "topPeers", "cloudDraft", "secretPreview"] {
             XCTAssertNil(element(runtime, id), id)
         }
-        for id in ["twoStep", "passcode", "phoneNumber", "birthday", "accountTimeout", "webSessions", "secretPreview", "lockdown"] {
+        XCTAssertFalse(texts(runtime).contains("PrivacyAndSecurity.SecretChatWebPreview.Header"))
+        for id in ["twoStep", "passcode", "phoneNumber", "birthday", "accountTimeout", "webSessions", "lockdown"] {
             XCTAssertNotNil(element(runtime, id), id)
         }
         XCTAssertFalse(texts(runtime).contains("PrivacyAndSecurity.ClearCloudDraftsHeader"))
@@ -322,8 +323,13 @@ final class PrivacySecurityFlowTests: XCTestCase {
         XCTAssertNil(element(runtime, "sensitive"))
         XCTAssertNotNil(element(runtime, "webSessions"))
 
+        push(state(webSessions: false, supportMode: true))
+        XCTAssertNil(element(runtime, "webSessions"))
+        XCTAssertNil(element(runtime, "secretPreview"))
+        XCTAssertNotNil(element(runtime, "lockdown"))
+
         push(state(supportMode: false))
-        for id in ["passkeys", "gifts", "topPeers", "cloudDraft"] {
+        for id in ["passkeys", "gifts", "topPeers", "cloudDraft", "secretPreview"] {
             XCTAssertNotNil(element(runtime, id), id)
         }
     }
