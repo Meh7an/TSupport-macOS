@@ -1527,9 +1527,10 @@ final class ChatLoomDrawnRows {
             row.value = .record(value)
             decision = .drawn(row)
         }
-        if case var .drawn(row) = decision, let frame = row.regions.first(where: { $0.region == .supportTags })?.frame,
-           let tags = (rowItem?(presentation.key) as? ChatSupportTagsRow)?.supportTags, case var .record(value) = row.value {
-            value["supportTags"] = tags.presentation(frame: frame)
+        if case var .drawn(row) = decision,
+           let tags = (rowItem?(presentation.key) as? ChatSupportTagsRow)?.supportTagsPresentation(frames: row.regions.filter { $0.region == .supportTags }.map(\.frame)),
+           case var .record(value) = row.value {
+            value[tags.key] = tags.value
             row.value = .record(value)
             decision = .drawn(row)
         }

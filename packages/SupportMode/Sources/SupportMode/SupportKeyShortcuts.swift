@@ -118,6 +118,13 @@ public func supportKeyComboModifiers(_ flags: NSEvent.ModifierFlags) -> SupportK
     return result
 }
 
+public func supportTypeToSearchText(characters: String?, modifiers: NSEvent.ModifierFlags) -> String? {
+    guard let characters else {
+        return nil
+    }
+    return supportSearchTypedText(characters, modifiers: supportKeyComboModifiers(modifiers), appending: false)
+}
+
 public func supportEventModifiers(_ modifiers: SupportKeyCombo.Modifiers) -> NSEvent.ModifierFlags {
     var result: NSEvent.ModifierFlags = []
     if modifiers.contains(.shift) {

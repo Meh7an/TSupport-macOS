@@ -41,6 +41,7 @@ private final class RepoScreenHarness {
         }
         libraries.implementAction("ui.shake") { args, _ in record("shake:" + args[0].text) }
         libraries.implementAction("ui.info") { args, _ in record("info:" + args[0].text) }
+        libraries.implementAction("supportTemplates.alert") { args, _ in record("alert:" + args[0].text + ":" + args[1].text) }
         libraries.implementAction("ui.toast") { args, _ in record("toast:" + args[0].text) }
         libraries.implementAction("ui.alert") { args, _ in record("alert:" + args[0].text) }
         libraries.implementAction("ui.menu") { args, _ in
@@ -150,7 +151,7 @@ final class SupportTemplateReposFlowTests: XCTestCase {
         screen.send("opened", [.string("https://x.org/list"), .bool(false), .string("http"), .string("404")])
         try screen.tap("openRepo")
         screen.send("opened", [.string("https://x.org/list"), .bool(false), .string("notList"), .string("")])
-        XCTAssertEqual(screen.calls, ["open:" + listUrl, "push:support.template.repo:" + listUrl + ":new", "open:https://x.org/list", "info:Support.Templates.FileErrorHttp", "open:https://x.org/list", "info:Support.Templates.RepoErrorNotList"])
+        XCTAssertEqual(screen.calls, ["open:" + listUrl, "push:support.template.repo:" + listUrl + ":new", "open:https://x.org/list", "alert:Support.Templates.RepoErrorTitle:Support.Templates.FileErrorHttp", "open:https://x.org/list", "alert:Support.Templates.RepoErrorTitle:Support.Templates.RepoErrorNotList"])
         XCTAssertEqual(screen.runtime.value(of: "url"), .string("https://x.org/list"))
     }
 

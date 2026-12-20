@@ -20,7 +20,16 @@ public func supportTrailingTagsSettings(isSupportMode: Bool, settings: SupportSe
 }
 
 public func supportMessageHasTrailingTags(text: String, entities: [MessageTextEntity], hasMedia: Bool, isIncoming: Bool) -> Bool {
-    return isIncoming && trailingHashtagFooter(text: text, entities: entities, isCaption: hasMedia) != nil
+    return isIncoming && !supportHasFormattedDate(entities) && trailingHashtagFooter(text: text, entities: entities, isCaption: hasMedia) != nil
+}
+
+private func supportHasFormattedDate(_ entities: [MessageTextEntity]) -> Bool {
+    return entities.contains(where: { entity in
+        if case .FormattedDate = entity.type {
+            return true
+        }
+        return false
+    })
 }
 
 public struct SupportTaggedMessage: Equatable {
@@ -72,7 +81,7 @@ public struct SupportTrailingTagsContent: Equatable {
 }
 
 public func supportTrailingTagsContent(text: String, entities: [MessageTextEntity], isCaption: Bool) -> SupportTrailingTagsContent? {
-    guard let footer = trailingHashtagFooter(text: text, entities: entities, isCaption: isCaption), !footer.hashtags.isEmpty else {
+    guard !supportHasFormattedDate(entities), let footer = trailingHashtagFooter(text: text, entities: entities, isCaption: isCaption), !footer.hashtags.isEmpty else {
         return nil
     }
     let body = (text as NSString).substring(to: footer.textEnd)

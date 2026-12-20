@@ -44,7 +44,7 @@ private final class SupportScreenHarness {
             let hasQuestion = !args[0].text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             return .bool(hasAnswer && (hasQuestion || hasKey))
         }
-        for name in ["save", "remove", "restoreDefault", "restoreDefaults", "changeFile", "showInFinder", "openInEditor", "export", "setTitle"] {
+        for name in ["save", "remove", "restoreDefault", "restoreDefaults", "changeFile", "showInFinder", "openInEditor", "export", "alert", "setTitle"] {
             libraries.implementAction("supportTemplates." + name) { args, _ in
                 record(([name] + args.map(\.text)).joined(separator: ":"))
             }
@@ -356,7 +356,7 @@ final class SupportTemplateFileFlowTests: XCTestCase {
         screen.send("fileChanged", [.string("tl_main.txt"), .string("http"), .string("404")])
         screen.send("done")
         screen.send("fileChanged", [.string("tl_main.txt"), .string("nameTaken"), .string("")])
-        XCTAssertEqual(Array(screen.calls.dropFirst()), ["changeFile:tl_main.txt:tl_other.txt:", "info:Support.Templates.FileErrorHttp", "changeFile:tl_main.txt:tl_other.txt:", "info:Support.Templates.FileErrorNameTaken"])
+        XCTAssertEqual(Array(screen.calls.dropFirst()), ["changeFile:tl_main.txt:tl_other.txt:", "alert:Support.Templates.FileErrorTitle:Support.Templates.FileErrorHttp", "changeFile:tl_main.txt:tl_other.txt:", "alert:Support.Templates.FileErrorTitle:Support.Templates.FileErrorNameTaken"])
         XCTAssertTrue(doneBar(screen).enabled)
     }
 }

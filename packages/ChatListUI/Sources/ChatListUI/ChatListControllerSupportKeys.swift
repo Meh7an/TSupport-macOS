@@ -199,7 +199,7 @@ extension ChatListController {
             return .single(peer)
         }
         |> take(1)
-        _ = showModalProgress(signal: resolve, for: self.context.window).start(next: { [weak self] peer in
+        _ = showModalProgress(signal: resolve, for: self.context.window, timeout: 0.5).start(next: { [weak self] peer in
             guard let self, let peer else {
                 return
             }

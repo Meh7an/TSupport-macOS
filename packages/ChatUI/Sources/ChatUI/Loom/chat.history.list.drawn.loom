@@ -63,6 +63,11 @@ ScrollView(anchor: .bottom) {
                         if b.supportTags {
                             DrawnSupportTags(t: b.supportTags, row: row.k, selecting: x && x.ck)
                         }
+                        if b.supportTagGroups {
+                            for g in slice(b.supportTagGroups, 0, 10) key g.g {
+                                DrawnSupportTags(t: g, row: row.k, selecting: x && x.ck)
+                            }
+                        }
                         if b.shimmer || b.typingDots || b.reactions || b.reply {
                             if b.shimmer || b.typingDots {
                                 if b.shimmer {

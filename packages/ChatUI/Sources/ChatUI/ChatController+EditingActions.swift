@@ -73,6 +73,9 @@ extension ChatController {
                                 return $0.withUpdatedSuggestPost(.init(amount: suggestAttr.amount, date: suggestAttr.timestamp, mode: message.effectivelyIncoming(context.peerId) ? .suggest(message.id) : .edit(message.id)))
                             })
                         }
+                        if let inputState = supportEditInputState(for: message, context: context) {
+                            state = state.updatedInterfaceState { $0.updatedEditState { $0?.withUpdated(state: inputState) } }
+                        }
                         
                         if let attribute = message.webpagePreviewAttribute {
                             state = state.updatedInterfaceState { current in

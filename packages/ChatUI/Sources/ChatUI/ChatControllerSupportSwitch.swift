@@ -5,6 +5,7 @@ import SwiftSignalKit
 import TelegramCore
 import TelegramContext
 import TelegramUtils
+import ChatHistoryModel
 import LocalAnimations
 import SupportMode
 
@@ -35,10 +36,43 @@ extension ChatController {
             return (entry?.get(SupportSettings.self) ?? .default).switchBehavior
         }
         |> distinctUntilChanged
-        return combineLatest(queue: .mainQueue(), behavior, communityFilterCategories(account: self.context.account)).start(next: { [weak self] behavior, categories in
-            self?.chatInteraction.supportSwitchBehavior = behavior
-            self?.supportCommunityCategories = categories
+        let preload = MetaDisposable()
+        let state = combineLatest(queue: .mainQueue(), behavior, communityFilterCategories(account: self.context.account)).start(next: { [weak self] behavior, categories in
+            guard let self else {
+                return
+            }
+            self.chatInteraction.supportSwitchBehavior = behavior
+            self.supportCommunityCategories = categories
+            preload.set(self.supportSwitchPreload())
         })
+        return ActionDisposable {
+            state.dispose()
+            preload.dispose()
+        }
+    }
+
+    private func supportSwitchPreload() -> Disposable {
+        guard let peerId = self.supportClaimPeerId else {
+            return EmptyDisposable
+        }
+        let context = self.context
+        let filter = ChatUIHooks.shared.supportChatListFilter?(context) ?? .allChats
+        let categories = self.supportCommunityCategories
+        let source = SupportSwitchListSource(chatListFilter: filter, searchResultPeerIds: context.account.supportContext?.searchResultPeerIds)
+        return (context.engine.messages.supportSwitchTargetUpdates(peerId: peerId, chatListFilterId: source.chatListFilterId, searchResultPeerIds: {
+            return SupportSwitchListSource(chatListFilter: filter, searchResultPeerIds: context.account.supportContext?.searchResultPeerIds).searchResultPeerIds
+        }, getFilterPredicate: { data in
+            return chatListFilterPredicate(for: filter.withUpdatedData(data), communityCategories: categories) ?? ChatListFilterPredicate(includePeerIds: [], excludePeerIds: [], pinnedPeerIds: [], messageCounterKind: nil, includeAdditionalPeerGroupIds: [], include: { _, _, _, _, _ in
+                return false
+            })
+        })
+        |> mapToSignal { target -> Signal<Never, NoError> in
+            guard let target else {
+                return .complete()
+            }
+            return preloadedChatHistoryViewForLocation(.Initial(count: 50, scrollPosition: nil), context: context, chatLocation: .peer(target), chatLocationContextHolder: Atomic(value: nil), tag: nil, additionalData: [])
+            |> ignoreValues
+        }).start()
     }
 
     func supportSwitchTargetBeforeSend(isRequested: Bool) -> Signal<EnginePeer?, NoError>? {

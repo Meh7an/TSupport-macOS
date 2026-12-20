@@ -5,6 +5,7 @@ import TelegramCore
 import TelegramContext
 import TelegramTheme
 import ChatHistoryModel
+import InputView
 import SupportMode
 
 extension ChatController {
@@ -54,6 +55,14 @@ func supportTrailingTagsExpanded(entries: [MessageHistoryEntry], maxReadIndex: M
     let isSuspiciousPeer = (cachedData as? CachedUserData)?.isSuspiciousPeer == true
     let isSearching = searchState.map { !$0.query.isEmpty && !$0.messages.isEmpty } ?? false
     return supportTrailingTagsExpanded(messages: messages, maxReadIndex: maxReadIndex, settings: settings, isSuspiciousPeer: isSuspiciousPeer, isSearching: isSearching, reachesStart: reachesStart, reachesEnd: reachesEnd, toggled: toggled)
+}
+
+func supportEditInputState(for message: Message, context: any AccountContextProtocol) -> ChatTextInputState? {
+    guard context.account.supportContext != nil, let edit = supportEditText(text: message.text, entities: message.textEntitiesAttribute?.entities ?? []) else {
+        return nil
+    }
+    let stripped = message.withUpdatedText(edit.text).withUpdatedAttributes(ChatCompactSupportTags.strippedAttributes(message.attributes, entities: edit.entities))
+    return ChatEditState(message: stripped).inputState
 }
 
 struct SupportCopyTagsMenu {

@@ -590,7 +590,9 @@ func searchEntryMenuItems(_ entry: ChatListSearchEntry, arguments: SearchControl
     case let .supportRecentHashtag(hashtag, _):
         let context = arguments.context
         return .single([ContextMenuItem(L.chatList.contextDelete, handler: {
-            _ = supportRemoveRecentHashtag(engine: context.engine, hashtag: hashtag).start()
+            verifyAlert(for: context.window, header: L.support.searchRecentHashtagRemoveTitle, information: L.support.searchRecentHashtagRemoveText.replacingOccurrences(of: "{hashtag}", with: hashtag), ok: L.support.searchRecentHashtagRemove, isDestructive: true, successHandler: { _ in
+                _ = supportRemoveRecentHashtag(engine: context.engine, hashtag: hashtag).start()
+            })
         }, itemMode: .destruct, itemImage: MenuAnimation.menu_delete.value)])
     case let .separator(_, _, .dropdown(_, items)):
         return .single(items.map { ContextMenuItem($0.title, handler: $0.action, state: $0.selected ? .on : nil) })
@@ -1871,7 +1873,7 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                 let top: Signal<([Peer], [PeerId: UnreadSearchBadge], [PeerId: Bool]), NoError> = topRaw |> deliverOnPrepareQueue
 
                 let supportActive: Signal<([SupportActiveChat], EngineGlobalNotificationSettings?), NoError>
-                if supportPane == .chats {
+                if supportShowsActiveChats(pane: supportPane, target: target) {
                     supportActive = combineLatest(context.engine.peers.supportActiveChats(), context.engine.data.subscribe(TelegramEngine.EngineData.Item.NotificationSettings.Global()))
                     |> map { chats, global in
                         return (chats, global)
