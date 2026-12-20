@@ -211,6 +211,13 @@ extension ChatController {
 
     private func supportSendContactAlone(_ contact: TelegramMediaContact, switches: Bool) {
         let chatInteraction = self.chatInteraction
+        confirmChatPaidMessages(chatInteraction, count: 1, analyticsContext: chatInteraction.captureAnalyticsContext(), invoke: { [weak self] in
+            self?.supportEnqueueContactAlone(contact, switches: switches)
+        })
+    }
+
+    private func supportEnqueueContactAlone(_ contact: TelegramMediaContact, switches: Bool) {
+        let chatInteraction = self.chatInteraction
         let presentation = chatInteraction.presentation
         let reply = presentation.interfaceState.replyMessageId ?? richTextThreadReplySubject(chatInteraction: chatInteraction)
         let supportTarget = self.supportSwitchTargetBeforeSend(isRequested: switches)

@@ -78,7 +78,7 @@ public enum StickerPackPreviewLoomLibrary {
             let interaction = AppActions.perform(.entertainmentCurrentChatInteraction, context) ?? nil
             update(.record([
                 "canSend": .bool(interaction != nil),
-                "canSchedule": .bool(interaction != nil && interaction?.presentationSendPaidMessageStars == nil),
+                "canSchedule": .bool(interaction != nil && interaction?.presentationSendPaidMessageStars == nil && context.account.supportContext == nil),
             ]))
             return {}
         }

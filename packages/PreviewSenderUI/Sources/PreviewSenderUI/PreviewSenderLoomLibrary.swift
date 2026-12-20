@@ -2576,10 +2576,12 @@ private final class PreviewSenderSession: NSObject {
                     self?.chatSession.setContextMessageEffect(nil)
                 }, itemMode: .destruct, itemImage: LoomAppMenuHooks.menuAnimationIcon("menu_clear_history")))
             } else if !peer.isSecretChat {
-                let text = peer.id == context.peerId ? L.chat.sendSetReminder : L.chat.sendScheduledMessage
-                items.append(ContextMenuItem(text, handler: {
-                    call.send(event, [.string("schedule")])
-                }, itemImage: LoomAppMenuHooks.menuAnimationIcon("menu_schedule_message")))
+                if chatSession.canScheduleInMenu {
+                    let text = peer.id == context.peerId ? L.chat.sendSetReminder : L.chat.sendScheduledMessage
+                    items.append(ContextMenuItem(text, handler: {
+                        call.send(event, [.string("schedule")])
+                    }, itemImage: LoomAppMenuHooks.menuAnimationIcon("menu_schedule_message")))
+                }
 
                 if peer.id != context.peerId, chatSession.canScheduleWhenOnline {
                     items.append(ContextMenuItem(L.chat.sendSendWhenOnline, handler: {

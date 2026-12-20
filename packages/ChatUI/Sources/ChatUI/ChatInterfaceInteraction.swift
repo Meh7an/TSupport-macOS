@@ -2057,7 +2057,7 @@ public func sendMessageMenuItems(chatInteraction: ChatInteraction, analyticsCont
 
     switch chatInteraction.mode {
     case .history, .thread:
-        if !peer.isSecretChat {
+        if !peer.isSecretChat, context.account.supportContext == nil {
             if peer.id != context.peerId, presentation.canScheduleWhenOnline, presentation.sendPaidMessageStars == nil {
                 items.append(ContextMenuItem(L.chat.sendSendWhenOnline, handler: {
                     guard deferredSendAction.takeIfCurrent() else { return }

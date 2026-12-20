@@ -461,6 +461,7 @@ enum L {
         static var infoEditTitle: String { Localization.translate(key: "Support.Info.EditTitle", hash: 0x9352c1f768bf5f28) }
         static var searchAllMessages: String { Localization.translate(key: "Support.Search.AllMessages", hash: 0xddee4089fea1902e) }
         static var searchOnePerChat: String { Localization.translate(key: "Support.Search.OnePerChat", hash: 0x179b5e5bf76f3b73) }
+        static var searchResults: String { Localization.translate(key: "Support.Search.Results", hash: 0x24663c47e5408c14) }
         static var switchingNoUnreadChats: String { Localization.translate(key: "Support.Switching.NoUnreadChats", hash: 0x16d0708fc61e36c3) }
     }
 

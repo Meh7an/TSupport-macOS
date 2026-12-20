@@ -1376,7 +1376,7 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                 }
 
                 let hashtagSearch: Signal<([ChatListSearchEntry], Bool, CachedSearchMessages?), NoError>
-                if globalTags.isEmpty, query.hasPrefix("#") || query.hasPrefix("$") {
+                if globalTags.isEmpty, query.hasPrefix("#") || query.hasPrefix("$"), context.account.supportContext == nil {
                     let rawHashtag = context.engine.messages.searchHashtagPosts(hashtag: query.replacingOccurrences(of: "[#$]", with: "", options: .regularExpression), state: nil, limit: 100)
                     let mappedHashtag: Signal<([ChatListSearchEntry], Bool, CachedSearchMessages?), NoError> = rawHashtag |> map { result -> ([ChatListSearchEntry], Bool, CachedSearchMessages?) in
                         var entries: [ChatListSearchEntry] = []
@@ -1517,7 +1517,8 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                                     arguments.toggleMessageSourceValue(.channels)
                                 })])
                             }
-                            entries.append(.separator(text: L.search.separatorMessages, index: 20000, state: blockState))
+                            let messagesTitle = decoratedRemoteMessages.1?.groupsByChat == true ? L.support.searchResults : L.search.separatorMessages
+                            entries.append(.separator(text: messagesTitle, index: 20000, state: blockState))
                             entries += remoteMessages.0
                         }
                         if entries.isEmpty && !remotePeers.2 && !remoteMessages.1 {

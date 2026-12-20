@@ -43,6 +43,7 @@ state threadIds = [:]
 state defaultsApplied = false
 state submitting = false
 state canConfirm = false
+state canSchedule = true
 state ready = false
 state highlighted = ""
 
@@ -574,7 +575,7 @@ VStack(spacing: 0) {
                         .accessibility(l10n("VoiceOver.MessageContextSend"))
                         .opacity(canConfirm ? 1 : 0.6)
                         .onTap { if canConfirm { emit("doSubmit", "normal", 0, "sendButton") } }
-                        .onMenu { ui.menu("sendMenu", [["title": l10n("Chat.Send.WithoutSound"), "id": "silent", "icon": "menu_mute"], ["title": l10n("Chat.Send.ScheduledMessage"), "id": "schedule", "icon": "menu_schedule_message"]]) }
+                        .onMenu { ui.menu("sendMenu", [["title": l10n("Chat.Send.WithoutSound"), "id": "silent", "icon": "menu_mute"]] + (canSchedule ? [["title": l10n("Chat.Send.ScheduledMessage"), "id": "schedule", "icon": "menu_schedule_message"]] : [])) }
                 }.pixelCenter().padding(trailing: 20).frame(height: 50)
             }.fillWidth()
             Divider().fillWidth().id("commentSeparator")

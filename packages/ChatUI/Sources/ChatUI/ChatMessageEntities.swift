@@ -279,7 +279,7 @@ public enum ChatMessageEntities {
                         showModalText(for: context.window, text: L.share.linkCopied)
                     }, removeTail: false))
                     items.append(ContextSeparatorItem())
-                    items.append(ContextMenuItem(L.chat.sendSetReminder, handler: {
+                    let reminder = ContextMenuItem(L.chat.sendSetReminder, handler: {
                         showDateSelector(chatDateSelector(context: context, defaultDate: Date(timeIntervalSince1970: TimeInterval(date)), mode: .schedule(context.peerId), selectedAt: { date, repeatPeriod in
                             
                             
@@ -291,7 +291,10 @@ public enum ChatMessageEntities {
                             
                             
                         }), for: context.window)
-                    }, itemImage: MenuAnimation.menu_schedule_message.value))
+                    }, itemImage: MenuAnimation.menu_schedule_message.value)
+                    if context.account.supportContext == nil {
+                        items.append(reminder)
+                    }
                     
                     items.append(ContextMenuItem(L.chat.sendAddToCalendar, handler: {
                         let eventDate = Date(timeIntervalSince1970: TimeInterval(date))

@@ -128,7 +128,7 @@ private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileH
             }
 
             let payStars = (item.peerView.cachedData as? CachedUserData)?.sendPaidMessageStars != nil
-            if !(item.peerView.peers[item.peerView.peerId] is TelegramSecretChat), arguments.context.peerId != peer.id, !isServicePeer(peer) && !peer.rawDisplayTitle.isEmpty, !payStars {
+            if !(item.peerView.peers[item.peerView.peerId] is TelegramSecretChat), arguments.context.peerId != peer.id, !isServicePeer(peer) && !peer.rawDisplayTitle.isEmpty, !payStars, !isSupportAccount {
                 items.append(makeAction(text: L.peerInfo.actionSecretChat, color: item.accentColor, image: theme.icons.profile_secret_chat, animation: .menu_lock, action: arguments.startSecretChat))
             }
             if peer.id != item.context.peerId, item.peerView.peerIsContact, peer.phone != nil {

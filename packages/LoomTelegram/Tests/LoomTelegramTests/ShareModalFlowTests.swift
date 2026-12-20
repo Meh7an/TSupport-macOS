@@ -16,6 +16,7 @@ final class ShareModalFlowTests: XCTestCase {
         "the comment field with emoji picker, @mention suggestions for selected groups, Send, Send Without Sound and Schedule",
         "a blocked send marks the failed tokens red with a tooltip, or shakes the comment with a tooltip under it; any edit cancels a pending send",
         "folder tabs, the AI Agents folder sending to an AI target, and the primary interaction button when there is no caption view",
+        "a support account's send menu has no Schedule (support mode)",
     ]
 
     private func source() throws -> String {
@@ -132,6 +133,7 @@ final class ShareModalFlowTests: XCTestCase {
 
     private final class StubState {
         var calls: [String] = []
+        var menuIds: [String] = []
         var folders: Value = .record([
             "ready": .bool(true),
             "folders": .list([
@@ -215,6 +217,10 @@ final class ShareModalFlowTests: XCTestCase {
         }
         libraries.implementAction("ui.menu") { args, _ in
             stub.calls.append("menu \(args[0].text)")
+            stub.menuIds = args.count > 1 ? (args[1].asList ?? []).map { item in
+                guard case let .record(fields) = item else { return "" }
+                return fields.dictionary["id"]?.text ?? ""
+            } : []
         }
         libraries.implementAction("ui.shake") { args, _ in
             stub.calls.append("shake \(args[0].text)")
@@ -341,6 +347,26 @@ final class ShareModalFlowTests: XCTestCase {
 
         runtime.handle("submitDone", [.record(["status": .string("done")])])
         XCTAssertTrue(stub.calls.contains("done true"))
+    }
+
+    func testSupportModeSendMenuHasNoSchedule() throws {
+        let stub = StubState()
+        stub.itemsProvider = { _, _, _, _, _, _, _ in
+            .record([
+                "ready": .bool(true),
+                "rows": .list([self.row(id: "peer:10", peerId: "10", title: "Group")]),
+                "communityChildren": .record([:]),
+            ])
+        }
+        let support = try makeScreen(stub, initialState: ["canSchedule": .bool(false)])
+        try tap(support, "peer:10")
+        try menu(support, "sendButton")
+        XCTAssertEqual(stub.menuIds, ["silent"])
+
+        let normal = try makeScreen(stub)
+        try tap(normal, "peer:10")
+        try menu(normal, "sendButton")
+        XCTAssertEqual(stub.menuIds, ["silent", "schedule"])
     }
 
     func testSilentSendCommentBlockIncompleteAndMentions() throws {

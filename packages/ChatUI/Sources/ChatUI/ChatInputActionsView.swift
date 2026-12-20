@@ -159,7 +159,7 @@ enum ChatInputActionsShared {
             keyboard: value.isKeyboardActive,
             gift: value.hasGift && inputIsEmpty && chatInteraction.mode.customChatContents == nil && chatInteraction.context.account.supportContext == nil,
             suggestPost: value.allowPostSuggestion && value.interfaceState.suggestPost == nil,
-            scheduled: value.hasScheduled && value.effectiveInput.inputText.isEmpty && value.interfaceState.editState == nil,
+            scheduled: value.hasScheduled && value.effectiveInput.inputText.isEmpty && value.interfaceState.editState == nil && chatInteraction.context.account.supportContext == nil,
             secretTimer: chatInteraction.hasSetDestructiveTimer && value.interfaceState.messageEffect == nil
         )
     }
