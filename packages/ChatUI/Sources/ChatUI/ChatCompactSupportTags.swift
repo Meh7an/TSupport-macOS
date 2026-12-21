@@ -64,8 +64,18 @@ final class ChatCompactSupportTags {
     private let separatorColor: NSColor
     private let font: NSFont
     private let labelWidths: [CGFloat]
+    private let selectText: NSColor
     private(set) var layout = SupportTagsLayout(pills: [], size: .zero)
     private(set) var contentWidth: CGFloat = 0
+    private var selectionText: ChatSupportTagsSelectableText?
+
+    var selection: ChatSupportTagsSelectableText {
+        if let selectionText, selectionText.layoutSize == size { return selectionText }
+        let text = ChatSupportTagsSelectableText(selection: supportTagsSelectionText(hashtags: hashtags, layout: layout, top: Self.topInset),
+                                                 size: size, selectText: selectText)
+        selectionText = text
+        return text
+    }
 
     var size: CGSize {
         CGSize(width: max(contentWidth, layout.size.width), height: Self.topInset + layout.size.height)
@@ -78,7 +88,8 @@ final class ChatCompactSupportTags {
         }
         let bubbled = entry.renderType == .bubble
         let tags = ChatCompactSupportTags(messageId: message.id, hashtags: content.hashtags, isExpanded: isExpanded, fontSize: presentation.fontSize,
-                                          textColor: presentation.chat.textColor(isIncoming, bubbled), linkColor: presentation.chat.linkColor(isIncoming, bubbled))
+                                          textColor: presentation.chat.textColor(isIncoming, bubbled), linkColor: presentation.chat.linkColor(isIncoming, bubbled),
+                                          selectText: presentation.chat.selectText(isIncoming, bubbled))
         return Strip(text: content.text, entities: content.entities, tags: tags)
     }
 
@@ -115,8 +126,9 @@ final class ChatCompactSupportTags {
         return result
     }
 
-    private init(messageId: MessageId, hashtags: [String], isExpanded: Bool, fontSize: CGFloat, textColor: NSColor, linkColor: NSColor) {
+    private init(messageId: MessageId, hashtags: [String], isExpanded: Bool, fontSize: CGFloat, textColor: NSColor, linkColor: NSColor, selectText: NSColor) {
         self.messageId = messageId
+        self.selectText = selectText
         self.hashtags = hashtags
         self.isExpanded = isExpanded
         let size = floor(fontSize * 12 / 17)
@@ -138,9 +150,13 @@ final class ChatCompactSupportTags {
 
     func measure(width: CGFloat) {
         contentWidth = max(1, width)
-        layout = supportTagsLayout(labelWidths: labelWidths, toggleLabelWidth: { [font] toggle in
+        let measured = supportTagsLayout(labelWidths: labelWidths, toggleLabelWidth: { [font] toggle in
             Self.measure(toggle.title, font: font)
         }, contentWidth: contentWidth, pillHeight: pillHeight, isExpanded: isExpanded)
+        if measured != layout {
+            selectionText = nil
+        }
+        layout = measured
     }
 
     func title(_ kind: SupportTagsPillKind) -> String {

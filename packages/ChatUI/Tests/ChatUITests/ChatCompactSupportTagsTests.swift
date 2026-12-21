@@ -5,6 +5,7 @@ import LoomCore
 import Postbox
 import TelegramCore
 import TelegramTheme
+import TGUIKit
 import XCTest
 @testable import ChatUI
 
@@ -157,5 +158,65 @@ extension ChatHistoryMediaModeTests {
         XCTAssertEqual(tags.kind(id: "t1").map(ChatCompactSupportTags.pillId), "t1")
         XCTAssertEqual(tags.kind(id: "t1").map(tags.title), "#two")
         XCTAssertNil(tags.kind(id: "toggle"))
+    }
+
+    func testSupportTagsSelectionSnapsToWholePills() throws {
+        let context = try sharedCardAccount()
+        let peer = user(PeerId(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(2)), name: "Customer")
+        let interaction = ChatInteraction(chatLocation: .peer(peer.id), context: context, mode: .history)
+        let message = taggedTextMessage("Hello there\n#one #two #three", peer: peer)
+        let tags = try XCTUnwrap(supportTagsItem(message, expanded: true, render: .bubble, interaction: interaction).supportTags)
+        let selection = tags.selection
+        XCTAssertTrue(selection === tags.selection)
+        XCTAssertEqual(selection.attributedString.string, "#one #two #three")
+        let pills = tags.layout.pills.map { $0.frame.offsetBy(dx: 0, dy: ChatCompactSupportTags.topInset) }
+        let second = pills[1]
+        let range = selection.drawnSelectedRange(startPoint: .zero, currentPoint: NSPoint(x: second.maxX - 1, y: second.midY))
+        XCTAssertEqual((selection.attributedString.string as NSString).substring(with: range), "#one #two")
+        selection.selectedRange.range = range
+        XCTAssertEqual(selection.drawnSelectionRects(size: selection.layoutSize), Array(pills.prefix(2)))
+        let inside = selection.drawnSelectedRange(startPoint: NSPoint(x: second.minX + 1, y: second.midY), currentPoint: NSPoint(x: second.minX + 2, y: second.midY))
+        XCTAssertEqual(inside.location, NSNotFound)
+        let end = selection.drawnSelectedRange(startPoint: NSPoint(x: second.minX + 1, y: second.midY), currentPoint: NSPoint(x: selection.layoutSize.width, y: .greatestFiniteMagnitude))
+        XCTAssertEqual((selection.attributedString.string as NSString).substring(with: end), "#two #three")
+        selection.clearSelect()
+        XCTAssertTrue(selection.drawnSelectionRects(size: selection.layoutSize).isEmpty)
+        selection.selectWord(at: NSPoint(x: pills[2].midX, y: pills[2].midY))
+        XCTAssertEqual(selection.selectedRange.range, NSRange(location: 10, length: 6))
+    }
+
+    func testSupportTagsSelectionFollowsTheTextAboveIt() throws {
+        let context = try sharedCardAccount()
+        let peer = user(PeerId(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(2)), name: "Customer")
+        let interaction = ChatInteraction(chatLocation: .peer(peer.id), context: context, mode: .history)
+        let message = taggedTextMessage("Hello there\n#one #two #three", peer: peer)
+        let item = try supportTagsItem(message, expanded: true, render: .bubble, interaction: interaction)
+        let tags = try XCTUnwrap(item.supportTags)
+        let body = TextViewLayout(NSAttributedString(string: "Hello there"))
+        let time = TextViewLayout(NSAttributedString(string: "12:00"))
+        let frame = CGRect(x: 10, y: 40, width: tags.size.width, height: tags.size.height)
+        var texts = [
+            ChatLoomDrawnText(frame: CGRect(x: 10, y: 10, width: 100, height: 30), layout: body, role: .body),
+            ChatLoomDrawnText(frame: CGRect(x: 120, y: 70, width: 30, height: 12), layout: time, role: .time)
+        ]
+        item.supportTagsTexts(frames: [frame], into: &texts)
+        item.supportTagsTexts(frames: [frame], into: &texts)
+        XCTAssertEqual(texts.count, 3)
+        XCTAssertTrue(texts[1].layout === tags.selection)
+        XCTAssertEqual(texts[1].frame, frame)
+        XCTAssertTrue(texts[1].selectable)
+    }
+
+    func testSupportTagsSelectionCopiesAfterTheBody() throws {
+        let context = try sharedCardAccount()
+        let peer = user(PeerId(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(2)), name: "Customer")
+        let interaction = ChatInteraction(chatLocation: .peer(peer.id), context: context, mode: .history)
+        let message = taggedTextMessage("Hello there\n#one #two #three", peer: peer)
+        let selection = try XCTUnwrap(supportTagsItem(message, expanded: true, render: .bubble, interaction: interaction).supportTags).selection
+        let body = NSAttributedString(string: "Hello there")
+        let manager = SelectManager()
+        manager.add(range: NSRange(location: 6, length: 5), textView: nil, layout: nil, text: body, header: nil, stableId: AnyHashable(12), index: 0)
+        manager.add(range: NSRange(location: 0, length: 9), textView: nil, layout: selection, text: selection.attributedString, header: nil, stableId: AnyHashable(12), index: 1)
+        XCTAssertEqual(manager.selectedText.string, "there\n#one #two")
     }
 }

@@ -1527,11 +1527,12 @@ final class ChatLoomDrawnRows {
             row.value = .record(value)
             decision = .drawn(row)
         }
-        if case var .drawn(row) = decision,
-           let tags = (rowItem?(presentation.key) as? ChatSupportTagsRow)?.supportTagsPresentation(frames: row.regions.filter { $0.region == .supportTags }.map(\.frame)),
+        if case var .drawn(row) = decision, let tagsRow = rowItem?(presentation.key) as? ChatSupportTagsRow,
+           let tags = tagsRow.supportTagsPresentation(frames: row.regions.filter { $0.region == .supportTags }.map(\.frame)),
            case var .record(value) = row.value {
             value[tags.key] = tags.value
             row.value = .record(value)
+            tagsRow.supportTagsTexts(frames: row.regions.filter { $0.region == .supportTags }.map(\.frame), into: &row.texts)
             decision = .drawn(row)
         }
         let names = images.endScope()
