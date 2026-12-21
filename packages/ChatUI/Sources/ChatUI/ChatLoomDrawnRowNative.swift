@@ -611,6 +611,12 @@ final class ChatLoomDrawnRowNative {
     }
 
     private var serviceSelectPress: (key: Int, selected: Bool)?
+    private var supportTagsPress: NSPoint?
+
+    func supportTagsPressDragged(_ event: NSEvent?) -> Bool {
+        guard let start = supportTagsPress, let event, event.type == .leftMouseUp else { return false }
+        return chatTextSelectionDidDrag(from: start, to: event.locationInWindow)
+    }
     private var serviceSelected: [Int: Bool] = [:]
 
     private struct Focus {
@@ -906,6 +912,7 @@ final class ChatLoomDrawnRowNative {
         press = nil
         servicePress = nil
         serviceSelectPress = nil
+        supportTagsPress = nil
         if !event.modifierFlags.contains(.control), let host, let root = host.drawnRoot, exposedView(event, root: root) === root,
            let row = host.drawnServiceRow(atRoot: root.convert(event.locationInWindow, from: nil)),
            let service = row.item as? ChatLoomHistoryServiceItem, service.chatInteraction.presentation.state == .selecting,
@@ -934,6 +941,9 @@ final class ChatLoomDrawnRowNative {
             return false
         }
         let item = target.item
+        if target.region(at: local) == .supportTags {
+            supportTagsPress = event.locationInWindow
+        }
         if item.chatInteraction.presentation.state != .selecting, target.region(at: local) == .reactions || target.region(at: local) == .supportTags {
             return false
         }

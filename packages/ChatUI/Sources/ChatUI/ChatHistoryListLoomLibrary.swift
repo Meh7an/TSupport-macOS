@@ -1588,6 +1588,7 @@ extension ChatLoomHistoryList {
     private static func hasTextSelection(_ item: HostedRowItem) -> Bool {
         if let compact = item as? ChatCompactStickerItem { return compact.emoji?.selectedRange.hasSelectText == true }
         if let compact = item as? ChatCompactTextItem {
+            if compact.supportTags?.selection.selectedRange.hasSelectText == true { return true }
             if let blocks = compact.textLayout?.blocks { return blocks.contains { $0.text.selectedRange.range.location != NSNotFound } }
             return (compact.body?.selectedRange.range.location ?? NSNotFound) != NSNotFound
         }
@@ -1808,6 +1809,7 @@ extension ChatLoomHistoryList: ChatLoomDrawnRowHost {
                       case let .string(action) = arguments[2], let row = self?.drawnRowItem(for: key),
                       row.chatInteraction.presentation.selectionState == nil,
                       let pill = (row as? ChatSupportTagsRow)?.supportTagPill(id: id) else { return }
+                if action == "tap", self?.interaction?.native?.supportTagsPressDragged(NSApp.currentEvent) == true { return }
                 pill.tags.perform(pill.kind, action: action, interaction: row.chatInteraction, event: self?.root.menuEvent, root: self?.root)
                 return
             }
