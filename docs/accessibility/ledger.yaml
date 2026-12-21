@@ -324,6 +324,9 @@ screens:
   chat.suggested_post.rejection:
     status: static
     sources: ["inputdata:ChatUI/DeclineSuggestPostModalController"]
+  chat.support_contact_template:
+    status: static
+    sources: ["loom:SupportUI/support.contact_template"]
   chat.theme:
     status: live
     sources: ["class:ChatUI/ChatThemeSelectorController"]
@@ -780,6 +783,9 @@ screens:
   peer_info.sticker_set:
     status: live
     sources: ["class:ChannelSettingsUI/GroupStickerSetController"]
+  peer_info.support_info:
+    status: static
+    sources: ["loom:SupportUI/support.user_info"]
   peer_info.topic:
     status: static
     sources: ["class:PeerInfoUI/PeerInfoController"]
@@ -1086,6 +1092,9 @@ screens:
   settings.shortcuts:
     status: live
     sources: ["inputdata:SettingsUI/ShortcutListController"]
+  settings.shortcuts.support_action:
+    status: static
+    sources: ["loom:SupportUI/support.shortcut"]
   settings.stickers_emoji:
     status: live
     sources: ["class:StickerSettingsUI/InstalledStickerPacksController"]
@@ -1107,6 +1116,24 @@ screens:
   settings.storage_usage.exceptions:
     status: live
     sources: ["inputdata:DataUsageUI/DataStorageExceptions"]
+  settings.support:
+    status: static
+    sources: ["loom:SupportUI/support.settings"]
+  settings.support.template:
+    status: static
+    sources: ["loom:SupportUI/support.template.edit"]
+  settings.support.template_file:
+    status: static
+    sources: ["loom:SupportUI/support.template.file"]
+  settings.support.template_repo:
+    status: static
+    sources: ["loom:SupportUI/support.template.repo"]
+  settings.support.template_repos:
+    status: static
+    sources: ["loom:SupportUI/support.template.repos"]
+  settings.support.templates:
+    status: static
+    sources: ["loom:SupportUI/support.templates"]
   share.extension:
     status: static
     sources: ["class:TelegramShare/SESelectController"]

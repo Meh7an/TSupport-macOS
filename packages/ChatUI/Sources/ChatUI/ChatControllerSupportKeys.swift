@@ -84,10 +84,28 @@ extension ChatController {
             _ = self.context.engine.peers.togglePeerMuted(peerId: self.chatLocation.peerId, threadId: nil).start()
         case .sendAndStay:
             return self.genericView.inputView.supportSendAndStay(event)
-        case .previousUnreadChat, .nextUnreadChat, .showCurrentChat, .openAbuseBot, .reloadTemplates:
+        case .closeChat:
+            self.supportCloseChat()
+        case .previousChat, .nextChat, .previousUnreadChat, .nextUnreadChat, .showCurrentChat, .openAbuseBot, .reloadTemplates:
             return false
         }
         return true
+    }
+
+    func supportEscapeKeyResult(_ result: KeyHandlerResult) -> KeyHandlerResult {
+        guard result == .rejected, let owner = self.supportKeyOwner, !owner.shortcuts.escapeClosesChat else {
+            return result
+        }
+        return .invoked
+    }
+
+    private func supportCloseChat() {
+        if let panel = self.supportTemplatesPanel, panel.view.superview != nil, panel.navKey("escape") {
+            return
+        }
+        if self.chatEscapeKeyAction() == .rejected {
+            self.navigationController?.back()
+        }
     }
 
     private func supportMoveThroughChatHistory(steps: Int) {

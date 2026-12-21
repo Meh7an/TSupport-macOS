@@ -222,6 +222,11 @@ test "matches the update row status and action" {
 }
 
 
+test "hides the dictator row on support accounts" {
+    set(data: ["ready": true, "supportMode": true, "dictator": ["installed": true, "enabled": true, "connection": ["kind": "notRunning"]]])
+    expect(!element("dictator").exists)
+}
+
 test "matches the dictator row status and action" {
     set(data: ["ready": true])
     expect(!element("dictator").exists)

@@ -10,13 +10,14 @@ import ui
 state support = nil from supportShortcuts.list()
 
 let supportFixed = [
-    ["id": "support_chat_in_list", "title": "Support.Shortcuts.ChatInList", "combos": [["key": "up", "control": false, "option": true, "shift": false, "command": false], ["key": "down", "control": false, "option": true, "shift": false, "command": false]]],
     ["id": "support_open_templates", "title": "Support.Shortcuts.OpenTemplates", "combos": [["key": "tab", "control": false, "option": false, "shift": false, "command": false]]],
-    ["id": "support_done_next", "title": "Support.Shortcuts.DoneNext", "combos": [["key": "return", "control": false, "option": false, "shift": false, "command": false]]],
-    ["id": "support_close_chat", "title": "Support.Shortcuts.CloseChat", "combos": [["key": "escape", "control": false, "option": false, "shift": false, "command": false]]]
+    ["id": "support_done_next", "title": "Support.Shortcuts.DoneNext", "combos": [["key": "return", "control": false, "option": false, "shift": false, "command": false]]]
 ]
 
-func supportTitle(id) = id == "previousOpenedChat" ? l10n("Support.Shortcuts.PreviousOpenedChat")
+func supportTitle(id) = id == "previousChat" ? l10n("Support.Shortcuts.PreviousChat")
+    : id == "nextChat" ? l10n("Support.Shortcuts.NextChat")
+    : id == "closeChat" ? l10n("Support.Shortcuts.CloseChat")
+    : id == "previousOpenedChat" ? l10n("Support.Shortcuts.PreviousOpenedChat")
     : id == "nextOpenedChat" ? l10n("Support.Shortcuts.NextOpenedChat")
     : id == "previousUnreadChat" ? l10n("Support.Shortcuts.PreviousUnreadChat")
     : id == "nextUnreadChat" ? l10n("Support.Shortcuts.NextUnreadChat")
@@ -76,7 +77,7 @@ SettingsScreen {
         SectionGap()
         Header(text: l10n("Support.Shortcuts.Header"))
         Card {
-            for entry in slice(support.actions, 0, 9) key entry.id {
+            for entry in slice(support.actions, 0, 12) key entry.id {
                 SupportShortcutRow(entry: entry)
                 RowSeparator()
             }

@@ -1,7 +1,7 @@
 // Legacy behaviour (ShortcutListController and SupportShortcutEditController, InputDataController on feature/support-mode), each asserted below:
-// 1. A normal account has no SUPPORT or FIXED section; a support account lists the nine actions with their keys, two keys apart, None without keys (support section).
+// 1. A normal account has no SUPPORT or FIXED section; a support account lists the twelve actions with their keys, two keys apart, None without keys (support section).
 // 2. Reset to Defaults is disabled while every action has its default keys; otherwise it asks first and resets only when confirmed (reset).
-// 3. FIXED lists the stock keys read-only: chat in list, open templates, done and close chat, with the strikethrough note (fixed section).
+// 3. FIXED lists the stock keys read-only: open templates and done, with the strikethrough note; chat in list and close chat are support actions now (fixed section).
 // 4. A support row reads its title, then its keys spoken, as a button (accessibility).
 // 5. Clicking an action opens its modal with that action (open modal).
 // 6. The modal shows First Key and Second Key with their keys or Not Set, titled by the action; analytics settings.shortcuts.support_action (modal slots).
@@ -33,14 +33,17 @@ final class SupportShortcutsFlowTests: XCTestCase {
     }
 
     private static let defaultCombos: [(String, [Value])] = [
+        ("previousChat", [combo("up", option: true)]),
+        ("nextChat", [combo("down", option: true)]),
         ("previousOpenedChat", [combo("X", shift: true, command: true), combo("X", control: true, shift: true)]),
         ("nextOpenedChat", [combo("C", shift: true, command: true), combo("C", control: true, shift: true)]),
         ("previousUnreadChat", [combo("up", option: true, shift: true)]),
         ("nextUnreadChat", [combo("down", option: true, shift: true)]),
         ("muteChat", [combo("M", control: true, shift: true)]),
+        ("closeChat", [combo("escape")]),
         ("showCurrentChat", [combo("L", control: true, shift: true)]),
         ("openAbuseBot", [combo("A", shift: true, command: true), combo("A", control: true, shift: true)]),
-        ("reloadTemplates", [combo("F5")]),
+        ("reloadTemplates", [combo("F5"), combo("R", control: true, shift: true)]),
         ("sendAndStay", [combo("return", control: true, shift: true)]),
     ]
 
@@ -144,7 +147,7 @@ final class SupportShortcutsFlowTests: XCTestCase {
         XCTAssertNotNil(find(runtime, "chat_open_info"))
     }
 
-    func testSupportSectionListsTheNineActionsWithTheirKeys() throws {
+    func testSupportSectionListsTheTwelveActionsWithTheirKeys() throws {
         let runtime = try settings(Self.shortcuts(isDefault: false, overriding: ["muteChat": []]))
         let all = texts(runtime.root)
         XCTAssertTrue(all.contains("Support.Shortcuts.Header"))
@@ -153,7 +156,10 @@ final class SupportShortcutsFlowTests: XCTestCase {
         }
         XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support.previousOpenedChat"))), ["Support.Shortcuts.PreviousOpenedChat", Self.shift + Self.command + "X  " + Self.control + Self.shift + "X"])
         XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support.previousUnreadChat"))), ["Support.Shortcuts.PreviousUnreadChat", Self.option + Self.shift + Self.glyph(0x2191)])
-        XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support.reloadTemplates"))), ["Support.Shortcuts.ReloadTemplates", "F5"])
+        XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support.reloadTemplates"))), ["Support.Shortcuts.ReloadTemplates", "F5  " + Self.control + Self.shift + "R"])
+        XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support.previousChat"))), ["Support.Shortcuts.PreviousChat", Self.option + Self.glyph(0x2191)])
+        XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support.nextChat"))), ["Support.Shortcuts.NextChat", Self.option + Self.glyph(0x2193)])
+        XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support.closeChat"))), ["Support.Shortcuts.CloseChat", "Support.Shortcuts.KeyEscape"])
         XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support.sendAndStay"))), ["Support.Switching.SendWithoutSwitching", Self.control + Self.shift + Self.glyph(0x21A9)])
         XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support.muteChat"))), ["Support.Shortcuts.MuteChat", "Support.Shortcuts.None"])
     }
@@ -172,12 +178,12 @@ final class SupportShortcutsFlowTests: XCTestCase {
 
     func testFixedSectionListsTheStockKeys() throws {
         let runtime = try settings(Self.shortcuts())
-        XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support_chat_in_list"))), ["Support.Shortcuts.ChatInList", Self.option + Self.glyph(0x2191) + "  " + Self.option + Self.glyph(0x2193)])
+        XCTAssertNil(find(runtime, "support_chat_in_list"))
         XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support_open_templates"))), ["Support.Shortcuts.OpenTemplates", Self.glyph(0x21E5)])
         XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support_done_next"))), ["Support.Shortcuts.DoneNext", Self.glyph(0x21A9)])
-        XCTAssertEqual(texts(try XCTUnwrap(find(runtime, "support_close_chat"))), ["Support.Shortcuts.CloseChat", "Support.Shortcuts.KeyEscape"])
+        XCTAssertNil(find(runtime, "support_close_chat"))
         XCTAssertTrue(texts(runtime.root).contains("Support.Shortcuts.FixedInfo"))
-        try tap(runtime, "support_close_chat")
+        try tap(runtime, "support_done_next")
         XCTAssertEqual(calls, [])
     }
 

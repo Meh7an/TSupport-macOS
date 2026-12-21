@@ -320,8 +320,9 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
             }
         }))
                 
-        showsAIAssistantTab = AIAssistantService.shared.isAssistantTabVisible
-        let showsContactsSlot = showsAIAssistantTab || supportShowsOptionalTab(context.sharedContext.baseSettings.showContactsTab, isSupportMode: context.account.supportContext != nil)
+        let isSupportMode = context.account.supportContext != nil
+        showsAIAssistantTab = supportShowsOptionalTab(AIAssistantService.shared.isAssistantTabVisible, isSupportMode: isSupportMode)
+        let showsContactsSlot = showsAIAssistantTab || supportShowsOptionalTab(context.sharedContext.baseSettings.showContactsTab, isSupportMode: isSupportMode)
         tabController.didChangeTabs = { [weak self] in
             self?.updateTabAccessibility()
         }
@@ -330,7 +331,7 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
             self.newsNavigationGeneration += 1
             return self.showNewsReader()
         }
-        tabSlots.install(showsNews: isNewsFeedEnabled(context: context), showsContactsSlot: showsContactsSlot)
+        tabSlots.install(showsNews: supportShowsOptionalTab(isNewsFeedEnabled(context: context), isSupportMode: isSupportMode), showsContactsSlot: showsContactsSlot)
         refreshPluginTabs()
         if let index = tabController.index(of: settings) {
             let control = tabController.control(for: index)
@@ -387,7 +388,9 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
     func prepareControllers() {
         NewsTraceMonitor.installAtLaunch()
         chatList.loadViewIfNeeded(bounds)
-        news.preload()
+        if context.account.supportContext == nil {
+            news.preload()
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             self?.prewarmNews()
         }
@@ -407,7 +410,7 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
     }
 
     private func prewarmNews() {
-        guard isNewsFeedEnabled(context: context), tabController.current !== news else { return }
+        guard supportShowsOptionalTab(isNewsFeedEnabled(context: context), isSupportMode: context.account.supportContext != nil), tabController.current !== news else { return }
         news.prewarm(bounds: bounds, readerPane: { [weak self] in
             guard let self, self.allowsNewsReader else { return nil }
             return self.context.bindings.rootNavigation().frame.size
@@ -496,7 +499,7 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
 
     func refreshPluginTabs() {
         guard tabSlots.isInstalled else { return }
-        let items = TelegramLoomPlugins.tabItems(context)
+        let items = supportShowsOptionalTab(true, isSupportMode: context.account.supportContext != nil) ? TelegramLoomPlugins.tabItems(context) : []
         let keys = items.map { $0.pluginID + ":" + $0.entryID }
         for controller in pluginTabs where !keys.contains(controller.key) {
             if tabController.current === controller, let chats = tabSlots.index(of: .chats) {
@@ -564,12 +567,13 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
         prefDisposable.set((combineLatest(settings, assistantShown) |> deliverOnMainQueue).start(next: { [weak self] settings, showAssistant in
             guard let self else { return }
             let isSupportMode = self.context.account.supportContext != nil
-            self.updateContactsTab(showAssistant: showAssistant, showContacts: supportShowsOptionalTab(settings.showContactsTab, isSupportMode: isSupportMode))
+            self.updateContactsTab(showAssistant: supportShowsOptionalTab(showAssistant, isSupportMode: isSupportMode), showContacts: supportShowsOptionalTab(settings.showContactsTab, isSupportMode: isSupportMode))
             self.tabSlots.setVisible(.calls, supportShowsOptionalTab(settings.showCallsTab, isSupportMode: isSupportMode))
         }))
 
-        newsTabDisposable.set((newsFeedEnabled(context: context) |> deliverOnMainQueue).start(next: { [weak self] show in
+        newsTabDisposable.set((newsFeedEnabled(context: context) |> deliverOnMainQueue).start(next: { [weak self] enabled in
             guard let self else { return }
+            let show = supportShowsOptionalTab(enabled, isSupportMode: self.context.account.supportContext != nil)
             self.tabSlots.setVisible(.news, show)
             self.news.updateFeedAccess(show)
         }))
