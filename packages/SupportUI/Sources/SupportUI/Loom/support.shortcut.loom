@@ -15,7 +15,10 @@ state support = nil from supportShortcuts.list()
 state recording = -1
 state pendingSlot = -1
 
-func actionTitle(id) = id == "previousOpenedChat" ? l10n("Support.Shortcuts.PreviousOpenedChat")
+func actionTitle(id) = id == "previousChat" ? l10n("Support.Shortcuts.PreviousChat")
+    : id == "nextChat" ? l10n("Support.Shortcuts.NextChat")
+    : id == "closeChat" ? l10n("Support.Shortcuts.CloseChat")
+    : id == "previousOpenedChat" ? l10n("Support.Shortcuts.PreviousOpenedChat")
     : id == "nextOpenedChat" ? l10n("Support.Shortcuts.NextOpenedChat")
     : id == "previousUnreadChat" ? l10n("Support.Shortcuts.PreviousUnreadChat")
     : id == "nextUnreadChat" ? l10n("Support.Shortcuts.NextUnreadChat")

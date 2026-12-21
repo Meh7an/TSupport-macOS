@@ -54,6 +54,7 @@ enum L {
         static var quietInfo: String { Localization.translate(key: "Support.Quiet.Info", hash: 0x807448235aa801b7) }
         static var settingsSendSilently: String { Localization.translate(key: "Support.Settings.SendSilently", hash: 0x9a21cc02048f9e30) }
         static var settingsTitle: String { Localization.translate(key: "Support.Settings.Title", hash: 0xf399cc36318cebab) }
+        static var shortcutsCloseChat: String { Localization.translate(key: "Support.Shortcuts.CloseChat", hash: 0x468ecb1b4d1f2583) }
         static var shortcutsEditTitle: String { Localization.translate(key: "Support.Shortcuts.EditTitle", hash: 0x0d6c1ec9d4060e0c) }
         static var shortcutsFirstKey: String { Localization.translate(key: "Support.Shortcuts.FirstKey", hash: 0xe9a466dc588bbbe7) }
         static var shortcutsKeyEscape: String { Localization.translate(key: "Support.Shortcuts.KeyEscape", hash: 0xe56bd06fb9c4d8bb) }
@@ -63,11 +64,13 @@ enum L {
         static var shortcutsMoveTitle: String { Localization.translate(key: "Support.Shortcuts.MoveTitle", hash: 0xc6a81a12e00d3524) }
         static var shortcutsMuteChat: String { Localization.translate(key: "Support.Shortcuts.MuteChat", hash: 0x30c15b7a0f57b940) }
         static var shortcutsNeedsModifier: String { Localization.translate(key: "Support.Shortcuts.NeedsModifier", hash: 0x7c989e85830b0e4a) }
+        static var shortcutsNextChat: String { Localization.translate(key: "Support.Shortcuts.NextChat", hash: 0xc052b42c99a8a27a) }
         static var shortcutsNextOpenedChat: String { Localization.translate(key: "Support.Shortcuts.NextOpenedChat", hash: 0xb4b742a8c8975611) }
         static var shortcutsNextUnreadChat: String { Localization.translate(key: "Support.Shortcuts.NextUnreadChat", hash: 0xd18416f78a27fef9) }
         static var shortcutsNotSet: String { Localization.translate(key: "Support.Shortcuts.NotSet", hash: 0x7be649718cd479e1) }
         static var shortcutsOpenAbuseBot: String { Localization.translate(key: "Support.Shortcuts.OpenAbuseBot", hash: 0x10bf27aa2230a92d) }
         static var shortcutsPressKeys: String { Localization.translate(key: "Support.Shortcuts.PressKeys", hash: 0x93f85b8246f75052) }
+        static var shortcutsPreviousChat: String { Localization.translate(key: "Support.Shortcuts.PreviousChat", hash: 0x89182f2a1c636fa3) }
         static var shortcutsPreviousOpenedChat: String { Localization.translate(key: "Support.Shortcuts.PreviousOpenedChat", hash: 0xbb4ba8f484487699) }
         static var shortcutsPreviousUnreadChat: String { Localization.translate(key: "Support.Shortcuts.PreviousUnreadChat", hash: 0xc1975b37801a3144) }
         static var shortcutsRecording: String { Localization.translate(key: "Support.Shortcuts.Recording", hash: 0x54c43ae9b0e9ca79) }

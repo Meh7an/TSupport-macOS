@@ -76,6 +76,10 @@ extension ChatListController {
         switch shortcuts.result(keyCode: event.keyCode, modifiers: event.modifierFlags, isRepeat: event.isARepeat, scopes: scopes, composerHasSelection: false) {
         case let .perform(action):
             switch action {
+            case .previousChat:
+                self.supportMoveChatSelection(-1)
+            case .nextChat:
+                self.supportMoveChatSelection(1)
             case .previousUnreadChat:
                 self.supportOpenUnreadChat(downward: false)
             case .nextUnreadChat:
@@ -90,7 +94,7 @@ extension ChatListController {
                 self.supportOpenChatHistory(steps: 1)
             case .reloadTemplates:
                 ChatListUIHooks.shared.supportReloadTemplates(self.context)
-            case .muteChat, .sendAndStay:
+            case .muteChat, .closeChat, .sendAndStay:
                 return .rejected
             }
             return .invoked
@@ -98,6 +102,14 @@ extension ChatListController {
             return .invoked
         case .pass:
             return .rejected
+        }
+    }
+
+    private func supportMoveChatSelection(_ delta: Int) {
+        if let search = self.activeLoomSearch {
+            search.moveLoomSearchSelection(delta, wraps: true)
+        } else if self.genericView.searchView.state == .None {
+            _ = self.moveListSelection?(delta, true)
         }
     }
 

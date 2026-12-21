@@ -490,7 +490,7 @@ ScrollView {
             SectionRow(id: "ask", title: l10n("AccountSettings.AskQuestion"), image: "settingsAskQuestion", active: "settingsAskQuestionActive")
         }
         Gap(height: 20)
-        if data.dictator != nil {
+        if data.dictator != nil && !data.supportMode {
             SectionRow(id: "dictator", title: l10n("AccountViewController.Dictator"), image: "dictator", value: dictatorText(data.dictator))
             Gap(height: 20)
         }

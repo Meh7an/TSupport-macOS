@@ -9,11 +9,14 @@ public enum SupportKeyScope: Equatable {
 }
 
 public enum SupportKeyAction: String, CaseIterable {
+    case previousChat
+    case nextChat
     case previousOpenedChat
     case nextOpenedChat
     case previousUnreadChat
     case nextUnreadChat
     case muteChat
+    case closeChat
     case showCurrentChat
     case openAbuseBot
     case reloadTemplates
@@ -25,11 +28,15 @@ public enum SupportKeyAction: String, CaseIterable {
         switch self {
         case .previousOpenedChat, .nextOpenedChat:
             return .supportChat
-        case .muteChat, .sendAndStay:
+        case .muteChat, .closeChat, .sendAndStay:
             return .chat
-        case .previousUnreadChat, .nextUnreadChat, .showCurrentChat, .openAbuseBot, .reloadTemplates:
+        case .previousChat, .nextChat, .previousUnreadChat, .nextUnreadChat, .showCurrentChat, .openAbuseBot, .reloadTemplates:
             return .mainWindow
         }
+    }
+
+    public var walksChatList: Bool {
+        return self == .previousChat || self == .nextChat
     }
 
     public var defaultCombos: [SupportKeyCombo] {
@@ -37,6 +44,10 @@ public enum SupportKeyAction: String, CaseIterable {
         let controlShift: SupportKeyCombo.Modifiers = [.control, .shift]
         let optionShift: SupportKeyCombo.Modifiers = [.alternate, .shift]
         switch self {
+        case .previousChat:
+            return [SupportKeyCombo(key: SupportKeyCombo.upKey, modifiers: [.alternate])]
+        case .nextChat:
+            return [SupportKeyCombo(key: SupportKeyCombo.downKey, modifiers: [.alternate])]
         case .previousOpenedChat:
             return [SupportKeyCombo(key: "X", modifiers: commandShift), SupportKeyCombo(key: "X", modifiers: controlShift)]
         case .nextOpenedChat:
@@ -47,12 +58,14 @@ public enum SupportKeyAction: String, CaseIterable {
             return [SupportKeyCombo(key: SupportKeyCombo.downKey, modifiers: optionShift)]
         case .muteChat:
             return [SupportKeyCombo(key: "M", modifiers: controlShift)]
+        case .closeChat:
+            return [SupportKeyCombo(key: SupportKeyCombo.escapeKey, modifiers: [])]
         case .showCurrentChat:
             return [SupportKeyCombo(key: "L", modifiers: controlShift)]
         case .openAbuseBot:
             return [SupportKeyCombo(key: "A", modifiers: commandShift), SupportKeyCombo(key: "A", modifiers: controlShift)]
         case .reloadTemplates:
-            return [SupportKeyCombo(key: "F5", modifiers: [])]
+            return [SupportKeyCombo(key: "F5", modifiers: []), SupportKeyCombo(key: "R", modifiers: controlShift)]
         case .sendAndStay:
             return [SupportKeyCombo(key: SupportKeyCombo.returnKey, modifiers: controlShift)]
         }
@@ -168,7 +181,7 @@ public func supportKeyComboIsReserved(_ combo: SupportKeyCombo, for action: Supp
         return action != .sendAndStay || modifiers.isEmpty || modifiers == [.shift] || modifiers == [.alternate] || modifiers == [.command] || modifiers == [.command, .shift]
     }
     if key == SupportKeyCombo.escapeKey && modifiers.isEmpty {
-        return true
+        return action != .closeChat
     }
     if modifiers.contains(.command) && ["K", "L", "Y", "Z"].contains(key) {
         return true
@@ -194,6 +207,9 @@ public func supportKeyComboIsReserved(_ combo: SupportKeyCombo, for action: Supp
     case [.control, .alternate]:
         return key == " "
     case [.alternate]:
+        if action.walksChatList && (key == SupportKeyCombo.upKey || key == SupportKeyCombo.downKey) {
+            return false
+        }
         return arrows.contains(key)
     default:
         return false
@@ -310,26 +326,43 @@ public struct SupportKeyShortcuts: Equatable {
             return .pass
         }
         guard let action = SupportKeyAction.allCases.first(where: { scopes.contains($0.scope) && self.combos($0).contains(combo) }) else {
+            if scopes.contains(.mainWindow) && self.unassignedChatListCombos.contains(combo) {
+                return .swallow
+            }
             return .pass
         }
         if composerHasSelection, supportKeyComboIsFormatKey(combo) {
             return .pass
         }
-        if isRepeat {
+        if isRepeat && !action.walksChatList {
             return .swallow
         }
         return .perform(action)
     }
 
+    public var unassignedChatListCombos: [SupportKeyCombo] {
+        let stock = SupportKeyAction.previousChat.defaultCombos + SupportKeyAction.nextChat.defaultCombos
+        return stock.filter { self.action(for: $0) == nil }
+    }
+
+    public var escapeClosesChat: Bool {
+        return self.combos(.closeChat).contains(SupportKeyCombo(key: SupportKeyCombo.escapeKey, modifiers: []))
+    }
+
     public func registrations(scopes: [SupportKeyScope]) -> [SupportKeyRegistration] {
-        var result: [SupportKeyRegistration] = []
+        var combos: [SupportKeyCombo] = []
         for action in SupportKeyAction.allCases where scopes.contains(action.scope) {
-            for combo in self.combos(action) where combo.key != SupportKeyCombo.returnKey {
-                for keyCode in supportKeyCodes(name: combo.key) {
-                    let registration = SupportKeyRegistration(keyCode: keyCode, modifiers: supportEventModifiers(combo.modifiers))
-                    if !result.contains(registration) {
-                        result.append(registration)
-                    }
+            combos.append(contentsOf: self.combos(action))
+        }
+        if scopes.contains(.mainWindow) {
+            combos.append(contentsOf: self.unassignedChatListCombos)
+        }
+        var result: [SupportKeyRegistration] = []
+        for combo in combos where supportKeyComboIsRegistered(combo) {
+            for keyCode in supportKeyCodes(name: combo.key) {
+                let registration = SupportKeyRegistration(keyCode: keyCode, modifiers: supportEventModifiers(combo.modifiers))
+                if !result.contains(registration) {
+                    result.append(registration)
                 }
             }
         }
@@ -347,6 +380,13 @@ public struct SupportKeyShortcuts: Equatable {
     public var reloadTemplatesMenuKeyEquivalent: (key: String, modifiers: NSEvent.ModifierFlags)? {
         return self.combos(.reloadTemplates).first.flatMap(supportMenuKeyEquivalent)
     }
+}
+
+public func supportKeyComboIsRegistered(_ combo: SupportKeyCombo) -> Bool {
+    if combo.key == SupportKeyCombo.returnKey {
+        return false
+    }
+    return !(combo.key == SupportKeyCombo.escapeKey && combo.modifiers.isEmpty)
 }
 
 public func supportReturnKey(modifiers: NSEvent.ModifierFlags, shortcuts: SupportKeyShortcuts) -> SupportReturnKey {

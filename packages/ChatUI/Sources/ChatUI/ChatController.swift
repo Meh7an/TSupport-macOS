@@ -3049,7 +3049,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
 //    }
 
     public override func escapeKeyAction() -> KeyHandlerResult {
-        return chatEscapeKeyAction()
+        return supportEscapeKeyResult(chatEscapeKeyAction())
     }
 
     public override func invokeNavigationBack() -> Bool {

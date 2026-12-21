@@ -3297,7 +3297,7 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
     }
     
 
-    private var activeLoomSearch: SearchController<Context>? {
+    var activeLoomSearch: SearchController<Context>? {
         guard genericView.searchView.state == .Focus, let section = searchSection,
               section.sections.indices.contains(section.selectedIndex),
               let search = section.sections[section.selectedIndex].controller as? SearchController<Context>,

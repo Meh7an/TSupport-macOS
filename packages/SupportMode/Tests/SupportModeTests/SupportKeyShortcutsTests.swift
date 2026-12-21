@@ -124,6 +124,16 @@ final class SupportKeyShortcutsTests: XCTestCase {
         return nil
     }
 
+    private func isTakenOver(_ stock: StockKey, combo: SupportKeyCombo, by action: SupportKeyAction) -> Bool {
+        if action.walksChatList {
+            return stock.owner == "PeersListController previous row" || stock.owner == "PeersListController next row"
+        }
+        if action == .closeChat {
+            return stock.owner == "PeersListController escape" && combo == self.combo(SupportKeyCombo.escapeKey, [])
+        }
+        return false
+    }
+
     func testEveryAcceptedCombinationBeatsTheStockHandlersAndIsNoMenuKey() {
         for action in SupportKeyAction.allCases {
             for key in self.allKeyNames {
@@ -136,7 +146,7 @@ final class SupportKeyShortcutsTests: XCTestCase {
                         continue
                     }
                     let display = combo.displayString(escape: "Esc", space: "Space")
-                    for stock in self.stockHandlers {
+                    for stock in self.stockHandlers where !self.isTakenOver(stock, combo: combo, by: action) {
                         if !supportKeyComboIsFormatKey(combo) {
                             XCTAssertFalse(stock.equals(combo), "\(display) for \(action) is \(stock.owner)")
                         }
@@ -179,13 +189,19 @@ final class SupportKeyShortcutsTests: XCTestCase {
         XCTAssertEqual(action(SupportKeyCode.l, [.shift, .control], .mainWindow), .showCurrentChat)
         XCTAssertEqual(action(SupportKeyCode.a, [.shift, .command], .mainWindow), .openAbuseBot)
         XCTAssertEqual(action(SupportKeyCode.a, [.shift, .control, .capsLock], .mainWindow), .openAbuseBot)
+        XCTAssertEqual(action(SupportKeyCode.upArrow, [.option, .numericPad, .function], .mainWindow), .previousChat)
+        XCTAssertEqual(action(SupportKeyCode.downArrow, [.option, .numericPad, .function], .mainWindow), .nextChat)
+        XCTAssertEqual(action(SupportKeyCode.escape, [], .chat), .closeChat)
+        XCTAssertEqual(action(15, [.shift, .control], .mainWindow), .reloadTemplates)
     }
 
     func testModifiersMustMatchExactly() {
         func action(_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags, _ scope: SupportKeyScope) -> SupportKeyAction? {
             return self.action(keyCode, modifiers, scope)
         }
-        XCTAssertNil(action(SupportKeyCode.downArrow, [.option], .mainWindow))
+        XCTAssertEqual(action(SupportKeyCode.downArrow, [.option], .mainWindow), .nextChat)
+        XCTAssertNil(action(SupportKeyCode.downArrow, [.option, .command], .mainWindow))
+        XCTAssertNil(action(SupportKeyCode.escape, [.shift], .chat))
         XCTAssertNil(action(SupportKeyCode.downArrow, [.shift, .option, .command], .mainWindow))
         XCTAssertNil(action(SupportKeyCode.downArrow, [.shift, .option, .control], .mainWindow))
         XCTAssertNil(action(SupportKeyCode.m, [.shift, .command], .chat))
@@ -204,13 +220,48 @@ final class SupportKeyShortcutsTests: XCTestCase {
 
     func testHeldKeysAreSwallowedSoTheyNeitherRepeatNorFallThrough() {
         let shortcuts = SupportKeyShortcuts.defaults
-        for action in SupportKeyAction.allCases {
+        for action in SupportKeyAction.allCases where !action.walksChatList {
             for combo in action.defaultCombos {
                 let keyCode = supportKeyCodes(name: combo.key)[0]
                 XCTAssertEqual(shortcuts.result(keyCode: keyCode, modifiers: supportEventModifiers(combo.modifiers), isRepeat: true, scopes: [action.scope], composerHasSelection: false), .swallow)
             }
         }
-        XCTAssertEqual(shortcuts.result(keyCode: SupportKeyCode.downArrow, modifiers: [.option], isRepeat: true, scopes: [.mainWindow], composerHasSelection: false), .pass)
+        XCTAssertEqual(shortcuts.result(keyCode: SupportKeyCode.downArrow, modifiers: [.option, .control], isRepeat: true, scopes: [.mainWindow], composerHasSelection: false), .pass)
+    }
+
+    func testHeldChatListKeysKeepWalkingTheList() {
+        let shortcuts = SupportKeyShortcuts.defaults
+        XCTAssertEqual(shortcuts.result(keyCode: SupportKeyCode.downArrow, modifiers: [.option], isRepeat: true, scopes: [.mainWindow], composerHasSelection: false), .perform(.nextChat))
+        XCTAssertEqual(shortcuts.result(keyCode: SupportKeyCode.upArrow, modifiers: [.option], isRepeat: true, scopes: [.mainWindow], composerHasSelection: false), .perform(.previousChat))
+    }
+
+    func testChatListKeysTakenFromTheListAreSwallowedInTheMainWindow() {
+        let up = self.combo(SupportKeyCombo.upKey, [.alternate])
+        let moved = SupportKeyShortcuts.defaults.setting([self.combo("K", [.control, .shift])], for: .previousChat)
+        XCTAssertEqual(moved.unassignedChatListCombos, [up])
+        XCTAssertEqual(moved.result(keyCode: SupportKeyCode.upArrow, modifiers: [.option], isRepeat: false, scopes: [.mainWindow], composerHasSelection: false), .swallow)
+        XCTAssertEqual(moved.result(keyCode: SupportKeyCode.upArrow, modifiers: [.option], isRepeat: false, scopes: [.chat], composerHasSelection: false), .pass)
+        XCTAssertEqual(moved.result(keyCode: 40, modifiers: [.shift, .control], isRepeat: false, scopes: [.mainWindow], composerHasSelection: false), .perform(.previousChat))
+        XCTAssertTrue(moved.registrations(scopes: [.mainWindow]).contains(SupportKeyRegistration(keyCode: SupportKeyCode.upArrow, modifiers: [.option])))
+        XCTAssertFalse(moved.registrations(scopes: [.chat]).contains(SupportKeyRegistration(keyCode: SupportKeyCode.upArrow, modifiers: [.option])))
+        let swapped = moved.assigning(up, slot: 1, for: .nextChat)
+        XCTAssertEqual(swapped.unassignedChatListCombos, [])
+        XCTAssertEqual(swapped.result(keyCode: SupportKeyCode.upArrow, modifiers: [.option], isRepeat: false, scopes: [.mainWindow], composerHasSelection: false), .perform(.nextChat))
+        XCTAssertEqual(SupportKeyShortcuts.defaults.unassignedChatListCombos, [])
+    }
+
+    func testEscapeClosesTheChatOnlyWhileCloseChatHasIt() {
+        let defaults = SupportKeyShortcuts.defaults
+        XCTAssertTrue(defaults.escapeClosesChat)
+        let changed = defaults.setting([self.combo("W", [.control, .shift])], for: .closeChat)
+        XCTAssertFalse(changed.escapeClosesChat)
+        XCTAssertEqual(changed.result(keyCode: 13, modifiers: [.shift, .control], isRepeat: false, scopes: [.chat], composerHasSelection: false), .perform(.closeChat))
+        XCTAssertFalse(changed.registrations(scopes: [.chat]).contains(where: { $0.keyCode == SupportKeyCode.escape }))
+        XCTAssertTrue(changed.registrations(scopes: [.chat]).contains(SupportKeyRegistration(keyCode: 13, modifiers: [.shift, .control])))
+        XCTAssertFalse(defaults.registrations(scopes: [.supportChat, .chat]).contains(where: { $0.keyCode == SupportKeyCode.escape }))
+        let both = defaults.assigning(self.combo(SupportKeyCombo.escapeKey, [.control]), slot: 1, for: .closeChat)
+        XCTAssertTrue(both.escapeClosesChat)
+        XCTAssertTrue(both.registrations(scopes: [.chat]).contains(SupportKeyRegistration(keyCode: SupportKeyCode.escape, modifiers: [.control])))
     }
 
     func testCommandShiftXFormatsASelectionAndControlShiftXStillGoesBack() {
@@ -233,6 +284,8 @@ final class SupportKeyShortcutsTests: XCTestCase {
         XCTAssertEqual(defaults.result(keyCode: SupportKeyCode.f5, modifiers: [.function], isRepeat: false, scopes: [.mainWindow], composerHasSelection: false), .perform(.reloadTemplates))
         XCTAssertEqual(defaults.reloadTemplatesMenuKeyEquivalent?.key.unicodeScalars.map(\.value), [UInt32(NSF5FunctionKey)])
         XCTAssertEqual(defaults.reloadTemplatesMenuKeyEquivalent?.modifiers, [])
+        XCTAssertEqual(defaults.result(keyCode: 15, modifiers: [.control, .shift], isRepeat: false, scopes: [.mainWindow], composerHasSelection: false), .perform(.reloadTemplates))
+        XCTAssertEqual(defaults.result(keyCode: 15, modifiers: [.control, .shift], isRepeat: false, scopes: [.chat], composerHasSelection: false), .pass)
         let changed = defaults.setting([self.combo("R", [.control, .shift]), self.combo("F9", [])], for: .reloadTemplates)
         XCTAssertEqual(changed.reloadTemplatesMenuKeyEquivalent?.key, "r")
         XCTAssertEqual(changed.reloadTemplatesMenuKeyEquivalent?.modifiers, [.control, .shift])
@@ -259,7 +312,10 @@ final class SupportKeyShortcutsTests: XCTestCase {
         XCTAssertEqual(display(.muteChat), control + shift + "M")
         XCTAssertEqual(display(.showCurrentChat), control + shift + "L")
         XCTAssertEqual(display(.openAbuseBot), shift + command + "A  " + control + shift + "A")
-        XCTAssertEqual(display(.reloadTemplates), "F5")
+        XCTAssertEqual(display(.reloadTemplates), "F5  " + control + shift + "R")
+        XCTAssertEqual(display(.previousChat), option + self.glyph(0x2191))
+        XCTAssertEqual(display(.nextChat), option + self.glyph(0x2193))
+        XCTAssertEqual(display(.closeChat), "Esc")
         XCTAssertEqual(display(.sendAndStay), control + shift + self.glyph(0x21A9))
         XCTAssertNil(shortcuts.setting([], for: .muteChat).display(.muteChat, escape: "Esc", space: "Space"))
         XCTAssertEqual(shortcuts.setting([self.combo(SupportKeyCombo.escapeKey, [.control]), self.combo(" ", [.control, .alternate, .shift])], for: .muteChat).display(.muteChat, escape: "Esc", space: "Space"), control + "Esc  " + control + option + shift + "Space")
@@ -283,7 +339,7 @@ final class SupportKeyShortcutsTests: XCTestCase {
 
     func testUnknownActionsAreIgnoredAndResetRestoresTheDefaults() {
         var foreign = SupportShortcutOverride(action: .previousChat, combos: [self.combo("P", [.control])])
-        foreign.action = "previousChat"
+        foreign.action = "pinChat"
         let shortcuts = SupportKeyShortcuts(overrides: [foreign])
         XCTAssertTrue(shortcuts.isDefault)
         XCTAssertNil(shortcuts.action(for: self.combo("P", [.control])))
@@ -342,6 +398,23 @@ final class SupportKeyShortcutsTests: XCTestCase {
         XCTAssertEqual(shortcuts.assignment(of: self.combo(SupportKeyCombo.returnKey, [.command]), to: .sendAndStay), .reservedByApp)
         XCTAssertEqual(shortcuts.assignment(of: self.combo(SupportKeyCombo.returnKey, [.alternate]), to: .sendAndStay), .reservedByApp)
         XCTAssertEqual(shortcuts.assignment(of: self.combo(SupportKeyCombo.returnKey, [.command, .shift]), to: .sendAndStay), .reservedByApp)
+    }
+
+    func testOnlyTheChatListAndCloseActionsTakeTheirStockKeys() {
+        let shortcuts = SupportKeyShortcuts.defaults
+        let up = self.combo(SupportKeyCombo.upKey, [.alternate])
+        let down = self.combo(SupportKeyCombo.downKey, [.alternate])
+        let escape = self.combo(SupportKeyCombo.escapeKey, [])
+        XCTAssertEqual(shortcuts.assignment(of: up, to: .previousChat), .unchanged)
+        XCTAssertEqual(shortcuts.assignment(of: down, to: .previousChat), .usedBy(.nextChat))
+        XCTAssertEqual(shortcuts.assignment(of: escape, to: .closeChat), .unchanged)
+        XCTAssertEqual(shortcuts.assignment(of: self.combo("Left", [.alternate]), to: .previousChat), .reservedByApp)
+        for action in SupportKeyAction.allCases where !action.walksChatList {
+            XCTAssertEqual(shortcuts.assignment(of: up, to: action), .reservedByApp, action.rawValue)
+        }
+        for action in SupportKeyAction.allCases where action != .closeChat {
+            XCTAssertEqual(shortcuts.assignment(of: escape, to: action), .reservedByApp, action.rawValue)
+        }
     }
 
     func testAComboUsedByAnotherActionOffersAMoveThatTakesItAway() {
